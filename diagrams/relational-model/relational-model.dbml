@@ -1,0 +1,239 @@
+Table users {
+  id uuid [PK, unique, not null]
+  first_name varchar(100) [not null]
+  last_name varchar(100) [not null]
+  email varchar(255) [unique, not null]
+  email_verified boolean [not null, default: false]
+  avatar_url varchar(255)
+  last_login_at timestamp
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+}
+
+Enum AuthProvider {
+  GOOGLE
+  APPLE
+  LOCAL
+}
+
+Table auth_info {
+  user_id uuid [PK, not null, ref: - users.id]
+  provider_user_id varchar(255)
+  provider_raw_data JSON
+  password_hash varchar(255)
+  provider AuthProvider [not null]
+
+  indexes {
+  (provider, provider_user_id) [unique]
+}
+}
+
+Table notification_preferences {
+  user_id uuid [PK, not null, ref: - users.id]
+  is_push_enabled boolean [not null, default: false]
+  is_email_enabled boolean [not null, default: false]
+  updated_at timestamp [not null]
+}
+
+Enum FinancialEntityScope {
+  CREDIT
+  SIMPLE_ACCOUNT
+  INCOME
+}
+Enum NotificationType {
+  DUE_DATE_REMINDER
+  OVERDUE_ALERT
+  PAYMENT_CONFIRMATION
+  SYSTEM
+}
+
+Table notifications {
+  id uuid [PK, unique, not null]
+  user_id uuid [not null, ref: > users.id]
+  entity_id uuid
+  title varchar(255) [not null]
+  message varchar(255) [not null]
+  details JSON
+  is_read boolean [not null, default: false]
+  sent_at timestamp [not null]
+  created_at timestamp [not null]
+  entity_type FinancialEntityScope [not null]
+  notification_type NotificationType [not null]
+
+  indexes {
+  (user_id, notification_type, entity_type, entity_id, created_at) [unique]
+}
+}
+
+Table categories {
+  id uuid [PK, not null, unique]
+  user_id uuid [ref: > users.id]
+  name varchar(100) [not null]
+  is_system boolean [not null, default: false]
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+  entity_scope FinancialEntityScope [not null]
+
+  indexes {
+    (user_id, entity_scope, name) [unique]
+    (is_system, entity_scope, name) [unique]
+  }
+}
+
+Table hidden_categories {
+  user_id uuid [not null, ref: > users.id]
+  category_id uuid [not null, ref: > categories.id]
+  created_at timestamp [not null]
+
+  indexes {
+    (user_id, category_id) [PK, unique]
+  }
+}
+
+Enum IncomeState {
+  PENDING
+  RECEIVED
+}
+Enum RecurringFrequency {
+  WEEKLY
+  BIWEEKLY
+  MONTHLY
+}
+
+Table incomes {
+  id uuid [PK, unique, not null]
+  user_id uuid [not null, ref: > users.id]
+  category_id uuid [ref: - categories.id]
+  title varchar(100) [not null]
+  description varchar(255)
+  parent_recurring_id uuid [ref: > incomes.id]
+  amount decimal(12,2) [not null]
+  is_recurring boolean [not null, default: false]
+  scheduled_date date [not null]
+  last_generated_at timestamp
+  received_at timestamp
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+  recurring_frequency RecurringFrequency
+  state IncomeState [not null]
+}
+
+Enum RateType {
+  MONTHLY
+  ANNUAL
+}
+Enum CreditState {
+  ACTIVE
+  COMPLETED
+  LIQUIDATED
+}
+Enum AmortizationType {
+  FRENCH
+}
+
+Table credits {
+  id uuid [PK, unique, not null]
+  user_id uuid [not null, ref: > users.id]
+  category_id uuid [ref: - categories.id]
+  title varchar(100) [not null]
+  description varchar(255)
+  creditor_name varchar(100) [not null]
+  principal_amount decimal(12,2) [not null]
+  interest_rate decimal(5,4) [not null]
+  installment_count int [not null]
+  start_date date [not null]
+  liquidated_at timestamp
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+  amortization_type AmortizationType [not null]
+  rate_type RateType [not null]
+  state CreditState [not null]
+}
+
+Enum InstallmentState {
+  PENDING
+  PAID
+  OVERDUE
+  PAID_LATE
+}
+
+Table installments {
+  id uuid [PK, unique, not null]
+  credit_id uuid [not null, ref: > credits.id]
+  installment_number int [not null]
+  principal_amount decimal(12,2) [not null]
+  interest_amount decimal(12,2) [not null]
+  installment_total_amount decimal(12,2) [not null]
+  remaining_credit_balance decimal(12,2) [not null]
+  due_date date [not null]
+  paid_at timestamp
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+  state InstallmentState [not null]
+
+   indexes {
+    (credit_id, installment_number) [unique]
+  }
+}
+
+Enum SimpleAccountType {
+  RECEIVABLE
+  ACCOUNT_PAYABLE
+}
+Enum SimpleAccountState {
+  PENDING
+  OVERDUE
+  RESCHEDULED
+  PAID
+}
+
+Table simple_accounts {
+  id uuid [PK, unique, not null]
+  user_id uuid [not null, ref: > users.id]
+  category_id uuid [ref: - categories.id]
+  title varchar(100) [not null]
+  description varchar(255)
+  counterparty_name varchar(100) [not null]
+  initial_amount decimal(12,2) [not null]
+  remaining_balance decimal(12,2) [not null]
+  initial_due_date date [not null]
+  paid_at timestamp
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+  type SimpleAccountType [not null]
+  state SimpleAccountState [not null]
+}
+
+Table rescheduling_records {
+  id uuid [PK, unique, not null]
+  simple_account_id uuid [not null, ref: > simple_accounts.id]
+  reason varchar(255)
+  previous_state SimpleAccountState
+  previous_due_date date [not null]
+  new_due_date date [not null]
+  rescheduled_at timestamp [not null]
+  created_at timestamp [not null]
+
+  indexes {
+  (simple_account_id, previous_due_date, new_due_date, rescheduled_at) [unique]
+  }
+}
+
+Enum PaymentTargetType {
+  INSTALLMENT
+  SIMPLE_ACCOUNT
+}
+
+Table payments {
+  id uuid [PK, unique, not null]
+  user_id uuid [not null, ref: > users.id]
+  target_id uuid [not null]
+  amount decimal(12,2) [not null]
+  paid_at timestamp [not null]
+  created_at timestamp [not null]
+  target_type PaymentTargetType [not null]
+
+  indexes {
+  (user_id, target_type, target_id, paid_at, amount) [unique]
+  }
+}

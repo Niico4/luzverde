@@ -1,0 +1,158 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Página-1" id="XVENoFsPFDQ-P_VS9QHB">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2M_AV658ot0CxD46y9Ge-1" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};rounded=1;" value="Front" vertex="1">
+          <mxGeometry height="430" width="100" x="130" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-2" parent="2M_AV658ot0CxD46y9Ge-1" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};rounded=1;" value="" vertex="1">
+          <mxGeometry height="160" width="10" x="45" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-37" parent="2M_AV658ot0CxD46y9Ge-1" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};rounded=1;" value="" vertex="1">
+          <mxGeometry height="50" width="10" x="45" y="320" as="geometry" />
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-3" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};rounded=1;" value="Back" vertex="1">
+          <mxGeometry height="430" width="100" x="370" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-4" parent="2M_AV658ot0CxD46y9Ge-3" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};rounded=1;" value="" vertex="1">
+          <mxGeometry height="100" width="10" x="45" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-39" parent="2M_AV658ot0CxD46y9Ge-3" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};rounded=1;" value="" vertex="1">
+          <mxGeometry height="100" width="10" x="45" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-5" edge="1" parent="1" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=1;" target="2M_AV658ot0CxD46y9Ge-24" value="Solicitud de autorización OAuth">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="270" y="290" />
+            </Array>
+            <mxPoint x="185" y="290" as="sourcePoint" />
+            <mxPoint x="355" y="290" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-7" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;curved&quot;:0,&quot;rounded&quot;:0};participant=umlActor;rounded=1;" value="" vertex="1">
+          <mxGeometry height="430" width="20" x="-70" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-8" parent="2M_AV658ot0CxD46y9Ge-7" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};rounded=1;" value="" vertex="1">
+          <mxGeometry height="310" width="10" x="5" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-9" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};rounded=1;" value="Database" vertex="1">
+          <mxGeometry height="430" width="100" x="610" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-10" parent="2M_AV658ot0CxD46y9Ge-9" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};rounded=1;" value="" vertex="1">
+          <mxGeometry height="80" width="10" x="45" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-32" parent="2M_AV658ot0CxD46y9Ge-9" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};rounded=1;" value="" vertex="1">
+          <mxGeometry height="80" width="10" x="45" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-11" edge="1" parent="1" source="2M_AV658ot0CxD46y9Ge-8" style="html=1;verticalAlign=bottom;startArrow=oval;endArrow=block;startSize=8;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=1;" value="Continuar con Google/Apple">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-40" y="280" as="sourcePoint" />
+            <mxPoint x="175" y="280.00241379310347" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-18" edge="1" parent="1" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=1;" value="idToken / authCode">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="525" y="317" />
+            </Array>
+            <mxPoint x="905" y="317" as="sourcePoint" />
+            <mxPoint x="185" y="317" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-23" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};rounded=1;" value="External Provider" vertex="1">
+          <mxGeometry height="430" width="100" x="860" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-24" parent="2M_AV658ot0CxD46y9Ge-23" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};rounded=1;" value="" vertex="1">
+          <mxGeometry height="50" width="10" x="45" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-25" edge="1" parent="1" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=1;" value="POST / auth / oauth">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="275" y="345" />
+            </Array>
+            <mxPoint x="185" y="345" as="sourcePoint" />
+            <mxPoint x="415" y="345" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-26" edge="1" parent="1" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=1;" value="Buscar usuario por identidad externa">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="516" y="359" />
+            </Array>
+            <mxPoint x="426" y="359" as="sourcePoint" />
+            <mxPoint x="656" y="359" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-28" edge="1" parent="1" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;" value="Usuario encontrado">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="655" y="390" as="sourcePoint" />
+            <mxPoint x="425" y="390" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-14" parent="1" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;rounded=1;" value="alt" vertex="1">
+          <mxGeometry height="220" width="898" x="-178" y="370" as="geometry" />
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-16" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="[ user found]" vertex="1">
+          <mxGeometry height="30" width="114.41860465116281" x="-180" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-17" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="[ else ]" vertex="1">
+          <mxGeometry height="30" width="114.41860465116281" x="-180" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-15" edge="1" parent="1" source="2M_AV658ot0CxD46y9Ge-14" style="html=1;verticalAlign=bottom;endArrow=none;dashed=1;endSize=8;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=1;endFill=0;entryX=0.001;entryY=0.309;entryDx=0;entryDy=0;entryPerimeter=0;exitX=0.998;exitY=0.318;exitDx=0;exitDy=0;exitPerimeter=0;" target="2M_AV658ot0CxD46y9Ge-14" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points" />
+            <mxPoint x="775.4069767441861" y="539.5" as="sourcePoint" />
+            <mxPoint x="446.45348837209303" y="539.5" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-29" edge="1" parent="1" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;" value="200 OK + session token">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="414" y="402" as="sourcePoint" />
+            <mxPoint x="184" y="402" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-30" edge="1" parent="1" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;" value="Sesión iniciada">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="174" y="411" as="sourcePoint" />
+            <mxPoint x="-56" y="411" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-31" edge="1" parent="1" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;" value="Usuario no encontrado">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="654" y="472" as="sourcePoint" />
+            <mxPoint x="424" y="472" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-34" edge="1" parent="1" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=1;" value="Crear usuario">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="516" y="497" />
+            </Array>
+            <mxPoint x="426" y="497" as="sourcePoint" />
+            <mxPoint x="656" y="497" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-35" edge="1" parent="1" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;" value="Usuario creado">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="655" y="521" as="sourcePoint" />
+            <mxPoint x="425" y="521" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-36" edge="1" parent="1" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;" value="201 Created + session token&lt;div&gt;+ greeting by email&lt;/div&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="414" y="540" as="sourcePoint" />
+            <mxPoint x="184" y="540" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="2M_AV658ot0CxD46y9Ge-38" edge="1" parent="1" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;curved=0;rounded=0;" value="Cuenta creada + Sesión iniciada">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="174" y="560" as="sourcePoint" />
+            <mxPoint x="-56" y="560" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,145 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Página-1" id="sRTz_0JEtz3m1lnuIEcO">
+    <mxGraphModel dx="1354" dy="806" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-1" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};rounded=1;" value="Front" vertex="1">
+          <mxGeometry height="440" width="100" x="690" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-2" parent="W_EKjXj46Cmw85MJjnCT-1" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};rounded=1;" value="" vertex="1">
+          <mxGeometry height="40" width="10" x="45" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-3" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};rounded=1;" value="Back" vertex="1">
+          <mxGeometry height="440" width="100" x="930" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-4" parent="W_EKjXj46Cmw85MJjnCT-3" style="html=1;points=[[0,0,0,0,5],[0,1,0,0,-5],[1,0,0,0,5],[1,1,0,0,-5]];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;curved&quot;:0,&quot;rounded&quot;:0};rounded=1;" value="" vertex="1">
+          <mxGeometry height="60" width="10" x="45" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-6" parent="W_EKjXj46Cmw85MJjnCT-3" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};rounded=1;" value="" vertex="1">
+          <mxGeometry height="51" width="10" x="45" y="369" as="geometry" />
+        </mxCell>
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-8" edge="1" parent="1" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=horizontal;curved=0;rounded=1;" target="W_EKjXj46Cmw85MJjnCT-4" value="POST / incomes">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="830" y="420" />
+            </Array>
+            <mxPoint x="745" y="420" as="sourcePoint" />
+            <mxPoint x="950" y="420" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-10" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;curved&quot;:0,&quot;rounded&quot;:0};participant=umlActor;rounded=1;" value="" vertex="1">
+          <mxGeometry height="440" width="20" x="490" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-11" parent="W_EKjXj46Cmw85MJjnCT-10" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};rounded=1;" value="" vertex="1">
+          <mxGeometry height="30" width="10" x="5" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-13" parent="W_EKjXj46Cmw85MJjnCT-10" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};rounded=1;" value="" vertex="1">
+          <mxGeometry height="40" width="10" x="5" y="381" as="geometry" />
+        </mxCell>
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-14" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};rounded=1;" value="Database" vertex="1">
+          <mxGeometry height="440" width="100" x="1170" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-16" parent="W_EKjXj46Cmw85MJjnCT-14" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};rounded=1;" value="" vertex="1">
+          <mxGeometry height="35" width="10" x="45" y="205" as="geometry" />
+        </mxCell>
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-17" parent="W_EKjXj46Cmw85MJjnCT-14" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};rounded=1;" value="" vertex="1">
+          <mxGeometry height="21" width="10" x="45" y="369" as="geometry" />
+        </mxCell>
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-40" parent="W_EKjXj46Cmw85MJjnCT-14" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};rounded=1;" value="" vertex="1">
+          <mxGeometry height="35" width="10" x="45" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-18" edge="1" parent="1" source="W_EKjXj46Cmw85MJjnCT-11" style="html=1;verticalAlign=bottom;startArrow=oval;endArrow=block;startSize=8;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=1;" value="Ingresar información del ingreso">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="520" y="410" as="sourcePoint" />
+            <mxPoint x="735" y="410.00241379310347" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-22" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="[incomeDate &amp;gt; currentDate]" vertex="1">
+          <mxGeometry height="30" width="165" x="1017.5" y="490" as="geometry" />
+        </mxCell>
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-28" parent="1" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};rounded=1;" value="" vertex="1">
+          <mxGeometry height="35" width="10" x="975" y="535" as="geometry" />
+        </mxCell>
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-29" parent="1" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;" value="alt" vertex="1">
+          <mxGeometry height="190" width="380" x="900" y="490" as="geometry" />
+        </mxCell>
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-30" edge="1" parent="1" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=1;" value="Registrar ingreso (status = pending)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1070" y="552" />
+            </Array>
+            <mxPoint x="985" y="552" as="sourcePoint" />
+            <mxPoint x="1215" y="552" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-34" edge="1" parent="1" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=1;" value="Ingreso creado">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1085" y="710" />
+            </Array>
+            <mxPoint x="1215" y="710" as="sourcePoint" />
+            <mxPoint x="985" y="710" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-35" edge="1" parent="1" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=1;" value="201 Created + income ID">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="845" y="721" />
+            </Array>
+            <mxPoint x="975" y="721" as="sourcePoint" />
+            <mxPoint x="745" y="721" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-36" parent="1" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};rounded=1;" value="" vertex="1">
+          <mxGeometry height="40" width="10" x="735" y="711" as="geometry" />
+        </mxCell>
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-37" edge="1" parent="1" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=1;" value="Ingreso creado correctamente">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="605" y="730.63" />
+            </Array>
+            <mxPoint x="735" y="730.63" as="sourcePoint" />
+            <mxPoint x="505" y="730.63" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-39" edge="1" parent="1" style="html=1;align=left;spacingLeft=2;endArrow=block;rounded=0;edgeStyle=orthogonalEdgeStyle;curved=0;rounded=0;" value="Validar&lt;div&gt;información&lt;/div&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1015" y="429" />
+              <mxPoint x="1015" y="459" />
+            </Array>
+            <mxPoint x="985" y="429" as="sourcePoint" />
+            <mxPoint x="985" y="458.9999999999999" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-41" parent="1" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};rounded=1;" value="" vertex="1">
+          <mxGeometry height="35" width="10" x="975" y="630" as="geometry" />
+        </mxCell>
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-42" edge="1" parent="1" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=1;" value="Registrar ingreso (status = received)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1070" y="647" />
+            </Array>
+            <mxPoint x="985" y="647" as="sourcePoint" />
+            <mxPoint x="1215" y="647" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-43" edge="1" parent="1" style="html=1;verticalAlign=bottom;endArrow=none;dashed=1;endSize=8;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=1;endFill=0;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1000" y="585" />
+            </Array>
+            <mxPoint x="1279" y="585" as="sourcePoint" />
+            <mxPoint x="900" y="585" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="W_EKjXj46Cmw85MJjnCT-44" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="[incomeDate &amp;lt;= currentDate]" vertex="1">
+          <mxGeometry height="30" width="165" x="1017.5" y="585" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
