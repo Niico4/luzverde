@@ -126,6 +126,10 @@
 
 12. Cualquier ajuste necesario por redondeo debe aplicarse en la última cuota.
 
+Todos los importes deben ser finitos y representables en centavos antes de
+operar. Ninguna cuota puede valer cero. La tasa se ingresa como porcentaje
+con hasta seis decimales y sin agrupación de miles.
+
 13. Las cuotas deben pagarse en orden cronológico.
 
 14. Una cuota posterior no puede pagarse si existe una cuota anterior sin pagar.
@@ -168,6 +172,11 @@
 
 33. La liquidación anticipada debe registrar el evento financiero necesario para cerrar el saldo pendiente.
 
+Distingue capital pendiente, total contractual e importe pagado confirmado.
+Solo el último se registra como egreso, en un movimiento único. Las cuotas
+pendientes o vencidas quedan `settled` y conservan su calendario, sin
+asignarles pagos ni fechas de pago individuales.
+
 34. Las cuotas previamente pagadas deben conservar su información original después de la liquidación.
 
 35. Un crédito liquidado o completado no puede modificarse ni eliminarse.
@@ -207,6 +216,9 @@
 14. Una cuenta simple puede reprogramarse si está en estado `pending` u `overdue`.
 
 15. Reprogramar una cuenta simple no debe sobrescribir la fecha original de vencimiento.
+
+La edición ordinaria tampoco modifica el vencimiento original ni el efectivo.
+Únicamente la reprogramación cambia el efectivo y registra el antes y después.
 
 16. La reprogramación crea o almacena una nueva fecha futura de pago.
 
@@ -394,6 +406,10 @@
 14. El saldo financiero proyectado debe usar ingresos pendientes y obligaciones pendientes del periodo evaluado.
 
 15. El saldo financiero real debe usar ingresos recibidos y pagos registrados.
+
+Los cobros cuentan como entradas reales; no se vuelven a contar como ingresos
+recibidos. Los saldos pendientes por cobrar son proyección. Todos los
+componentes del cálculo se leen en la misma instantánea.
 
 ---
 
@@ -729,6 +745,12 @@ Reglas de estado de notificación:
 8. El sistema debe generar automáticamente registros de ingresos recurrentes según la frecuencia configurada.
 
 9. La generación de ingresos recurrentes no debe duplicar registros para el mismo periodo.
+
+   La recurrencia mensual conserva el día contractual y se ajusta temporalmente
+   al fin de mes. La quincenal usa el día 15 y el último día de mes. Cambiar una
+   ocurrencia no altera ese calendario. Terminar una serie preserva los ingresos
+   recibidos y no activa nuevas series. Editar un ingreso recibido conserva la
+   fecha de recepción efectiva.
 
 10. Cada instancia de ingreso recurrente generada automáticamente debe ser independiente.
 
