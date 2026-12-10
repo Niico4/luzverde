@@ -643,15 +643,16 @@ Flujo conceptual:
 
 2. El sistema valida que el crédito esté activo.
 
-3. El sistema calcula el saldo restante.
+3. El sistema calcula el capital pendiente y el total contractual de las cuotas abiertas.
 
-4. El sistema muestra el valor de liquidación.
+4. El sistema muestra ambos valores como referencia.
 
-5. El usuario confirma la acción.
+5. El usuario ingresa y confirma el importe pagado al acreedor.
 
 6. El sistema registra un pago único de liquidación.
 
-7. El sistema actualiza las cuotas pendientes o vencidas según corresponda.
+7. Bajo el bloqueo del crédito, el sistema verifica que la referencia no
+   cambió y marca las cuotas abiertas como `settled`, conservando su calendario.
 
 8. El sistema actualiza el estado final del crédito.
 
@@ -663,7 +664,7 @@ Consideraciones:
 
 - La liquidación debe preservar trazabilidad.
 - El crédito no debe quedar en estado inconsistente.
-- El comportamiento exacto de estado final requiere alineación definitiva entre documentación funcional y reglas de negocio.
+- El crédito queda `liquidated`. El egreso real es solo el pago de liquidación.
 
 Related diagrams:
 
@@ -924,13 +925,6 @@ Ciclo conceptual:
 
 5. Después de completado o liquidado, no puede editarse ni eliminarse.
 
-Pendiente de definición:
-
-- Existe una diferencia documental sobre el estado final exacto de una liquidación anticipada:
-  - Algunas reglas indican estado `liquidated`.
-  - Algunos flujos indican actualización a `completed`.
-- La arquitectura debe permitir representar liquidación anticipada sin perder trazabilidad, pero el estado final definitivo debe ser alineado.
-
 Related diagrams:
 
 - `diagrams/state/credit.md`
@@ -946,6 +940,7 @@ Estados relevantes:
 - `paid`
 - `paid late`
 - `cancelled`
+- `settled`
 
 Ciclo conceptual:
 
@@ -957,16 +952,9 @@ Ciclo conceptual:
 
 4. Si se paga vencida, cambia a `paid late`.
 
-5. Si se cancela por liquidación u otra regla válida, puede quedar en `cancelled`.
+5. Si se cierra por liquidación, queda en `settled` sin pago individual.
 
-6. Las cuotas pagadas o canceladas no deben volver a estados activos.
-
-Pendiente de definición:
-
-- En liquidación anticipada, existe diferencia documental sobre si cuotas futuras deben:
-  - Pasar a `cancelled`.
-  - Pasar a `paid`.
-- Esta decisión debe definirse de forma única para evitar inconsistencias en métricas.
+6. Las cuotas pagadas, canceladas o liquidadas no deben volver a estados activos.
 
 Related diagrams:
 
@@ -1068,7 +1056,7 @@ Related diagrams:
 
 5. Las operaciones críticas actualizan entidades relacionadas de forma consistente.
 
-6. Los pagos alimentan egresos reales.
+6. Los pagos alimentan egresos reales o, si son cobros, entradas reales.
 
 7. Los ingresos recibidos alimentan disponibilidad real.
 
@@ -1078,7 +1066,8 @@ Related diagrams:
 
 10. Las notificaciones se generan a partir de vencimientos y preferencias.
 
-11. Las métricas consultan datos financieros consistentes para producir resúmenes.
+11. Una sola consulta SQL `SECURITY INVOKER` obtiene la instantánea protegida
+    por RLS; el módulo de métricas agrega esa lectura con Decimal.
 
 ---
 
@@ -1368,21 +1357,9 @@ No incluye:
 
 ## Pending Architectural Decisions
 
-1. **Estado final de liquidación anticipada**
-
-   Pendiente definir si un crédito liquidado anticipadamente debe quedar en:
-   - `liquidated`, o
-   - `completed`.
-
-2. **Estado de cuotas futuras en liquidación**
-
-   Pendiente definir si las cuotas futuras no vencidas en una liquidación deben quedar como:
-   - `cancelled`, o
-   - `paid`.
-
-3. **Impacto exacto de cuotas canceladas en métricas**
-
-   Existe regla indicando que cuotas canceladas no afectan egresos. Debe alinearse con el flujo de liquidación que registra pago único.
+Las decisiones sobre la liquidación y su efecto en métricas están resueltas en
+[DECISIONS.md](DECISIONS.md): crédito `liquidated`, cuotas abiertas `settled` y
+un egreso por el importe confirmado. Las cuotas canceladas no causan egresos.
 
 4. **Confirmación de ingresos recibidos en fecha actual o pasada**
 

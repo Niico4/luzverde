@@ -1,0 +1,151 @@
+import { z } from "zod";
+import { Constants, type Database } from "@/lib/supabase/database.types";
+
+import { categoryRowSchema } from "@/modules/categories/schema";
+
+const enums = Constants.public.Enums;
+const uuid = z.guid();
+
+const date = z.iso.date();
+const text = z.string();
+const integer = z.number().int();
+const moneyText = z.string().regex(/^\d+(?:\.\d{1,2})?$/);
+const rateText = z.string().regex(/^\d+(?:\.\d{1,6})?$/);
+type Views = Database["public"]["Views"];
+type Tables = Database["public"]["Tables"];
+
+export const creditRowSchema = z.object({
+  id: uuid,
+  user_id: uuid,
+  category_id: uuid.nullable(),
+  request_id: uuid,
+  title: text,
+  description: text.nullable(),
+  creditor_name: text.nullable(),
+  principal_amount: moneyText,
+  interest_rate: rateText,
+  rate_type: z.enum(enums.rate_type),
+  installment_count: integer,
+  start_date: date,
+  first_due_date: date,
+  amortization_type: z.enum(enums.amortization_type),
+  state: z.enum(enums.credit_state),
+  settled_at: text.nullable(),
+  settlement_total: moneyText.nullable(),
+  created_at: text,
+  updated_at: text,
+}) satisfies z.ZodType<Views["credits_decimal"]["Row"]>;
+
+export const installmentRowSchema = z.object({
+  id: uuid,
+  credit_id: uuid,
+  user_id: uuid,
+  installment_number: integer,
+  due_date: date,
+  principal_amount: moneyText,
+  interest_amount: moneyText,
+  total_amount: moneyText,
+  remaining_balance: moneyText,
+  state: z.enum(enums.installment_state),
+  paid_at: text.nullable(),
+  paid_business_date: date.nullable(),
+  created_at: text,
+  updated_at: text,
+}) satisfies z.ZodType<Views["installments_decimal"]["Row"]>;
+
+export const accountRowSchema = z.object({
+  id: uuid,
+  user_id: uuid,
+  category_id: uuid.nullable(),
+  request_id: uuid,
+  title: text,
+  description: text.nullable(),
+  counterparty_name: text.nullable(),
+  type: z.enum(enums.simple_account_type),
+  initial_amount: moneyText,
+  remaining_balance: moneyText,
+  initial_due_date: date,
+  due_date: date,
+  state: z.enum(enums.simple_account_state),
+  paid_at: text.nullable(),
+  paid_business_date: date.nullable(),
+  created_at: text,
+  updated_at: text,
+}) satisfies z.ZodType<Views["simple_accounts_decimal"]["Row"]>;
+
+export const incomeRowSchema = z.object({
+  id: uuid,
+  user_id: uuid,
+  category_id: uuid.nullable(),
+  request_id: uuid,
+  title: text,
+  description: text.nullable(),
+  amount: moneyText,
+  is_recurring: z.boolean(),
+  recurring_frequency: z.enum(enums.recurring_frequency).nullable(),
+  parent_recurring_id: uuid.nullable(),
+  scheduled_date: date,
+  last_generated_at: text.nullable(),
+  generated_through: date.nullable(),
+  state: z.enum(enums.income_state),
+  received_at: text.nullable(),
+  received_business_date: date.nullable(),
+  created_at: text,
+  updated_at: text,
+  generated_period: date.nullable(),
+  recurrence_ended_at: text.nullable(),
+  recurrence_anchor: date.nullable(),
+}) satisfies z.ZodType<Views["incomes_decimal"]["Row"]>;
+
+export const paymentRowSchema = z.object({
+  id: uuid,
+  user_id: uuid,
+  installment_id: uuid.nullable(),
+  simple_account_id: uuid.nullable(),
+  credit_id: uuid.nullable(),
+  idempotency_key: uuid,
+  amount: moneyText,
+  paid_at: text,
+  business_date: date,
+  recorded_at: text,
+  created_at: text,
+}) satisfies z.ZodType<Views["payments_decimal"]["Row"]>;
+
+export const rescheduleRowSchema = z.object({
+  id: uuid,
+  simple_account_id: uuid,
+  user_id: uuid,
+  request_id: uuid,
+  reason: text.nullable(),
+  previous_state: z.enum(enums.simple_account_state),
+  previous_due_date: date,
+  new_due_date: date,
+  rescheduled_at: text,
+  created_at: text,
+}) satisfies z.ZodType<Tables["rescheduling_records"]["Row"]>;
+
+export const categoryRefSchema = categoryRowSchema.pick({
+  id: true,
+  name: true,
+  entity_scope: true,
+  is_system: true,
+  user_id: true,
+});
+export const settlementQuoteSchema = z.object({
+  principal_remaining: moneyText,
+  contractual_remaining: moneyText,
+});
+export const financeSnapshotSchema = z.object({
+  today: date,
+  categories: z.array(categoryRowSchema),
+  credits: z.array(creditRowSchema),
+  installments: z.array(installmentRowSchema),
+  accounts: z.array(accountRowSchema),
+  incomes: z.array(incomeRowSchema),
+  payments: z.array(paymentRowSchema),
+});
+export const incomeSnapshotSchema = financeSnapshotSchema.pick({
+  today: true,
+  categories: true,
+  incomes: true,
+});

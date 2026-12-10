@@ -1,0 +1,322 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildIncomeItems,
+  buildObligations,
+  computeFinanceMetrics,
+  obligationState,
+} from "./metrics";
+import type {
+  AccountWithCategory,
+  CreditWithCategory,
+  IncomeWithCategory,
+  InstallmentRow,
+  PaymentWithAccount,
+} from "./types";
+
+function asCredit(partial: Partial<CreditWithCategory>): CreditWithCategory {
+  return {
+    id: "credit-1",
+    user_id: "user-1",
+    category_id: "cat-1",
+    title: "Crédito moto",
+    creditor_name: "Banco",
+    description: null,
+    principal_amount: "1000000.00",
+    interest_rate: "24.00",
+    rate_type: "EA",
+    amortization_type: "FIXED_PAYMENT",
+    installment_count: 12,
+    start_date: "2026-01-01",
+    first_due_date: "2026-02-01",
+    state: "active",
+    settled_at: null,
+    settlement_total: null,
+    request_id: "00000000-0000-4000-8000-000000000001",
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+    category: {
+      id: "cat-1",
+      name: "Vivienda",
+      entity_scope: "CREDIT",
+      is_system: true,
+      user_id: null,
+    },
+    ...partial,
+  } as CreditWithCategory;
+}
+
+function asInstallment(partial: Partial<InstallmentRow>): InstallmentRow {
+  return {
+    id: "installment-1",
+    credit_id: "credit-1",
+    user_id: "user-1",
+    installment_number: 1,
+    due_date: "2026-12-25",
+    principal_amount: "800.00",
+    interest_amount: "200.00",
+    total_amount: "1000.00",
+    remaining_balance: "0.00",
+    state: "pending",
+    paid_at: null,
+    paid_business_date: null,
+    created_at: "2026-12-01T00:00:00Z",
+    updated_at: "2026-12-01T00:00:00Z",
+    ...partial,
+  } as InstallmentRow;
+}
+
+function asAccount(partial: Partial<AccountWithCategory>): AccountWithCategory {
+  return {
+    id: "account-1",
+    user_id: "user-1",
+    category_id: "cat-2",
+    title: "Arriendo",
+    description: null,
+    counterparty_name: "Inmobiliaria",
+    type: "ACCOUNT_PAYABLE",
+    initial_amount: "700.00",
+    remaining_balance: "700.00",
+    initial_due_date: "2026-12-23",
+    due_date: "2026-12-23",
+    state: "pending",
+    paid_at: null,
+    paid_business_date: null,
+    request_id: "00000000-0000-4000-8000-000000000002",
+    created_at: "2026-12-01T00:00:00Z",
+    updated_at: "2026-12-01T00:00:00Z",
+    category: {
+      id: "cat-2",
+      name: "Servicios",
+      entity_scope: "SIMPLE_ACCOUNT",
+      is_system: true,
+      user_id: null,
+    },
+    ...partial,
+  } as AccountWithCategory;
+}
+
+function asIncome(partial: Partial<IncomeWithCategory>): IncomeWithCategory {
+  return {
+    id: "income-1",
+    user_id: "user-1",
+    category_id: "cat-3",
+    title: "Salario",
+    description: null,
+    amount: "3000.00",
+    is_recurring: false,
+    recurring_frequency: null,
+    parent_recurring_id: null,
+    scheduled_date: "2026-12-18",
+    state: "received",
+    received_at: "2026-12-18T12:00:00Z",
+    received_business_date: "2026-12-18",
+    generated_through: null,
+    last_generated_at: null,
+    request_id: "00000000-0000-4000-8000-000000000003",
+    created_at: "2026-12-01T00:00:00Z",
+    updated_at: "2026-12-01T00:00:00Z",
+    category: {
+      id: "cat-3",
+      name: "Salario",
+      entity_scope: "INCOME",
+      is_system: true,
+      user_id: null,
+    },
+    ...partial,
+  } as IncomeWithCategory;
+}
+
+function asPayment(partial: Partial<PaymentWithAccount>): PaymentWithAccount {
+  return {
+    id: "payment-1",
+    user_id: "user-1",
+    installment_id: "installment-paid",
+    simple_account_id: null,
+    credit_id: null,
+    idempotency_key: "00000000-0000-4000-8000-000000000004",
+    amount: "1000.00",
+    paid_at: "2026-12-19T12:00:00Z",
+    business_date: "2026-12-19",
+    recorded_at: "2026-12-19T12:00:00Z",
+    created_at: "2026-12-19T12:00:00Z",
+    account_type: null,
+    account_title: null,
+    credit_title: "Crédito moto",
+    ...partial,
+  } as PaymentWithAccount;
+}
+
+const baseInput = {
+  today: "2026-12-20",
+  monthStart: "2026-12-01",
+  monthEnd: "2026-12-31",
+  credits: [asCredit({})],
+  installments: [
+    asInstallment({ id: "i-pending", due_date: "2026-12-25", total_amount: "1000.00" }),
+    asInstallment({
+      id: "i-overdue",
+      installment_number: 2,
+      due_date: "2026-12-19",
+      total_amount: "500.00",
+      state: "overdue",
+    }),
+    asInstallment({
+      id: "i-paid",
+      installment_number: 0,
+      due_date: "2026-12-10",
+      total_amount: "1000.00",
+      state: "paid",
+      paid_business_date: "2026-12-10",
+    }),
+  ],
+  accounts: [
+    asAccount({ id: "a-payable", type: "ACCOUNT_PAYABLE", remaining_balance: "700.00" }),
+    asAccount({
+      id: "a-receivable",
+      type: "ACCOUNT_RECEIVABLE",
+      remaining_balance: "400.00",
+      due_date: "2026-12-28",
+      initial_due_date: "2026-12-28",
+      category: null,
+    }),
+  ],
+  incomes: [
+    asIncome({
+      id: "income-received",
+      amount: "3000.00",
+      state: "received",
+      received_business_date: "2026-12-18",
+    }),
+    asIncome({
+      id: "income-pending",
+      amount: "2000.00",
+      state: "pending",
+      scheduled_date: "2026-12-25",
+      received_at: null,
+      received_business_date: null,
+      category: null,
+    }),
+    asIncome({
+      id: "income-next-month",
+      amount: "5000.00",
+      state: "pending",
+      scheduled_date: "2027-01-05",
+      received_at: null,
+      received_business_date: null,
+      category: null,
+    }),
+  ],
+  payments: [
+    asPayment({ id: "pay-credit", amount: "1000.00", business_date: "2026-12-19" }),
+    asPayment({
+      id: "pay-collection",
+      amount: "200.00",
+      business_date: "2026-12-18",
+      installment_id: null,
+      simple_account_id: "a-receivable",
+      account_type: "ACCOUNT_RECEIVABLE",
+      account_title: "Préstamo a María",
+    }),
+    asPayment({
+      id: "pay-account",
+      amount: "300.00",
+      business_date: "2026-12-17",
+      installment_id: null,
+      simple_account_id: "a-payable",
+      account_type: "ACCOUNT_PAYABLE",
+      account_title: "Arriendo",
+    }),
+  ],
+};
+
+describe("finance metrics", () => {
+  it("serializes large cash and category totals without losing cents", () => {
+    const amount = "999999999999.99";
+    const metrics = computeFinanceMetrics({
+      ...baseInput,
+      credits: [],
+      installments: [],
+      payments: [],
+      incomes: Array.from({ length: 71 }, (_, index) =>
+        asIncome({ id: `income-${index}`, amount }),
+      ),
+      accounts: Array.from({ length: 71 }, (_, index) =>
+        asAccount({ id: `account-${index}`, remaining_balance: amount, initial_amount: amount }),
+      ),
+    });
+    expect(JSON.parse(JSON.stringify(metrics)).availableToday).toBe("70999999999999.29");
+    expect(metrics.payablePending).toBe("70999999999999.29");
+    expect(metrics.distribution[0]?.amount).toBe("70999999999999.29");
+  });
+  it("separates real flows from monthly projections", () => {
+    const metrics = computeFinanceMetrics(baseInput);
+
+    expect(metrics.realInflow).toBe("3200.00");
+    expect(metrics.realOutflow).toBe("1300.00");
+    expect(metrics.availableToday).toBe("1900.00");
+    expect(metrics.monthInflow).toBe("2400.00");
+    expect(metrics.monthOutflow).toBe("2200.00");
+    expect(metrics.projectedMonth).toBe("200.00");
+  });
+
+  it("computes pending, receivable and overdue totals", () => {
+    const metrics = computeFinanceMetrics(baseInput);
+    expect(metrics.payablePending).toBe("2200.00");
+    expect(metrics.receivablePending).toBe("400.00");
+    expect(metrics.overdueAmount).toBe("500.00");
+    expect(metrics.overdueCount).toBe(1);
+    expect(metrics.paidThisMonth).toBe("1300.00");
+    expect(metrics.receivedThisMonth).toBe("3000.00");
+    expect(metrics.totalInflowThisMonth).toBe("3200.00");
+  });
+
+  it("builds a category distribution without mixing receivables", () => {
+    const metrics = computeFinanceMetrics(baseInput);
+    expect(metrics.distribution.map((item) => item.name)).toEqual(["Vivienda", "Servicios"]);
+    expect(metrics.distribution[0]?.amount).toBe("1500.00");
+    expect(metrics.distribution[1]?.amount).toBe("700.00");
+  });
+
+  it("does not count payments after today as real", () => {
+    const metrics = computeFinanceMetrics({
+      ...baseInput,
+      payments: [
+        ...baseInput.payments,
+        asPayment({ id: "future-payment", amount: "9999.00", business_date: "2026-12-28" }),
+      ],
+    });
+    expect(metrics.realOutflow).toBe("1300.00");
+    expect(metrics.paidThisMonth).toBe("1300.00");
+  });
+});
+
+describe("obligations", () => {
+  it("orders payables before receivables and by due date", () => {
+    const obligations = buildObligations(
+      baseInput.installments,
+      baseInput.credits,
+      baseInput.accounts,
+      baseInput.today,
+    );
+    expect(obligations[0]?.direction).toBe("OUTFLOW");
+    expect(obligations.at(-1)?.direction).toBe("INFLOW");
+    expect(obligations.find((item) => item.id === "i-overdue")?.state).toBe("overdue");
+    expect(obligations.find((item) => item.id === "i-pending")?.state).toBe("soon");
+  });
+
+  it("classifies due dates consistently", () => {
+    expect(obligationState("2026-12-19", "2026-12-20")).toBe("overdue");
+    expect(obligationState("2026-12-20", "2026-12-20")).toBe("today");
+    expect(obligationState("2026-12-24", "2026-12-20")).toBe("soon");
+    expect(obligationState("2027-01-20", "2026-12-20")).toBe("pending");
+  });
+
+  it("sorts incomes chronologically", () => {
+    const items = buildIncomeItems(baseInput.incomes);
+    expect(items.map((item) => item.id)).toEqual([
+      "income-received",
+      "income-pending",
+      "income-next-month",
+    ]);
+  });
+});

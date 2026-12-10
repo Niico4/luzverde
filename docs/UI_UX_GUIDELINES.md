@@ -1704,8 +1704,7 @@ No hacer:
   --radius-full: 999px;
 
   /* Elevation */
-  --shadow-card:
-    0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.04);
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.04);
   --shadow-float: 0 8px 24px rgba(16, 24, 40, 0.1);
 
   /* Layout */
