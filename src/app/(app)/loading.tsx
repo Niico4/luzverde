@@ -1,12 +1,15 @@
-import { Card } from "@/components/ui/card";
+import { Card, Skeleton, Typography } from '@heroui/react';
 
 export default function Loading() {
   return (
-    <Card className="space-y-4" role="status">
-      <p className="text-sm font-medium text-ink-soft">Cargando pantalla…</p>
-      <div className="space-y-3 motion-safe:animate-pulse" aria-hidden="true">
-        <div className="h-6 w-2/3 rounded-lg bg-surface-input" />
-        <div className="h-16 rounded-2xl bg-surface-input" />
+    <Card className="gap-4" role="status">
+      <Typography type="body-sm" color="muted" weight="medium">
+        Cargando pantalla…
+      </Typography>
+
+      <div className="space-y-3" aria-hidden="true">
+        <Skeleton className="h-6 w-2/3 rounded-lg" />
+        <Skeleton className="h-16 rounded-2xl" />
       </div>
     </Card>
   );

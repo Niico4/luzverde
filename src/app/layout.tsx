@@ -2,6 +2,8 @@ import { Toast } from '@heroui/react';
 import type { Metadata, Viewport } from 'next';
 import { DM_Sans } from 'next/font/google';
 
+import { cn } from '@/lib/cn';
+
 import './globals.css';
 
 const dmSans = DM_Sans({
@@ -47,7 +49,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="es" className={`${dmSans.variable} light`} data-theme="light">
+    <html lang="es" className={cn(dmSans.variable, 'light')} data-theme="light">
       <body>
         {children}
         <Toast.Provider placement="bottom end" />

@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, Modal, Typography } from '@heroui/react';
-import { IconArrowRight } from '@tabler/icons-react';
+import { IconAlertCircle, IconArrowRight } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 
 import { formatDateLong } from '@/lib/dates';
@@ -55,9 +55,7 @@ const AgendaLoading = ({ date }: { date: string }) => {
   return (
     <p
       role="status"
-      className={
-        visible ? 'typography typography--body-sm text-muted mt-3' : 'sr-only'
-      }
+      className={visible ? 'typography--body-sm text-muted mt-3' : 'sr-only'}
     >
       Consultando movimientos del {formatDateLong(date)}…
     </p>
@@ -218,7 +216,7 @@ export const WeeklyAgenda = ({ today, initialWeeks }: WeeklyAgendaProps) => {
   return (
     <section
       aria-label="Agenda semanal"
-      className="grid min-w-0 items-stretch gap-3 rounded-[1.5rem] bg-[#eaf2eb] p-2 @min-[540px]:p-4 @min-[840px]:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] @min-[840px]:gap-6 @min-[1120px]:p-6"
+      className="bg-background grid min-w-0 items-stretch gap-3 rounded-3xl p-2 @min-[540px]:p-4 @min-[840px]:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] @min-[840px]:gap-6 @min-[1120px]:p-6"
     >
       <div className="@container flex min-w-0 flex-col">
         <WeeklyCalendar
@@ -245,7 +243,7 @@ export const WeeklyAgenda = ({ today, initialWeeks }: WeeklyAgendaProps) => {
             </Typography>
 
             {movementCount > 0 && (
-              <span className="typography typography--body-xs text-muted bg-background rounded-full px-2.5 py-1 font-medium">
+              <span className="typography--body-xs bg-default text-default-foreground rounded-full px-2.5 py-1 font-medium">
                 {movementLabel}
               </span>
             )}
@@ -280,11 +278,11 @@ export const WeeklyAgenda = ({ today, initialWeeks }: WeeklyAgendaProps) => {
                       <Modal.CloseTrigger aria-label="Cerrar" />
 
                       <Modal.Header className="pr-10">
-                        <Modal.Heading className="typography typography--h2">
+                        <Modal.Heading className="typography--h2">
                           Movimientos del día
                         </Modal.Heading>
 
-                        <p className="typography typography--body-sm text-muted">
+                        <p className="typography--body-sm text-muted">
                           {displayedDateLabel} · {movementLabel}
                         </p>
                       </Modal.Header>
@@ -304,12 +302,21 @@ export const WeeklyAgenda = ({ today, initialWeeks }: WeeklyAgendaProps) => {
 
         {hasError && (
           <div className="mt-3 space-y-3">
-            <p
+            <div
               role="alert"
-              className="typography typography--body-sm text-muted"
+              className="bg-danger-soft text-danger-soft-foreground flex items-start gap-2 rounded-xl p-3"
             >
-              No pudimos cargar los movimientos de la semana seleccionada.
-            </p>
+              <IconAlertCircle
+                size={18}
+                strokeWidth={1.75}
+                className="mt-0.5 shrink-0"
+                aria-hidden="true"
+              />
+
+              <p className="typography--body-sm">
+                No pudimos cargar los movimientos de la semana seleccionada.
+              </p>
+            </div>
 
             <Button variant="outline" onPress={retry}>
               Reintentar

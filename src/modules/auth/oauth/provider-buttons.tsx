@@ -73,7 +73,7 @@ export const ProviderButtons = ({
             size="lg"
             isPending={isPending}
             isDisabled={isLinked || (pending && !isPending)}
-            className="min-h-12 rounded-sm"
+            className="min-h-12 rounded-xl"
             onPress={() => handlePress(provider)}
           >
             {({ isPending }) => {

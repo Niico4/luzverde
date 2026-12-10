@@ -1,5 +1,5 @@
 import { Typography } from '@heroui/react';
-import { IconClock, IconInfoCircle } from '@tabler/icons-react';
+import { IconAlertTriangle, IconInfoCircle } from '@tabler/icons-react';
 
 import { cn } from '@/lib/cn';
 import { formatDateCompact, parseISODate } from '@/lib/dates';
@@ -20,14 +20,12 @@ const fields = [
   {
     key: 'payable',
     label: 'Pagos',
-    bar: 'bg-outflow',
-    text: 'text-outflow',
+    bar: 'bg-muted',
   },
   {
     key: 'receivable',
     label: 'Entradas',
-    bar: 'bg-inflow',
-    text: 'text-inflow',
+    bar: 'bg-accent',
   },
 ] as const;
 
@@ -137,7 +135,7 @@ export const FinancialProjectionChart = ({
   const observation = getObservation(weeks);
 
   const ObservationIcon = observation.needsAttention
-    ? IconClock
+    ? IconAlertTriangle
     : IconInfoCircle;
 
   return (
@@ -151,7 +149,6 @@ export const FinancialProjectionChart = ({
           const receivable = money(week.receivable);
 
           const empty = payable.isZero() && receivable.isZero();
-
           const hasMorePayments = payable.gt(receivable);
 
           return (
@@ -160,12 +157,10 @@ export const FinancialProjectionChart = ({
               className="col-span-full grid grid-cols-subgrid items-center gap-y-2 py-3 first:pt-0 last:pb-0"
             >
               <div className="col-span-full flex flex-wrap items-center justify-between gap-1">
-                <Typography type="h3" className="text-neutral-700">
-                  {weekRange(week)}
-                </Typography>
+                <Typography type="h3">{weekRange(week)}</Typography>
 
                 {hasMorePayments && (
-                  <span className="typography typography--body-xs font-medium text-amber-800">
+                  <span className="typography--body-xs text-warning-soft-foreground font-medium">
                     Más pagos que entradas
                   </span>
                 )}
@@ -181,7 +176,7 @@ export const FinancialProjectionChart = ({
                 </Typography>
               ) : (
                 <dl className="col-span-full grid grid-cols-subgrid gap-y-2">
-                  {fields.map(({ key, label, bar, text }) => {
+                  {fields.map(({ key, label, bar }) => {
                     const width = money(week[key])
                       .div(maximum)
                       .times(100)
@@ -192,14 +187,14 @@ export const FinancialProjectionChart = ({
                         key={key}
                         className="col-span-full grid grid-cols-subgrid items-center"
                       >
-                        <dt className="typography typography--body-xs text-muted">
+                        <dt className="typography--body-xs text-muted">
                           {label}
                         </dt>
 
                         <dd className="col-span-2 grid min-w-0 grid-cols-subgrid items-center">
                           <span
                             aria-hidden="true"
-                            className="h-2.5 overflow-hidden rounded-full bg-neutral-100"
+                            className="bg-default h-2.5 overflow-hidden rounded-full"
                           >
                             <span
                               className={cn('block h-full rounded-full', bar)}
@@ -207,12 +202,7 @@ export const FinancialProjectionChart = ({
                             />
                           </span>
 
-                          <span
-                            className={cn(
-                              'max-w-40 text-right text-sm font-semibold wrap-anywhere tabular-nums',
-                              text,
-                            )}
-                          >
+                          <span className="text-foreground max-w-40 text-right text-sm font-semibold wrap-anywhere tabular-nums">
                             {formatCOP(week[key])}
                           </span>
                         </dd>
@@ -229,7 +219,7 @@ export const FinancialProjectionChart = ({
       <figcaption
         className={cn(
           'flex items-start gap-3 rounded-xl p-3',
-          observation.needsAttention ? 'bg-amber-50' : 'bg-neutral-50',
+          observation.needsAttention ? 'bg-warning-soft' : 'bg-default',
         )}
       >
         <ObservationIcon
@@ -238,7 +228,9 @@ export const FinancialProjectionChart = ({
           aria-hidden="true"
           className={cn(
             'mt-0.5 shrink-0',
-            observation.needsAttention ? 'text-amber-800' : 'text-muted',
+            observation.needsAttention
+              ? 'text-warning-soft-foreground'
+              : 'text-muted',
           )}
         />
 
@@ -247,15 +239,15 @@ export const FinancialProjectionChart = ({
             type="body-sm"
             weight="semibold"
             className={
-              observation.needsAttention ? 'text-amber-800' : 'text-neutral-700'
+              observation.needsAttention
+                ? 'text-warning-soft-foreground'
+                : 'text-foreground'
             }
           >
             {observation.title}
           </Typography>
 
-          <Typography type="body-sm" className="text-neutral-700">
-            {observation.description}
-          </Typography>
+          <Typography type="body-sm">{observation.description}</Typography>
         </div>
       </figcaption>
     </figure>

@@ -4,6 +4,7 @@ import {
   IconArrowUpRight,
   IconChevronRight,
 } from '@tabler/icons-react';
+import type { Route } from 'next';
 import Link from 'next/link';
 
 import { cn } from '@/lib/cn';
@@ -62,18 +63,15 @@ const UpcomingMovementsByDate = ({
           <section key={date}>
             <h3
               className={cn(
-                'typography typography--h3 flex flex-wrap items-center justify-between gap-2 rounded-md px-3 py-2',
+                'typography--h3 flex flex-wrap items-center justify-between gap-2 rounded-md px-3 py-2',
                 isTomorrow
-                  ? 'bg-amber-50 text-amber-800'
-                  : 'bg-neutral-100 text-neutral-700',
+                  ? 'bg-warning-soft text-warning-soft-foreground'
+                  : 'bg-default text-default-foreground',
               )}
             >
               <span>{isTomorrow ? 'Mañana' : `En ${days} días`}</span>
 
-              <time
-                dateTime={date}
-                className="typography typography--body-xs font-medium text-inherit"
-              >
+              <time dateTime={date} className="typography--body-xs font-medium">
                 {formatDateCompact(date)}
               </time>
             </h3>
@@ -95,9 +93,9 @@ const UpcomingMovementList = ({
       {entries.map((entry) => {
         const days = daysBetween(today, entry.date);
         const isTomorrow = days === 1;
-        const isInflow = entry.type !== 'Pago';
 
-        const DirectionIcon = isInflow ? IconArrowDownLeft : IconArrowUpRight;
+        const DirectionIcon =
+          entry.type === 'Pago' ? IconArrowUpRight : IconArrowDownLeft;
 
         return (
           <li
@@ -105,24 +103,24 @@ const UpcomingMovementList = ({
             className="py-1.5 first:pt-0 last:pb-0"
           >
             <Link
-              href={entry.href}
+              href={entry.href as Route}
               prefetch={false}
-              className="group hover:bg-accent/5 active:bg-accent/10 focus-visible:outline-accent flex min-h-12 items-center gap-3 rounded-lg px-2.5 py-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="group hover:bg-default active:bg-default focus-visible:outline-focus flex min-h-12 items-center gap-3 rounded-lg px-2.5 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-colors"
             >
               <time
                 dateTime={entry.date}
                 className={cn(
                   'flex min-h-12 w-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-md py-1',
                   isTomorrow
-                    ? 'bg-amber-100 text-amber-800'
-                    : 'bg-neutral-100 text-neutral-700',
+                    ? 'bg-warning-soft text-warning-soft-foreground'
+                    : 'bg-default text-default-foreground',
                 )}
               >
                 <span className="text-lg leading-none font-semibold tabular-nums">
                   {Number(entry.date.slice(-2))}
                 </span>
 
-                <span className="typography typography--body-xs text-inherit">
+                <span className="typography--body-xs">
                   {month.format(parseISODate(entry.date))}
                 </span>
               </time>
@@ -132,7 +130,9 @@ const UpcomingMovementList = ({
                   <Typography
                     type="body-xs"
                     className={
-                      isTomorrow ? 'font-medium text-amber-800' : 'text-muted'
+                      isTomorrow
+                        ? 'text-warning-soft-foreground font-medium'
+                        : 'text-muted'
                     }
                   >
                     {isTomorrow ? 'Mañana' : `En ${days} días`}
@@ -141,7 +141,7 @@ const UpcomingMovementList = ({
                   <Typography
                     type="body-sm"
                     weight="semibold"
-                    className="wrap-break-word text-neutral-700"
+                    className="wrap-break-word"
                   >
                     {entry.title}
                   </Typography>
@@ -151,12 +151,7 @@ const UpcomingMovementList = ({
                   </Typography>
                 </div>
 
-                <span
-                  className={cn(
-                    'inline-flex max-w-full min-w-0 items-center gap-1.5 text-sm font-semibold tabular-nums',
-                    isInflow ? 'text-inflow' : 'text-outflow',
-                  )}
-                >
+                <span className="text-foreground inline-flex max-w-full min-w-0 items-center gap-1.5 text-sm font-semibold tabular-nums">
                   <DirectionIcon
                     size={15}
                     strokeWidth={1.75}
@@ -172,7 +167,7 @@ const UpcomingMovementList = ({
 
               <IconChevronRight
                 size={15}
-                className="text-muted shrink-0 transition-transform motion-safe:group-hover:translate-x-0.5"
+                className="text-muted shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
                 aria-hidden="true"
               />
             </Link>

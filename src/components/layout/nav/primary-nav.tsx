@@ -37,7 +37,7 @@ export const PrimaryNav = () => {
   return (
     <nav
       aria-label="Navegación principal"
-      className="border-border bg-surface fixed inset-x-0 bottom-0 z-30 mx-auto max-w-(--app-mobile-width) border-t pt-2 pr-[max(0.75rem,var(--safe-right))] pb-[calc(var(--safe-bottom)+0.5rem)] pl-[max(0.75rem,var(--safe-left))] lg:static lg:z-auto lg:mx-0 lg:max-w-none lg:border-0 lg:bg-transparent lg:p-0"
+      className="border-border bg-surface fixed inset-x-0 bottom-0 z-30 mx-auto max-w-3xl border-t px-3 py-2 lg:static lg:z-auto lg:mx-0 lg:max-w-none lg:border-0 lg:bg-transparent lg:p-0"
     >
       <ul className="grid grid-cols-3 gap-2 lg:flex lg:items-center">
         {navigationItems.map(({ href, label, Icon, routes }) => {
@@ -53,10 +53,10 @@ export const PrimaryNav = () => {
                   pathname === href ? 'page' : active ? 'location' : undefined
                 }
                 className={cn(
-                  'focus-visible:outline-accent flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs leading-tight font-medium motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 lg:min-h-11 lg:flex-row lg:gap-2 lg:rounded-full lg:px-4 lg:text-sm',
+                  'focus-visible:outline-accent flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs leading-tight font-medium focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-colors lg:min-h-11 lg:flex-row lg:gap-2 lg:rounded-full lg:px-4 lg:text-sm',
                   active
-                    ? 'bg-accent/10 text-brand-dark font-semibold lg:bg-surface'
-                    : 'text-muted hover:bg-accent/5 hover:text-foreground',
+                    ? 'bg-accent-soft text-accent-soft-foreground lg:bg-surface font-semibold'
+                    : 'text-muted hover:bg-accent-soft hover:text-foreground',
                 )}
               >
                 <Icon

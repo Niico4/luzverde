@@ -1,9 +1,9 @@
 import { Card, Separator } from '@heroui/react';
 import {
   IconArrowDownLeft,
-  IconCalendarEvent,
-  IconCheck,
-  IconWifi,
+  IconArrowUpRight,
+  IconCalendar,
+  IconCircleCheck,
 } from '@tabler/icons-react';
 
 const rings = [64, 84, 104, 124];
@@ -25,10 +25,7 @@ export const AuthIllustration = () => {
       {/* Decorative depth */}
       <div className="absolute inset-x-3 top-3 -bottom-3 -z-10 rounded-xl bg-white/10" />
 
-      <Card
-        variant="default"
-        className="bg-surface text-foreground shadow-float relative gap-5 rounded-xl p-5 xl:p-6"
-      >
+      <Card className="bg-surface text-surface-foreground relative gap-5 rounded-xl p-5 shadow-lg xl:p-6">
         {/* Heading */}
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
@@ -37,8 +34,8 @@ export const AuthIllustration = () => {
             <p className="typography--h2 font-semibold">Próximos compromisos</p>
           </div>
 
-          <div className="bg-accent-soft text-accent flex size-10 shrink-0 items-center justify-center rounded-sm">
-            <IconCalendarEvent size={20} stroke={1.5} />
+          <div className="bg-default text-muted flex size-10 shrink-0 items-center justify-center rounded-xl">
+            <IconCalendar size={20} strokeWidth={1.75} />
           </div>
         </div>
 
@@ -47,8 +44,8 @@ export const AuthIllustration = () => {
         {/* Upcoming commitments */}
         <div className="space-y-4">
           <div className="flex items-center gap-3">
-            <div className="bg-outflow/10 text-outflow flex size-10 shrink-0 items-center justify-center rounded-sm">
-              <IconWifi size={20} stroke={1.5} />
+            <div className="bg-default text-muted flex size-10 shrink-0 items-center justify-center rounded-xl">
+              <IconArrowUpRight size={20} strokeWidth={1.75} />
             </div>
 
             <div className="min-w-0 flex-1 space-y-0.5">
@@ -67,8 +64,8 @@ export const AuthIllustration = () => {
           <Separator />
 
           <div className="flex items-center gap-3">
-            <div className="bg-accent-soft text-accent flex size-10 shrink-0 items-center justify-center rounded-sm">
-              <IconArrowDownLeft size={20} stroke={1.5} />
+            <div className="bg-default text-muted flex size-10 shrink-0 items-center justify-center rounded-xl">
+              <IconArrowDownLeft size={20} strokeWidth={1.75} />
             </div>
 
             <div className="min-w-0 flex-1 space-y-0.5">
@@ -81,15 +78,15 @@ export const AuthIllustration = () => {
               </p>
             </div>
 
-            <p className="typography--body-sm text-accent shrink-0 font-semibold tabular-nums">
+            <p className="typography--body-sm shrink-0 font-semibold tabular-nums">
               $ 450.000
             </p>
           </div>
         </div>
 
         {/* Financial status */}
-        <div className="bg-accent-soft text-accent flex items-center gap-2 rounded-sm px-3 py-2.5">
-          <IconCheck size={16} stroke={1.75} className="shrink-0" />
+        <div className="bg-success-soft text-success-soft-foreground flex items-center gap-2 rounded-xl px-3 py-2.5">
+          <IconCircleCheck size={16} strokeWidth={1.75} className="shrink-0" />
 
           <p className="typography--body-xs font-medium">
             Estás al día con tus compromisos.

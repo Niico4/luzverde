@@ -36,7 +36,7 @@ export default function AuthLayout({
         </div>
       </aside>
 
-      <main className="bg-accent lg:bg-surface flex min-w-0 flex-col bg-linear-to-br from-black/20 to-transparent pt-[calc(var(--safe-top)+0.75rem)] pr-[calc(var(--safe-right)+0.75rem)] pb-[calc(var(--safe-bottom)+0.75rem)] pl-[calc(var(--safe-left)+0.75rem)] lg:justify-center lg:bg-none lg:px-12 lg:py-12 xl:px-16">
+      <main className="bg-accent lg:bg-surface flex min-w-0 flex-col bg-linear-to-br from-black/20 to-transparent p-3 lg:justify-center lg:bg-none lg:px-12 lg:py-12 xl:px-16">
         <header className={cn(styles.mobileTop, 'shrink-0 lg:hidden')}>
           <div className={styles.mobileBrand}>
             <BrandMark appearance="wordmark" variant="white" size="sm" />

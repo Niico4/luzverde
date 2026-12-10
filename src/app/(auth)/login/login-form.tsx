@@ -132,7 +132,7 @@ export const LoginForm = ({ providers }: LoginFormProps) => {
           variant="primary"
           size="lg"
           isPending={isSubmitting}
-          className="rounded-sm"
+          className="rounded-xl"
         >
           {({ isPending }) => (
             <>

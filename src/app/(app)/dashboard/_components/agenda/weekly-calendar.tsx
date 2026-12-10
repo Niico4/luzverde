@@ -59,13 +59,13 @@ export const WeeklyCalendar = ({
           }}
         >
           <Calendar.Header className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2">
-            <h2 className="typography typography--h2">Agenda semanal</h2>
+            <h2 className="typography--h2">Agenda semanal</h2>
 
             <div className="flex items-center">
               <Button
                 slot={null}
                 variant="ghost"
-                className="text-accent h-11 min-w-11 rounded-lg bg-transparent px-2 text-sm font-medium underline-offset-4 data-[hovered=true]:bg-transparent data-[hovered=true]:underline data-[pressed=true]:bg-transparent"
+                className="text-accent h-11 min-w-11 px-2"
                 onPress={() => {
                   setFocusedDate(today);
                   onSelectDate(today);
@@ -92,7 +92,7 @@ export const WeeklyCalendar = ({
             </div>
 
             <Calendar.Heading
-              className="typography typography--body-sm text-muted col-span-2"
+              className="typography--body-sm text-muted col-span-2"
               format={{
                 day: 'numeric',
                 month: 'short',
@@ -122,13 +122,13 @@ export const WeeklyCalendar = ({
                     className={cn(
                       'mx-auto h-11 min-h-11 w-full max-w-11 rounded-xl text-sm font-medium tabular-nums',
                       'text-foreground data-[today=true]:text-foreground data-[today=true]:bg-transparent',
-                      'data-[hovered=true]:bg-accent/10',
-                      'data-[today=true]:data-[hovered=true]:bg-accent/10',
-                      'data-[selected=true]:bg-brand-dark data-[selected=true]:font-semibold data-[selected=true]:text-white',
-                      'data-[selected=true]:data-[today=true]:bg-brand-dark data-[selected=true]:data-[today=true]:text-white',
-                      'data-[selected=true]:data-[hovered=true]:bg-brand-dark',
+                      'data-[hovered=true]:bg-accent-soft',
+                      'data-[today=true]:data-[hovered=true]:bg-accent-soft',
+                      'data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground data-[selected=true]:font-semibold',
+                      'data-[selected=true]:data-[today=true]:bg-accent data-[selected=true]:data-[today=true]:text-accent-foreground',
+                      'data-[selected=true]:data-[hovered=true]:bg-accent',
                       isToday &&
-                        'text-brand-dark ring-accent font-semibold ring-1 ring-inset data-[selected=true]:ring-0',
+                        'ring-accent font-semibold ring-1 ring-inset data-[selected=true]:ring-0',
                     )}
                   >
                     {({ formattedDate, isSelected }) => (
@@ -140,7 +140,7 @@ export const WeeklyCalendar = ({
                             aria-hidden="true"
                             className={cn(
                               'bottom-1 size-1.5',
-                              isSelected ? 'bg-white' : 'bg-accent',
+                              isSelected ? 'bg-accent-foreground' : 'bg-accent',
                             )}
                           />
                         )}
@@ -156,15 +156,15 @@ export const WeeklyCalendar = ({
 
       <footer
         aria-hidden="true"
-        className="typography typography--body-xs text-muted mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-4"
+        className="typography--body-xs text-muted mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-4"
       >
         <span className="inline-flex items-center gap-1.5">
-          <span className="border-accent size-3 rounded-sm border" />
+          <span className="border-accent size-3 rounded-xl border" />
           Hoy
         </span>
 
         <span className="inline-flex items-center gap-1.5">
-          <span className="bg-brand-dark size-3 rounded-sm" />
+          <span className="bg-accent size-3 rounded-xl" />
           Seleccionado
         </span>
 
