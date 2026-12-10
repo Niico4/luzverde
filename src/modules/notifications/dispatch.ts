@@ -1,8 +1,5 @@
 import 'server-only';
 
-import { sendNotification, setVapidDetails } from 'web-push';
-
-import { getWebPushEnv } from '@/config/server-env';
 import type { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import type { Tables } from '@/lib/supabase/database.types';
 
@@ -13,11 +10,9 @@ import {
   sendEmail,
 } from '../emails/email.service';
 import { welcomeTemplate } from '../emails/templates/welcome.template';
-import { pushSubscriptionSchema } from './schema';
 
 type Client = ReturnType<typeof createSupabaseAdminClient>;
 type Delivery = Tables<'notification_deliveries'>;
-type Channel = 'email' | 'push';
 type DeliveryKind = 'notification' | 'welcome_email';
 
 type DeliveryResult = EmailResult | { kind: 'skipped'; reason: string };
@@ -37,24 +32,6 @@ interface DispatchOptions {
 const BATCH_SIZE = 5;
 const MAX_BATCHES = 12;
 const BATCH_START_BUDGET_MS = 120_000;
-const REQUEST_TIMEOUT_MS = 15_000;
-
-const isRetryableStatus = (status: number): boolean =>
-  status === 408 || status === 425 || status === 429 || status >= 500;
-
-const getStatusCode = (error: unknown): number | null => {
-  if (
-    error &&
-    typeof error === 'object' &&
-    'statusCode' in error &&
-    typeof error.statusCode === 'number'
-  ) {
-    return error.statusCode;
-  }
-
-  return null;
-};
-
 async function prepareEmail(
   db: Client,
   job: Delivery,
@@ -124,90 +101,6 @@ async function deliverEmail(
   }
 }
 
-async function deliverPush(
-  db: Client,
-  job: Delivery,
-  title: string,
-  body: string,
-): Promise<DeliveryResult> {
-  const { data: subscription } = await db
-    .from('push_subscriptions')
-    .select('endpoint,p256dh,auth')
-    .eq('id', job.destination)
-    .eq('user_id', job.user_id)
-    .maybeSingle()
-    .throwOnError();
-
-  if (!subscription) {
-    return {
-      kind: 'skipped',
-      reason: 'Suscripción retirada',
-    };
-  }
-
-  const parsed = pushSubscriptionSchema.safeParse(subscription);
-
-  if (!parsed.success) {
-    return {
-      kind: 'failed',
-      reason: 'Suscripción push no autorizada o inválida',
-      retry: false,
-    };
-  }
-
-  const { endpoint, p256dh, auth } = parsed.data;
-
-  try {
-    await sendNotification(
-      {
-        endpoint: new URL(endpoint).href,
-        keys: { p256dh, auth },
-      },
-      JSON.stringify({
-        title,
-        body,
-        url: '/notifications',
-        tag: job.id,
-      }),
-      {
-        timeout: REQUEST_TIMEOUT_MS,
-        topic: job.id.replaceAll('-', ''),
-      },
-    );
-
-    return { kind: 'accepted' };
-  } catch (error) {
-    const status = getStatusCode(error);
-
-    if (status === 404 || status === 410) {
-      await db
-        .from('push_subscriptions')
-        .delete()
-        .eq('id', job.destination)
-        .eq('user_id', job.user_id)
-        .eq('endpoint', endpoint)
-        .eq('p256dh', p256dh)
-        .eq('auth', auth)
-        .throwOnError();
-
-      return {
-        kind: 'skipped',
-        reason: 'Suscripción caducada',
-      };
-    }
-
-    if (status !== null) {
-      return {
-        kind: 'failed',
-        reason: `Web Push HTTP ${status}`,
-        retry: isRetryableStatus(status),
-      };
-    }
-
-    throw error;
-  }
-}
-
 async function prepareDelivery(
   db: Client,
   job: Delivery,
@@ -220,21 +113,15 @@ async function prepareDelivery(
 
   const { data: preferences } = await db
     .from('notification_preferences')
-    .select('push_enabled,email_enabled')
+    .select('email_enabled')
     .eq('user_id', job.user_id)
     .maybeSingle()
     .throwOnError();
 
-  const isEmail = job.channel === 'email';
-
-  const enabled = isEmail
-    ? preferences?.email_enabled
-    : preferences?.push_enabled;
-
-  if (!enabled) {
+  if (!preferences?.email_enabled) {
     return {
       kind: 'skipped',
-      reason: 'Canal deshabilitado',
+      reason: 'Recordatorios por correo desactivados',
     };
   }
 
@@ -242,9 +129,7 @@ async function prepareDelivery(
 
   const body = `Tienes ${job.notification_ids.length} aviso(s) del ${job.business_day}. Abre LuzVerde para revisar el detalle.`;
 
-  return isEmail
-    ? prepareEmail(db, job, title, body)
-    : deliverPush(db, job, title, body);
+  return prepareEmail(db, job, title, body);
 }
 
 async function processDelivery(
@@ -264,7 +149,6 @@ async function processDelivery(
   } catch (error) {
     console.error('Error inesperado al preparar una entrega.', {
       deliveryId: job.id,
-      channel: job.channel,
       error: error instanceof Error ? error.name : 'UnknownError',
     });
 
@@ -294,20 +178,8 @@ async function processDelivery(
   return result;
 }
 
-export async function dispatchChannel(
-  db: Client,
-  channel: Channel,
-  options: DispatchOptions = {},
-) {
-  if (channel === 'push') {
-    const config = getWebPushEnv();
-
-    if (!config) {
-      return { configured: false as const };
-    }
-
-    setVapidDetails(config.subject, config.publicKey, config.privateKey);
-  } else if (!isEmailConfigured()) {
+export async function dispatchEmail(db: Client, options: DispatchOptions = {}) {
+  if (!isEmailConfigured()) {
     return { configured: false as const };
   }
 
@@ -326,7 +198,6 @@ export async function dispatchChannel(
 
     const { data: jobs } = await db
       .rpc('claim_notification_deliveries', {
-        p_channel: channel,
         p_limit: BATCH_SIZE,
         p_delivery_kind: options.deliveryKind,
         p_user_id: options.userId,
@@ -371,7 +242,7 @@ export async function dispatchChannel(
     if (errors.length > 0) {
       throw new AggregateError(
         errors,
-        `No se pudieron procesar o finalizar ${errors.length} entregas del canal ${channel}.`,
+        `No se pudieron procesar o finalizar ${errors.length} entregas de correo.`,
       );
     }
 

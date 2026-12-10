@@ -165,17 +165,10 @@ select is((select details->>'received_business_date' from public.financial_event
   where entity_id = :'weekly' and event_type = 'INCOME_DELETED'),
   (public.current_business_date()-7)::text,'cash deletion preserves the original movement date in the audit trail');
 
-select gen_random_uuid()::text as endpoint \gset
-select public.register_push_subscription(:'endpoint','owner-key','owner-auth',null);
 select set_config('request.jwt.claim.sub', :'stranger', true);
-select throws_ok(format('select public.register_push_subscription(%L,%L,%L,null)',
-  :'endpoint','other-key','other-auth'),
-  'P0001','PUSH_SUBSCRIPTION_OWNED_BY_ANOTHER_USER','privileged push RPC enforces ownership');
 select is(jsonb_array_length(public.get_finance_snapshot()->'payments'),0,
   'snapshot is filtered by caller RLS');
 select set_config('request.jwt.claim.sub', :'owner', true);
-select is((select p256dh from public.push_subscriptions where endpoint = :'endpoint'),
-  'owner-key','failed transfer leaves the original push key intact');
 select is(jsonb_array_length(public.get_finance_snapshot()->'payments'),2,
   'snapshot includes both historical and present cash movements once');
 select is(jsonb_typeof(public.get_finance_snapshot()->'payments'->0->'amount'),'string',

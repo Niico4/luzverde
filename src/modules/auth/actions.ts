@@ -12,29 +12,10 @@ import {
 import { toUserMessage } from '@/lib/errors';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
-import { removePushSubscriptionSchema } from '../notifications/schema';
 import { profileSchema } from './schema';
 
-export async function signOutAction(endpoint?: string): Promise<void> {
+export async function signOutAction(): Promise<void> {
   const supabase = await createSupabaseServerClient();
-
-  const parsed = removePushSubscriptionSchema.safeParse(endpoint);
-
-  if (parsed.success) {
-    try {
-      const { error } = await supabase.rpc('remove_push_subscription', {
-        p_endpoint: parsed.data,
-      });
-
-      if (error) {
-        console.error('No se pudo retirar la suscripción push.', {
-          code: error.code,
-        });
-      }
-    } catch {
-      console.error('Error al retirar la suscripción push.');
-    }
-  }
 
   const { error } = await supabase.auth.signOut({
     scope: 'local',

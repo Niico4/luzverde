@@ -120,9 +120,7 @@ beneficios o cargos.
   RPCs `SECURITY DEFINER` que validan `auth.uid()` y la propiedad del registro.
 - Las operaciones con llave bloquean primero el recibo lógico y luego la
   entidad. En créditos, pago y liquidación bloquean crédito antes que cuotas.
-- Registrar una suscripción push existente no puede cambiar su propietario.
-- El service worker solo cachea shell público; nunca respuestas financieras,
-  HTML autenticado ni llamadas API.
+- El correo es el único medio externo de entrega. La cola SMTP mantiene claves de encolado durables, reservas y resultados inciertos.
 - No se permiten escrituras financieras offline.
 
 La migración de cierre valida las cinco restricciones monetarias sobre el

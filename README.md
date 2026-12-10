@@ -113,7 +113,7 @@ muestra 10 obligaciones: una cuota y nueve cuentas con saldo pendiente y fecha
 anterior a hoy. **Ingresos** incluye un encargo único y series
 mensuales y quincenales. Las categorías son propias de la cuenta; las próximas
 ocurrencias, los vencidos y los avisos se generan con el mantenimiento normal
-del usuario. Consulta **Notificaciones** en la app: la demo no envía correo ni push.
+del usuario. Consulta **Notificaciones** en la app: la demo no envía recordatorios por correo.
 
 ## Pruebas
 
@@ -144,10 +144,18 @@ Consulta [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). Resumen:
 2. Configura las variables de entorno en Vercel.
 3. Configura Supabase Auth (Site URL y redirect URLs).
 4. Configura Vercel Cron para `/api/cron/daily` con `CRON_SECRET`.
-5. Opcional: VAPID para push y Resend para correo.
+5. Configura SMTP para los correos de bienvenida y los recordatorios. Las notificaciones internas funcionan independientemente de la preferencia de correo.
 
 ## Decisiones de producto
 
 Consulta [`docs/DECISIONS.md`](docs/DECISIONS.md) para las reglas resueltas
 durante la implementación (liquidaciones, reprogramaciones, métricas,
 recurrencia quincenal, pagos históricos y aislamiento).
+
+### Actualización a la cola exclusiva de correo
+
+Coordina la migración `20261210120000_email_only_notifications.sql` con la publicación de la web: pausa los despachadores, deja terminar los envíos en curso, aplica la migración y reactiva los cron con la nueva versión. No reinicies las reservas ni reencoles resultados SMTP inciertos.
+
+Mantén `/sw.js` público en el mismo origen mientras existan clientes de la versión anterior. Es una respuesta de retirada: elimina únicamente `luzverde-shell-v1` y cancela el registro; la web nueva no registra ningún worker. Los navegadores que no vuelvan a conectarse no recibirán esa actualización.
+
+Retira el archivo y su excepción en el proxy juntos, cuando ninguna versión soportada registre el worker y los registros HTTP no muestren solicitudes de actualización a `/sw.js` durante toda la ventana de soporte acordada para clientes inactivos. El silencio en los registros no demuestra que todos los dispositivos se hayan actualizado: si aún se debe atender a clientes que regresen después de esa ventana, conserva la respuesta.

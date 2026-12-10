@@ -59,7 +59,6 @@ const MESSAGES: Record<string, string> = {
   SYSTEM_CATEGORY_NOT_EDITABLE: "Las categorías predeterminadas no se editan.",
   SYSTEM_CATEGORY_NOT_DELETABLE: "Las categorías predeterminadas no se eliminan, solo se ocultan.",
   ONLY_SYSTEM_CATEGORIES_CAN_BE_HIDDEN: "Solo las categorías predeterminadas se pueden ocultar.",
-  INVALID_PUSH_SUBSCRIPTION: "No pudimos activar las notificaciones en este dispositivo.",
   PAYMENT_IMMUTABLE: "Los pagos no se pueden editar ni eliminar.",
   IMMUTABLE_RECORD: "Este registro hace parte del historial financiero y no se puede modificar.",
 };

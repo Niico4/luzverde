@@ -19,8 +19,8 @@ import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { RouterProvider } from 'react-aria-components';
 
+import { signOutAction } from '@/modules/auth/actions';
 import type { SessionUser } from '@/modules/auth/session';
-import { signOutCurrentDevice } from '@/modules/auth/sign-out';
 
 export interface AccountMenuProps {
   user: Pick<
@@ -93,7 +93,7 @@ export const AccountMenu = ({ user }: AccountMenuProps) => {
               if (key !== 'sign-out') return;
 
               startTransition(async () => {
-                await signOutCurrentDevice();
+                await signOutAction();
               });
             }}
           >

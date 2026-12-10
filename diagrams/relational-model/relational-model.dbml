@@ -30,7 +30,6 @@ Table auth_info {
 
 Table notification_preferences {
   user_id uuid [PK, not null, ref: - users.id]
-  is_push_enabled boolean [not null, default: false]
   is_email_enabled boolean [not null, default: false]
   updated_at timestamp [not null]
 }
