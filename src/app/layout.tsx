@@ -1,16 +1,12 @@
+import { Toast } from '@heroui/react';
 import type { Metadata, Viewport } from 'next';
-import { DM_Sans, Syne } from 'next/font/google';
+import { DM_Sans } from 'next/font/google';
+
 import './globals.css';
 
 const dmSans = DM_Sans({
   subsets: ['latin'],
   variable: '--font-dm-sans',
-  display: 'swap',
-});
-
-const syne = Syne({
-  subsets: ['latin'],
-  variable: '--font-syne',
   display: 'swap',
 });
 
@@ -52,7 +48,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="es" className={`${dmSans.variable} light`} data-theme="light">
-      <body>{children}</body>
+      <body>
+        {children}
+        <Toast.Provider placement="bottom end" />
+      </body>
     </html>
   );
 }

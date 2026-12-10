@@ -1,7 +1,8 @@
+import { getServerEnv } from '@/config/server-env';
 import 'server-only';
 
 export function getOrigin(): string {
-  const configuredUrl = process.env.APP_URL;
+  const { APP_URL: configuredUrl } = getServerEnv();
 
   if (!configuredUrl) {
     throw new Error('APP_URL no está configurada.');

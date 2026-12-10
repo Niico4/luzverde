@@ -3,8 +3,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { ProfileForm } from '@/app/(app)/settings/profile/profile-form';
-import { ProviderButtons } from '@/modules/auth/provider-buttons';
-import { enabledProviders } from '@/modules/auth/providers';
+import { ProviderButtons } from '@/modules/auth/oauth/provider-buttons';
+import { enabledProviders } from '@/modules/auth/oauth/providers';
 import { requireUser } from '@/modules/auth/session';
 
 export const metadata: Metadata = { title: 'Perfil' };

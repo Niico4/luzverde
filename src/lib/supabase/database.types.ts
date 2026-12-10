@@ -221,14 +221,14 @@ isOneToOne: false
                   ]
                 },"notification_deliveries": {
                   Row: {
-                    "accepted_at": string | null,"attempts": number,"available_at": string,"business_day": string,"channel": string,"destination": string,"event_type": Database["public"]['Enums']["notification_type"],"finished": boolean,"id": string,"last_error": string | null,"lease": string | null,"notification_ids": (string)[],"user_id": string
+                    "accepted_at": string | null,"attempts": number,"available_at": string,"business_day": string | null,"channel": string,"delivery_kind": string,"destination": string,"event_type": Database["public"]['Enums']["notification_type"] | null,"finished": boolean,"first_attempt_at": string | null,"id": string,"last_error": string | null,"lease": string | null,"notification_ids": (string)[],"sending_started_at": string | null,"uncertain_at": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string | null,"attempts"?: number,"available_at"?: string,"business_day": string,"channel": string,"destination": string,"event_type": Database["public"]['Enums']["notification_type"],"finished"?: boolean,"id"?: string,"last_error"?: string | null,"lease"?: string | null,"notification_ids": (string)[],"user_id": string
+                    "accepted_at"?: string | null,"attempts"?: number,"available_at"?: string,"business_day"?: string | null,"channel": string,"delivery_kind"?: string,"destination": string,"event_type"?: Database["public"]['Enums']["notification_type"] | null,"finished"?: boolean,"first_attempt_at"?: string | null,"id"?: string,"last_error"?: string | null,"lease"?: string | null,"notification_ids": (string)[],"sending_started_at"?: string | null,"uncertain_at"?: string | null,"user_id": string
                   }
                   Update: {
-                    "accepted_at"?: string | null,"attempts"?: number,"available_at"?: string,"business_day"?: string,"channel"?: string,"destination"?: string,"event_type"?: Database["public"]['Enums']["notification_type"],"finished"?: boolean,"id"?: string,"last_error"?: string | null,"lease"?: string | null,"notification_ids"?: (string)[],"user_id"?: string
+                    "accepted_at"?: string | null,"attempts"?: number,"available_at"?: string,"business_day"?: string | null,"channel"?: string,"delivery_kind"?: string,"destination"?: string,"event_type"?: Database["public"]['Enums']["notification_type"] | null,"finished"?: boolean,"first_attempt_at"?: string | null,"id"?: string,"last_error"?: string | null,"lease"?: string | null,"notification_ids"?: (string)[],"sending_started_at"?: string | null,"uncertain_at"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -236,6 +236,26 @@ isOneToOne: false
       columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notification_enqueue_keys": {
+                  Row: {
+                    "channel": string,"notification_id": string,"target_key": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "channel": string,"notification_id": string,"target_key": string
+                  }
+                  Update: {
+                    "channel"?: string,"notification_id"?: string,"target_key"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notification_enqueue_keys_notification_id_fkey"
+      columns: ["notification_id"]
+isOneToOne: false
+      referencedRelation: "notifications"
       referencedColumns: ["id"]
     }
                   ]
@@ -641,25 +661,32 @@ isOneToOne: false
 "assert_category":
 { Args: { "p_category_id": string,"p_scope": Database["public"]['Enums']["entity_scope"],"p_user_id": string }; Returns: undefined
                            },
+"begin_email_delivery":
+{ Args: { "p_id": string,"p_lease": string }; Returns: boolean
+                           },
 "build_amortization_plan":
 { Args: { "p_first_due_date": string,"p_installments": number,"p_principal": number,"p_rate_percent": number,"p_rate_type": Database["public"]['Enums']["rate_type"] }; Returns: {
               "due_date": string,"installment_number": number,"interest_amount": number,"principal_amount": number,"remaining_balance": number,"total_amount": number
             }[]
                            },
 "claim_notification_deliveries":
-{ Args: { "p_channel": string,"p_limit"?: number }; Returns: {
+{ Args: { "p_channel": string,"p_delivery_kind"?: string,"p_limit"?: number,"p_user_id"?: string }; Returns: {
               "accepted_at": string | null,
 "attempts": number,
 "available_at": string,
-"business_day": string,
+"business_day": string | null,
 "channel": string,
+"delivery_kind": string,
 "destination": string,
-"event_type": Database["public"]['Enums']["notification_type"],
+"event_type": Database["public"]['Enums']["notification_type"] | null,
 "finished": boolean,
+"first_attempt_at": string | null,
 "id": string,
 "last_error": string | null,
 "lease": string | null,
 "notification_ids": (string)[],
+"sending_started_at": string | null,
+"uncertain_at": string | null,
 "user_id": string
             }[]
                           SetofOptions: {
@@ -705,7 +732,7 @@ isOneToOne: false
 { Args: { "p_key": string,"p_operation": string,"p_parameters": Json,"p_user": string }; Returns: string
                            },
 "finish_notification_delivery":
-{ Args: { "p_accepted": boolean,"p_error": string,"p_id": string,"p_lease": string,"p_retry": boolean }; Returns: undefined
+{ Args: { "p_accepted": boolean,"p_error": string,"p_id": string,"p_lease": string,"p_retry": boolean,"p_uncertain": boolean }; Returns: undefined
                            },
 "generate_due_notifications":
 { Args: { "p_today": string,"p_user_id"?: string }; Returns: number

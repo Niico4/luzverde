@@ -83,9 +83,13 @@
 }
 
 @layer components {
+  /* ---- Custom ---- */
+  .typography--display {
+    @apply text-4xl leading-none tracking-tight lg:text-5xl xl:text-6xl;
+  }
+
   /* ---- HeroUI ---- */
   /* Headings */
-
   .typography--h1 {
     @apply text-2xl leading-tight tracking-tight sm:text-3xl;
   }

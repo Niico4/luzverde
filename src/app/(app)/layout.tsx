@@ -32,7 +32,7 @@ export default async function AppLayout({ children }: AppLayoutProps) {
       <main
         id="contenido"
         tabIndex={-1}
-        className="mx-auto w-full min-w-0 max-w-(--app-mobile-width) flex-1 bg-surface pt-4 pr-[calc(var(--safe-right)+1rem)] pb-[calc(var(--safe-bottom)+112px)] pl-[calc(var(--safe-left)+1rem)] lg:max-w-[88rem] lg:rounded-3xl lg:px-8 lg:py-7 lg:[&>*]:mx-auto lg:[&>*]:max-w-[58rem] lg:[&>.dashboard]:max-w-none"
+        className="bg-surface mx-auto w-full max-w-(--app-mobile-width) min-w-0 flex-1 pt-4 pr-[calc(var(--safe-right)+1rem)] pb-[calc(var(--safe-bottom)+112px)] pl-[calc(var(--safe-left)+1rem)] lg:max-w-352 lg:rounded-3xl lg:px-8 lg:py-7 lg:*:mx-auto lg:*:max-w-232 lg:[&>.dashboard]:max-w-none"
       >
         {children}
       </main>

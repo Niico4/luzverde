@@ -2,22 +2,41 @@ import 'server-only';
 
 import { sendNotification, setVapidDetails } from 'web-push';
 
+import { getWebPushEnv } from '@/config/server-env';
 import type { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import type { Tables } from '@/lib/supabase/database.types';
 
+import { getOrigin } from '../auth/origin';
+import {
+  type EmailResult,
+  isEmailConfigured,
+  sendEmail,
+} from '../emails/email.service';
+import { welcomeTemplate } from '../emails/templates/welcome.template';
 import { pushSubscriptionSchema } from './schema';
 
 type Client = ReturnType<typeof createSupabaseAdminClient>;
 type Delivery = Tables<'notification_deliveries'>;
 type Channel = 'email' | 'push';
+type DeliveryKind = 'notification' | 'welcome_email';
 
-type DeliveryResult =
-  | { kind: 'accepted' }
-  | { kind: 'skipped'; reason: string }
-  | { kind: 'failed'; reason: string; retry: boolean };
+type DeliveryResult = EmailResult | { kind: 'skipped'; reason: string };
+
+type PreparedDelivery =
+  | DeliveryResult
+  | {
+      kind: 'email_ready';
+      message: Parameters<typeof sendEmail>[0];
+    };
+
+interface DispatchOptions {
+  deliveryKind?: DeliveryKind;
+  userId?: string;
+}
 
 const BATCH_SIZE = 5;
 const MAX_BATCHES = 12;
+const BATCH_START_BUDGET_MS = 120_000;
 const REQUEST_TIMEOUT_MS = 15_000;
 
 const isRetryableStatus = (status: number): boolean =>
@@ -36,12 +55,13 @@ const getStatusCode = (error: unknown): number | null => {
   return null;
 };
 
-async function deliverEmail(
+async function prepareEmail(
   db: Client,
   job: Delivery,
   title: string,
   body: string,
-): Promise<DeliveryResult> {
+  html?: string,
+): Promise<PreparedDelivery> {
   const { data, error } = await db.auth.admin.getUserById(job.user_id);
 
   if (error) throw error;
@@ -53,51 +73,55 @@ async function deliverEmail(
     };
   }
 
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    redirect: 'error',
-
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-      'Idempotency-Key': job.id,
-    },
-
-    body: JSON.stringify({
-      from: process.env.EMAIL_FROM,
-      to: job.destination,
-      subject: title,
-      text: body,
-    }),
-  });
-
-  if (response.ok) {
-    return { kind: 'accepted' };
-  }
-
-  if (response.status === 409) {
-    const error: unknown = await response.json().catch(() => null);
-
-    const name =
-      error && typeof error === 'object' && 'name' in error ? error.name : null;
-
-    const invalidRequest = name === 'invalid_idempotent_request';
-
+  if (!data.user.email_confirmed_at) {
     return {
-      kind: 'failed',
-      reason: invalidRequest
-        ? 'Resend: solicitud idempotente incompatible'
-        : 'Resend: conflicto de idempotencia',
-      retry: !invalidRequest,
+      kind: 'skipped',
+      reason: 'Correo electrónico no confirmado',
     };
   }
 
   return {
-    kind: 'failed',
-    reason: `Resend HTTP ${response.status}`,
-    retry: isRetryableStatus(response.status),
+    kind: 'email_ready',
+    message: {
+      to: job.destination,
+      subject: title,
+      text: body,
+      html,
+      deliveryId: job.id,
+    },
   };
+}
+
+async function deliverEmail(
+  db: Client,
+  job: Delivery,
+  lease: string,
+  message: Parameters<typeof sendEmail>[0],
+): Promise<EmailResult> {
+  const { data: started } = await db
+    .rpc('begin_email_delivery', {
+      p_id: job.id,
+      p_lease: lease,
+    })
+    .throwOnError();
+
+  if (!started) {
+    throw new Error('No se pudo autorizar el envío del correo.');
+  }
+
+  try {
+    return await sendEmail(message);
+  } catch (error) {
+    console.error('Error inesperado durante el envío SMTP.', {
+      deliveryId: job.id,
+      error: error instanceof Error ? error.name : 'UnknownError',
+    });
+
+    return {
+      kind: 'uncertain',
+      reason: 'No fue posible determinar el resultado del envío',
+    };
+  }
 }
 
 async function deliverPush(
@@ -184,7 +208,16 @@ async function deliverPush(
   }
 }
 
-async function deliver(db: Client, job: Delivery): Promise<DeliveryResult> {
+async function prepareDelivery(
+  db: Client,
+  job: Delivery,
+): Promise<PreparedDelivery> {
+  if (job.delivery_kind === 'welcome_email') {
+    const email = welcomeTemplate(getOrigin());
+
+    return prepareEmail(db, job, email.subject, email.text, email.html);
+  }
+
   const { data: preferences } = await db
     .from('notification_preferences')
     .select('push_enabled,email_enabled')
@@ -210,7 +243,7 @@ async function deliver(db: Client, job: Delivery): Promise<DeliveryResult> {
   const body = `Tienes ${job.notification_ids.length} aviso(s) del ${job.business_day}. Abre LuzVerde para revisar el detalle.`;
 
   return isEmail
-    ? deliverEmail(db, job, title, body)
+    ? prepareEmail(db, job, title, body)
     : deliverPush(db, job, title, body);
 }
 
@@ -224,23 +257,28 @@ async function processDelivery(
     throw new Error('Falta la reserva del envío.');
   }
 
-  let result: DeliveryResult;
+  let prepared: PreparedDelivery;
 
   try {
-    result = await deliver(db, job);
+    prepared = await prepareDelivery(db, job);
   } catch (error) {
-    console.error('Error inesperado al procesar una entrega.', {
+    console.error('Error inesperado al preparar una entrega.', {
       deliveryId: job.id,
       channel: job.channel,
       error: error instanceof Error ? error.name : 'UnknownError',
     });
 
-    result = {
+    prepared = {
       kind: 'failed',
-      reason: 'Error inesperado de red, proveedor o base de datos',
+      reason: 'Error inesperado al preparar la entrega',
       retry: true,
     };
   }
+
+  const result =
+    prepared.kind === 'email_ready'
+      ? await deliverEmail(db, job, lease, prepared.message)
+      : prepared;
 
   await db
     .rpc('finish_notification_delivery', {
@@ -248,6 +286,7 @@ async function processDelivery(
       p_lease: lease,
       p_accepted: result.kind === 'accepted',
       p_retry: result.kind === 'failed' && result.retry,
+      p_uncertain: result.kind === 'uncertain',
       p_error: result.kind === 'accepted' ? '' : result.reason,
     })
     .throwOnError();
@@ -255,34 +294,42 @@ async function processDelivery(
   return result;
 }
 
-export async function dispatchChannel(db: Client, channel: Channel) {
+export async function dispatchChannel(
+  db: Client,
+  channel: Channel,
+  options: DispatchOptions = {},
+) {
   if (channel === 'push') {
-    const { VAPID_PRIVATE_KEY, NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_SUBJECT } =
-      process.env;
+    const config = getWebPushEnv();
 
-    if (!VAPID_PRIVATE_KEY || !NEXT_PUBLIC_VAPID_PUBLIC_KEY || !VAPID_SUBJECT) {
+    if (!config) {
       return { configured: false as const };
     }
 
-    setVapidDetails(
-      VAPID_SUBJECT,
-      NEXT_PUBLIC_VAPID_PUBLIC_KEY,
-      VAPID_PRIVATE_KEY,
-    );
-  } else if (!process.env.RESEND_API_KEY || !process.env.EMAIL_FROM) {
+    setVapidDetails(config.subject, config.publicKey, config.privateKey);
+  } else if (!isEmailConfigured()) {
     return { configured: false as const };
   }
+
+  const startedAt = performance.now();
 
   let processed = 0;
   let accepted = 0;
   let skipped = 0;
   let failed = 0;
+  let uncertain = 0;
 
   for (let batch = 0; batch < MAX_BATCHES; batch++) {
+    if (performance.now() - startedAt >= BATCH_START_BUDGET_MS) {
+      break;
+    }
+
     const { data: jobs } = await db
       .rpc('claim_notification_deliveries', {
         p_channel: channel,
         p_limit: BATCH_SIZE,
+        p_delivery_kind: options.deliveryKind,
+        p_user_id: options.userId,
       })
       .throwOnError();
 
@@ -314,13 +361,17 @@ export async function dispatchChannel(db: Client, channel: Channel) {
         case 'failed':
           failed++;
           break;
+
+        case 'uncertain':
+          uncertain++;
+          break;
       }
     }
 
     if (errors.length > 0) {
       throw new AggregateError(
         errors,
-        `No se pudieron finalizar ${errors.length} entregas del canal ${channel}.`,
+        `No se pudieron procesar o finalizar ${errors.length} entregas del canal ${channel}.`,
       );
     }
 
@@ -333,5 +384,6 @@ export async function dispatchChannel(db: Client, channel: Channel) {
     accepted,
     skipped,
     failed,
+    uncertain,
   };
 }

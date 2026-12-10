@@ -1,0 +1,97 @@
+.brandNotch,
+.mobileTop,
+.mobileSurface {
+  --notch-radius: 24px;
+}
+
+.brandNotch,
+.mobileBrand {
+  display: flex;
+  align-items: center;
+  padding: 12px 24px;
+}
+
+/* Desktop */
+
+.brandNotch {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 20;
+
+  background-color: var(--surface);
+  border-bottom-right-radius: var(--notch-radius);
+}
+
+.brandNotch::before,
+.brandNotch::after {
+  position: absolute;
+
+  width: var(--notch-radius);
+  height: var(--notch-radius);
+
+  background: radial-gradient(
+    circle at bottom right,
+    transparent calc(var(--notch-radius) - 0.5px),
+    var(--surface) var(--notch-radius)
+  );
+
+  pointer-events: none;
+  content: "";
+}
+
+.brandNotch::before {
+  top: 0;
+  left: 100%;
+}
+
+.brandNotch::after {
+  top: 100%;
+  left: 0;
+}
+
+/* Mobile */
+
+@media (width < 64rem) {
+  .mobileTop {
+    display: flex;
+  }
+
+  .mobileTop::after {
+    flex: 1;
+
+    background-color: var(--surface);
+    border-top-left-radius: var(--notch-radius);
+    border-top-right-radius: var(--notch-radius);
+
+    content: "";
+  }
+
+  .mobileBrand {
+    position: relative;
+  }
+
+  .mobileBrand::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+
+    width: var(--notch-radius);
+    height: var(--notch-radius);
+
+    background: radial-gradient(
+      circle at top left,
+      transparent calc(var(--notch-radius) - 0.5px),
+      var(--surface) var(--notch-radius)
+    );
+
+    pointer-events: none;
+    content: "";
+  }
+
+  .mobileSurface {
+    border-top-left-radius: var(--notch-radius);
+    border-bottom-left-radius: var(--notch-radius);
+    border-bottom-right-radius: var(--notch-radius);
+  }
+}

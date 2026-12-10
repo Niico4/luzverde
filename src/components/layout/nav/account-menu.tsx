@@ -14,6 +14,7 @@ import {
   IconSettings,
   IconUser,
 } from '@tabler/icons-react';
+import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { RouterProvider } from 'react-aria-components';
@@ -44,7 +45,7 @@ export const AccountMenu = ({ user }: AccountMenuProps) => {
     'U';
 
   return (
-    <RouterProvider navigate={(href) => router.push(href)}>
+    <RouterProvider navigate={(href) => router.push(href as Route)}>
       <Dropdown>
         <Button
           variant="ghost"
