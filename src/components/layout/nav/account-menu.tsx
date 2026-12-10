@@ -53,7 +53,7 @@ export const AccountMenu = ({ user }: AccountMenuProps) => {
           aria-label={
             pending ? 'Cerrando sesión' : `Menú de cuenta de ${fullName}`
           }
-          className="data-[hovered=true]:bg-accent/5 h-auto min-h-11 max-w-full min-w-0 justify-start gap-2.5 rounded-xl bg-transparent px-1 py-1 lg:max-w-44 lg:rounded-full lg:px-2"
+          className="h-auto min-h-11 max-w-full min-w-0 justify-start gap-2.5 rounded-xl px-1 py-1 lg:max-w-44 lg:rounded-full lg:px-2"
         >
           <Avatar color="accent" variant="soft" className="size-10 shrink-0">
             {avatarUrl && <Avatar.Image src={avatarUrl} alt="" />}
@@ -62,15 +62,15 @@ export const AccountMenu = ({ user }: AccountMenuProps) => {
           </Avatar>
 
           <span className="min-w-0 text-left">
-            <span className="typography typography--body-xs text-muted block lg:hidden">
+            <span className="typography--body-xs text-muted block lg:hidden">
               Mi cuenta
             </span>
 
-            <span className="typography typography--body-sm block truncate font-semibold lg:hidden">
+            <span className="typography--body-sm text-foreground block truncate font-semibold lg:hidden">
               {pending ? 'Cerrando sesión…' : fullName}
             </span>
 
-            <span className="typography typography--body-sm hidden truncate font-semibold lg:block">
+            <span className="typography--body-sm text-foreground hidden truncate font-semibold lg:block">
               {pending ? 'Cerrando sesión…' : firstName || fullName}
             </span>
           </span>
@@ -99,11 +99,11 @@ export const AccountMenu = ({ user }: AccountMenuProps) => {
           >
             <Dropdown.Section>
               <Header className="space-y-1 px-2 py-2">
-                <p className="typography typography--body-sm truncate font-semibold">
+                <p className="typography--body-sm truncate font-semibold">
                   {fullName}
                 </p>
 
-                <p className="typography typography--body-xs text-muted wrap-anywhere">
+                <p className="typography--body-xs text-muted wrap-anywhere">
                   {email}
                 </p>
               </Header>
@@ -115,32 +115,22 @@ export const AccountMenu = ({ user }: AccountMenuProps) => {
               >
                 <IconUser size={18} strokeWidth={1.75} aria-hidden="true" />
 
-                <Label className="typography typography--body-sm">
-                  Mi perfil
-                </Label>
+                <Label className="typography--body-sm">Mi perfil</Label>
               </Dropdown.Item>
 
               <Dropdown.Item id="settings" href="/settings" textValue="Ajustes">
                 <IconSettings size={18} strokeWidth={1.75} aria-hidden="true" />
 
-                <Label className="typography typography--body-sm">
-                  Ajustes
-                </Label>
+                <Label className="typography--body-sm">Ajustes</Label>
               </Dropdown.Item>
             </Dropdown.Section>
 
             <Separator />
 
-            <Dropdown.Item
-              id="sign-out"
-              variant="danger"
-              textValue="Cerrar sesión"
-            >
+            <Dropdown.Item id="sign-out" textValue="Cerrar sesión">
               <IconLogout size={18} strokeWidth={1.75} aria-hidden="true" />
 
-              <Label className="typography typography--body-sm">
-                Cerrar sesión
-              </Label>
+              <Label className="typography--body-sm">Cerrar sesión</Label>
             </Dropdown.Item>
           </Dropdown.Menu>
         </Dropdown.Popover>

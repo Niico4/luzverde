@@ -55,7 +55,9 @@ export const BrandMark = ({
       aria-label="LuzVerde"
       className={cn(
         'inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2',
-        variant === 'white' ? 'text-white' : 'text-foreground',
+        variant === 'white'
+          ? 'focus-visible:outline-accent-foreground'
+          : 'focus-visible:outline-focus',
         appearance === 'full' && sizes.root,
         className,
       )}

@@ -155,7 +155,7 @@ export const EmailConfirmation = ({
           type="button"
           variant="primary"
           size="lg"
-          className="rounded-sm"
+          className="rounded-xl"
           onPress={() => router.replace('/login')}
         >
           Volver a iniciar sesión
@@ -168,7 +168,7 @@ export const EmailConfirmation = ({
           size="lg"
           isPending={isResending}
           isDisabled={secondsLeft > 0}
-          className="rounded-sm"
+          className="rounded-xl"
           onPress={handleResend}
         >
           {({ isPending }) => {

@@ -47,33 +47,28 @@ export const FinancialProjection = ({
 
       <dl className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-4">
         <div className="min-w-0">
-          <dt className="typography typography--body-sm flex items-center gap-1.5 font-medium text-neutral-700">
-            <IconArrowUpRight
-              size={17}
-              strokeWidth={1.75}
-              className="text-outflow"
-              aria-hidden="true"
-            />
+          <dt className="typography--body-sm text-muted flex items-center gap-1.5 font-medium">
+            <IconArrowUpRight size={17} strokeWidth={1.75} aria-hidden="true" />
             Por pagar
           </dt>
 
-          <dd className="text-outflow mt-1 text-2xl font-semibold tracking-tight wrap-anywhere tabular-nums">
+          <dd className="text-foreground mt-1 text-2xl font-semibold tracking-tight wrap-anywhere tabular-nums">
             {formatCOP(payable)}
           </dd>
         </div>
 
         <div className="min-w-0">
-          <dt className="typography typography--body-sm flex items-center gap-1.5 font-medium text-neutral-700">
+          <dt className="typography--body-sm text-muted flex items-center gap-1.5 font-medium">
             <IconArrowDownLeft
               size={17}
               strokeWidth={1.75}
-              className="text-inflow"
+              className="text-accent"
               aria-hidden="true"
             />
             Por recibir
           </dt>
 
-          <dd className="text-inflow mt-1 text-2xl font-semibold tracking-tight wrap-anywhere tabular-nums">
+          <dd className="text-foreground mt-1 text-2xl font-semibold tracking-tight wrap-anywhere tabular-nums">
             {formatCOP(receivable)}
           </dd>
         </div>
@@ -87,13 +82,13 @@ export const FinancialProjection = ({
         <Link
           href="/dashboard/metrics"
           prefetch={false}
-          className="group text-accent hover:bg-accent/5 active:bg-accent/10 flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors"
+          className="group text-accent hover:bg-accent-soft active:bg-accent/15 focus-visible:outline-focus flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-colors"
         >
           Ver panorama financiero
           <IconArrowRight
             size={18}
             aria-hidden="true"
-            className="shrink-0 transition-transform motion-safe:group-hover:translate-x-0.5"
+            className="shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
           />
         </Link>
       </div>

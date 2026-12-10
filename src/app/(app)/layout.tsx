@@ -17,7 +17,7 @@ export default async function AppLayout({ children }: AppLayoutProps) {
   const unreadCount = await getUnreadNotificationCount();
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#eff3ee] lg:px-[max(1.5rem,var(--safe-left),var(--safe-right))] lg:pb-6">
+    <div className="bg-background flex min-h-dvh flex-col lg:px-6 lg:pb-6">
       <AppHeader
         user={{
           firstName: user.firstName,
@@ -32,7 +32,7 @@ export default async function AppLayout({ children }: AppLayoutProps) {
       <main
         id="contenido"
         tabIndex={-1}
-        className="bg-surface mx-auto w-full max-w-(--app-mobile-width) min-w-0 flex-1 pt-4 pr-[calc(var(--safe-right)+1rem)] pb-[calc(var(--safe-bottom)+112px)] pl-[calc(var(--safe-left)+1rem)] lg:max-w-352 lg:rounded-3xl lg:px-8 lg:py-7 lg:*:mx-auto lg:*:max-w-232 lg:[&>.dashboard]:max-w-none"
+        className="bg-surface mx-auto w-full max-w-3xl min-w-0 flex-1 px-4 pt-4 pb-28 lg:max-w-352 lg:rounded-3xl lg:px-8 lg:py-7 lg:*:mx-auto lg:*:max-w-232 lg:[&>.dashboard]:max-w-none"
       >
         {children}
       </main>
