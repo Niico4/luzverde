@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 
 import { getCronSecret, getSupabaseSecretKey } from '@/config/server-env';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
-import { dispatchChannel } from '@/modules/notifications/dispatch';
+import { dispatchEmail } from '@/modules/notifications/dispatch';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -45,28 +45,16 @@ export const GET = async (request: Request) => {
     ? { error: maintenanceError.message }
     : maintenance;
 
-  const [push, email] = await Promise.allSettled([
-    dispatchChannel(supabase, 'push'),
-    dispatchChannel(supabase, 'email'),
-  ]);
-
-  const ok =
-    !maintenanceError &&
-    push.status === 'fulfilled' &&
-    email.status === 'fulfilled';
+  const email = await dispatchEmail(supabase).catch(() => ({
+    error: 'Error de despacho de correo',
+  }));
+  const ok = !maintenanceError && !('error' in email);
 
   return NextResponse.json(
     {
       ok,
       ...summary,
-      push:
-        push.status === 'fulfilled'
-          ? push.value
-          : { error: 'Error de despacho push' },
-      email:
-        email.status === 'fulfilled'
-          ? email.value
-          : { error: 'Error de despacho email' },
+      email,
     },
     { status: ok ? 200 : 503 },
   );

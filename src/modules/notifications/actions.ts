@@ -10,12 +10,7 @@ import {
 import { toUserMessage } from '@/lib/errors';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
-import {
-  notificationIdSchema,
-  registerPushSubscriptionSchema,
-  removePushSubscriptionSchema,
-  toggleNotificationSchema,
-} from './schema';
+import { notificationIdSchema, toggleNotificationSchema } from './schema';
 
 export async function updateNotificationPreferencesAction(
   input: unknown,
@@ -29,7 +24,6 @@ export async function updateNotificationPreferencesAction(
   const supabase = await createSupabaseServerClient();
 
   const { error } = await supabase.rpc('update_notification_preferences', {
-    p_push_enabled: parsed.data.pushEnabled,
     p_email_enabled: parsed.data.emailEnabled,
   });
 
@@ -80,63 +74,4 @@ export async function markAllNotificationsReadAction(): Promise<ActionState> {
   revalidatePath('/', 'layout');
 
   return actionSuccess('Todas las notificaciones quedaron como leídas.');
-}
-
-export async function registerPushSubscriptionAction(
-  input: unknown,
-): Promise<ActionState> {
-  const parsed = registerPushSubscriptionSchema.safeParse(input);
-
-  if (!parsed.success) {
-    return actionError('La suscripción push no es válida.');
-  }
-
-  const { endpoint, p256dh, auth, userAgent } = parsed.data;
-
-  const supabase = await createSupabaseServerClient();
-
-  const { error } = await supabase.rpc('register_push_subscription', {
-    p_endpoint: endpoint,
-    p_p256dh: p256dh,
-    p_auth: auth,
-    p_user_agent: userAgent,
-  });
-
-  if (error) {
-    if (error.message === 'PUSH_SUBSCRIPTION_CONFLICT') {
-      return actionError(
-        'Este dispositivo tiene una suscripción asociada a otra cuenta.',
-      );
-    }
-
-    return actionError(toUserMessage(error));
-  }
-
-  revalidatePath('/settings');
-
-  return actionSuccess('Notificaciones push activadas en este dispositivo.');
-}
-
-export async function removePushSubscriptionAction(
-  endpoint: string,
-): Promise<ActionState> {
-  const parsed = removePushSubscriptionSchema.safeParse(endpoint);
-
-  if (!parsed.success) {
-    return actionError('La suscripción push no es válida.');
-  }
-
-  const supabase = await createSupabaseServerClient();
-
-  const { error } = await supabase.rpc('remove_push_subscription', {
-    p_endpoint: parsed.data,
-  });
-
-  if (error) {
-    return actionError(toUserMessage(error));
-  }
-
-  revalidatePath('/settings');
-
-  return actionSuccess('Notificaciones push desactivadas en este dispositivo.');
 }

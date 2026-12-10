@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { dispatchChannel } from './dispatch';
+import { dispatchEmail } from './dispatch';
 
 const {
   sendEmail,
@@ -22,11 +22,6 @@ const {
 
 vi.mock('server-only', () => ({}));
 
-vi.mock('web-push', () => ({
-  sendNotification: vi.fn(),
-  setVapidDetails: vi.fn(),
-}));
-
 vi.mock('../auth/origin', () => ({
   getOrigin: () => 'https://luzverde.test',
 }));
@@ -40,7 +35,7 @@ const job = {
   id: '550e8400-e29b-41d4-a716-446655440000',
   user_id: '550e8400-e29b-41d4-a716-446655440001',
   lease: '550e8400-e29b-41d4-a716-446655440002',
-  channel: 'email',
+
   delivery_kind: 'welcome_email',
   destination: 'user@example.com',
   notification_ids: [],
@@ -84,7 +79,7 @@ const db = {
       getUserById,
     },
   },
-} as unknown as Parameters<typeof dispatchChannel>[0];
+} as unknown as Parameters<typeof dispatchEmail>[0];
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -110,18 +105,17 @@ beforeEach(() => {
   getPreferences.mockResolvedValue({
     data: {
       email_enabled: true,
-      push_enabled: true,
     },
   });
 
   sendEmail.mockResolvedValue({ kind: 'accepted' });
 });
 
-describe('dispatchChannel configuration', () => {
+describe('dispatchEmail configuration', () => {
   it('does not claim deliveries when email is not configured', async () => {
     isEmailConfigured.mockReturnValue(false);
 
-    await expect(dispatchChannel(db, 'email')).resolves.toEqual({
+    await expect(dispatchEmail(db)).resolves.toEqual({
       configured: false,
     });
 
@@ -133,7 +127,7 @@ describe('dispatchChannel configuration', () => {
     claimDeliveries.mockReset();
     claimDeliveries.mockResolvedValue({ data: [] });
 
-    await expect(dispatchChannel(db, 'email')).resolves.toEqual({
+    await expect(dispatchEmail(db)).resolves.toEqual({
       configured: true,
       processed: 0,
       accepted: 0,
@@ -148,13 +142,12 @@ describe('dispatchChannel configuration', () => {
   });
 
   it('forwards delivery kind and user filters', async () => {
-    await dispatchChannel(db, 'email', {
+    await dispatchEmail(db, {
       deliveryKind: 'welcome_email',
       userId: job.user_id,
     });
 
     expect(rpc).toHaveBeenCalledWith('claim_notification_deliveries', {
-      p_channel: 'email',
       p_limit: 5,
       p_delivery_kind: 'welcome_email',
       p_user_id: job.user_id,
@@ -162,9 +155,9 @@ describe('dispatchChannel configuration', () => {
   });
 });
 
-describe('dispatchChannel welcome emails', () => {
+describe('dispatchEmail welcome emails', () => {
   it('processes a welcome email successfully', async () => {
-    await expect(dispatchChannel(db, 'email')).resolves.toEqual({
+    await expect(dispatchEmail(db)).resolves.toEqual({
       configured: true,
       processed: 1,
       accepted: 1,
@@ -183,14 +176,14 @@ describe('dispatchChannel welcome emails', () => {
   });
 
   it('does not consult notification preferences for welcome emails', async () => {
-    await dispatchChannel(db, 'email');
+    await dispatchEmail(db);
 
     expect(from).not.toHaveBeenCalled();
     expect(sendEmail).toHaveBeenCalledTimes(1);
   });
 
   it('authorizes the delivery using its current lease', async () => {
-    await dispatchChannel(db, 'email');
+    await dispatchEmail(db);
 
     expect(rpc).toHaveBeenCalledWith('begin_email_delivery', {
       p_id: job.id,
@@ -199,7 +192,7 @@ describe('dispatchChannel welcome emails', () => {
   });
 
   it('authorizes the delivery before sending the email', async () => {
-    await dispatchChannel(db, 'email');
+    await dispatchEmail(db);
 
     expect(beginDelivery).toHaveBeenCalledTimes(1);
     expect(sendEmail).toHaveBeenCalledTimes(1);
@@ -208,7 +201,7 @@ describe('dispatchChannel welcome emails', () => {
   });
 
   it('finalizes the delivery after sending the email', async () => {
-    await dispatchChannel(db, 'email');
+    await dispatchEmail(db);
 
     expect(sendEmail).toHaveBeenCalledBefore(finishDelivery);
 
@@ -233,7 +226,7 @@ describe('dispatchChannel welcome emails', () => {
       error: null,
     });
 
-    await expect(dispatchChannel(db, 'email')).resolves.toMatchObject({
+    await expect(dispatchEmail(db)).resolves.toMatchObject({
       processed: 1,
       skipped: 1,
     });
@@ -262,7 +255,7 @@ describe('dispatchChannel welcome emails', () => {
       error: null,
     });
 
-    await expect(dispatchChannel(db, 'email')).resolves.toMatchObject({
+    await expect(dispatchEmail(db)).resolves.toMatchObject({
       processed: 1,
       skipped: 1,
     });
@@ -286,7 +279,7 @@ describe('dispatchChannel welcome emails', () => {
       error: null,
     });
 
-    await expect(dispatchChannel(db, 'email')).resolves.toMatchObject({
+    await expect(dispatchEmail(db)).resolves.toMatchObject({
       skipped: 1,
     });
 
@@ -295,7 +288,7 @@ describe('dispatchChannel welcome emails', () => {
   });
 });
 
-describe('dispatchChannel notification preferences', () => {
+describe('dispatchEmail notification preferences', () => {
   const notification = {
     ...job,
     delivery_kind: 'notification',
@@ -309,7 +302,7 @@ describe('dispatchChannel notification preferences', () => {
   });
 
   it('sends reminders when email notifications are enabled', async () => {
-    await expect(dispatchChannel(db, 'email')).resolves.toMatchObject({
+    await expect(dispatchEmail(db)).resolves.toMatchObject({
       accepted: 1,
     });
 
@@ -328,11 +321,10 @@ describe('dispatchChannel notification preferences', () => {
     getPreferences.mockResolvedValue({
       data: {
         email_enabled: false,
-        push_enabled: true,
       },
     });
 
-    await expect(dispatchChannel(db, 'email')).resolves.toMatchObject({
+    await expect(dispatchEmail(db)).resolves.toMatchObject({
       skipped: 1,
     });
 
@@ -344,7 +336,7 @@ describe('dispatchChannel notification preferences', () => {
       expect.objectContaining({
         p_retry: false,
         p_uncertain: false,
-        p_error: 'Canal deshabilitado',
+        p_error: 'Recordatorios por correo desactivados',
       }),
     );
   });
@@ -352,7 +344,7 @@ describe('dispatchChannel notification preferences', () => {
   it('skips reminders when preferences do not exist', async () => {
     getPreferences.mockResolvedValue({ data: null });
 
-    await expect(dispatchChannel(db, 'email')).resolves.toMatchObject({
+    await expect(dispatchEmail(db)).resolves.toMatchObject({
       skipped: 1,
     });
 
@@ -360,7 +352,7 @@ describe('dispatchChannel notification preferences', () => {
   });
 });
 
-describe('dispatchChannel delivery outcomes', () => {
+describe('dispatchEmail delivery outcomes', () => {
   it.each([
     {
       retry: true,
@@ -376,7 +368,7 @@ describe('dispatchChannel delivery outcomes', () => {
       ...failure,
     });
 
-    await expect(dispatchChannel(db, 'email')).resolves.toMatchObject({
+    await expect(dispatchEmail(db)).resolves.toMatchObject({
       processed: 1,
       accepted: 0,
       failed: 1,
@@ -401,7 +393,7 @@ describe('dispatchChannel delivery outcomes', () => {
       reason: 'No fue posible confirmar el resultado del envío SMTP',
     });
 
-    await expect(dispatchChannel(db, 'email')).resolves.toMatchObject({
+    await expect(dispatchEmail(db)).resolves.toMatchObject({
       processed: 1,
       accepted: 0,
       failed: 0,
@@ -423,7 +415,7 @@ describe('dispatchChannel delivery outcomes', () => {
   it('treats unexpected errors after authorization as uncertain', async () => {
     sendEmail.mockRejectedValue(new Error('Unexpected SMTP failure'));
 
-    await expect(dispatchChannel(db, 'email')).resolves.toMatchObject({
+    await expect(dispatchEmail(db)).resolves.toMatchObject({
       uncertain: 1,
       failed: 0,
     });
@@ -442,7 +434,7 @@ describe('dispatchChannel delivery outcomes', () => {
   it('allows retries for failures before delivery authorization', async () => {
     getUserById.mockRejectedValue(new Error('Database unavailable'));
 
-    await expect(dispatchChannel(db, 'email')).resolves.toMatchObject({
+    await expect(dispatchEmail(db)).resolves.toMatchObject({
       failed: 1,
       uncertain: 0,
     });
@@ -462,16 +454,14 @@ describe('dispatchChannel delivery outcomes', () => {
   });
 });
 
-describe('dispatchChannel lease protection', () => {
+describe('dispatchEmail lease protection', () => {
   it('does not send or finalize a delivery without a lease', async () => {
     claimDeliveries.mockReset();
     claimDeliveries.mockResolvedValue({
       data: [{ ...job, lease: null }],
     });
 
-    await expect(dispatchChannel(db, 'email')).rejects.toBeInstanceOf(
-      AggregateError,
-    );
+    await expect(dispatchEmail(db)).rejects.toBeInstanceOf(AggregateError);
 
     expect(beginDelivery).not.toHaveBeenCalled();
     expect(sendEmail).not.toHaveBeenCalled();
@@ -481,9 +471,7 @@ describe('dispatchChannel lease protection', () => {
   it('does not send when delivery authorization is rejected', async () => {
     beginDelivery.mockResolvedValue({ data: false });
 
-    await expect(dispatchChannel(db, 'email')).rejects.toBeInstanceOf(
-      AggregateError,
-    );
+    await expect(dispatchEmail(db)).rejects.toBeInstanceOf(AggregateError);
 
     expect(sendEmail).not.toHaveBeenCalled();
     expect(finishDelivery).not.toHaveBeenCalled();
@@ -492,9 +480,7 @@ describe('dispatchChannel lease protection', () => {
   it('does not send or clear the lease when authorization fails', async () => {
     beginDelivery.mockRejectedValue(new Error('Database unavailable'));
 
-    await expect(dispatchChannel(db, 'email')).rejects.toBeInstanceOf(
-      AggregateError,
-    );
+    await expect(dispatchEmail(db)).rejects.toBeInstanceOf(AggregateError);
 
     expect(sendEmail).not.toHaveBeenCalled();
     expect(finishDelivery).not.toHaveBeenCalled();
@@ -503,9 +489,7 @@ describe('dispatchChannel lease protection', () => {
   it('does not resend when SMTP accepts but finalization fails', async () => {
     finishDelivery.mockRejectedValue(new Error('Database unavailable'));
 
-    await expect(dispatchChannel(db, 'email')).rejects.toBeInstanceOf(
-      AggregateError,
-    );
+    await expect(dispatchEmail(db)).rejects.toBeInstanceOf(AggregateError);
 
     expect(beginDelivery).toHaveBeenCalledTimes(1);
     expect(sendEmail).toHaveBeenCalledTimes(1);
@@ -529,9 +513,7 @@ describe('dispatchChannel lease protection', () => {
 
     finishDelivery.mockRejectedValue(new Error('Database unavailable'));
 
-    await expect(dispatchChannel(db, 'email')).rejects.toBeInstanceOf(
-      AggregateError,
-    );
+    await expect(dispatchEmail(db)).rejects.toBeInstanceOf(AggregateError);
 
     expect(sendEmail).toHaveBeenCalledTimes(1);
     expect(finishDelivery).toHaveBeenCalledTimes(1);
@@ -546,7 +528,7 @@ describe('dispatchChannel lease protection', () => {
   });
 });
 
-describe('dispatchChannel batching', () => {
+describe('dispatchEmail batching', () => {
   it('processes multiple batches and aggregates their outcomes', async () => {
     const jobs = Array.from({ length: 6 }, (_, index) => ({
       ...job,
@@ -571,7 +553,7 @@ describe('dispatchChannel batching', () => {
         reason: 'Unknown SMTP outcome',
       });
 
-    await expect(dispatchChannel(db, 'email')).resolves.toEqual({
+    await expect(dispatchEmail(db)).resolves.toEqual({
       configured: true,
       processed: 6,
       accepted: 4,
@@ -587,7 +569,7 @@ describe('dispatchChannel batching', () => {
   });
 
   it('does not claim another batch when the current batch is incomplete', async () => {
-    await dispatchChannel(db, 'email');
+    await dispatchEmail(db);
 
     expect(claimDeliveries).toHaveBeenCalledTimes(1);
   });
@@ -602,7 +584,7 @@ describe('dispatchChannel batching', () => {
     claimDeliveries.mockReset();
     claimDeliveries.mockResolvedValue({ data: jobs });
 
-    await expect(dispatchChannel(db, 'email')).resolves.toMatchObject({
+    await expect(dispatchEmail(db)).resolves.toMatchObject({
       processed: 60,
       accepted: 60,
     });
@@ -626,9 +608,7 @@ describe('dispatchChannel batching', () => {
 
     finishDelivery.mockRejectedValueOnce(new Error('Database unavailable'));
 
-    await expect(dispatchChannel(db, 'email')).rejects.toBeInstanceOf(
-      AggregateError,
-    );
+    await expect(dispatchEmail(db)).rejects.toBeInstanceOf(AggregateError);
 
     expect(sendEmail).toHaveBeenCalledTimes(2);
     expect(finishDelivery).toHaveBeenCalledTimes(2);

@@ -35,14 +35,6 @@ const smtpEnvSchema = z.object({
   EMAIL_MESSAGE_ID_DOMAIN: z.string().regex(/^[a-z0-9.-]+$/i),
 });
 
-// Web Push
-
-const webPushEnvSchema = z.object({
-  NEXT_PUBLIC_VAPID_PUBLIC_KEY: z.string().min(1),
-  VAPID_PRIVATE_KEY: z.string().min(1),
-  VAPID_SUBJECT: z.string().min(1),
-});
-
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 
 export const getServerEnv = (): ServerEnv => {
@@ -119,17 +111,5 @@ export const getSmtpEnv = () => {
             pass: env.SMTP_PASSWORD,
           }
         : undefined,
-  };
-};
-
-export const getWebPushEnv = () => {
-  const parsed = webPushEnvSchema.safeParse(process.env);
-
-  if (!parsed.success) return null;
-
-  return {
-    publicKey: parsed.data.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
-    privateKey: parsed.data.VAPID_PRIVATE_KEY,
-    subject: parsed.data.VAPID_SUBJECT,
   };
 };

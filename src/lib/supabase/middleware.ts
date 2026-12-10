@@ -10,7 +10,6 @@ const PUBLIC_PATHS = new Set([
   '/register',
   '/forgot-password',
   '/reset-password',
-  '/offline',
 ]);
 
 const GUEST_ONLY_PATHS = new Set(['/login', '/register', '/forgot-password']);

@@ -545,9 +545,6 @@
         <mxCell id="D7963old3jMJfkzYkFt--159" parent="1" style="whiteSpace=wrap;strokeWidth=2;fillColor=light-dark(#eeeeee,#1f2020);strokeColor=light-dark(#999999,#cccccc);fontColor=light-dark(#333333,#cccccc);rounded=1;" value="Ver perfil de usuario" vertex="1">
           <mxGeometry height="50" width="178" x="1406" y="-760" as="geometry" />
         </mxCell>
-        <mxCell id="D7963old3jMJfkzYkFt--170" edge="1" parent="1" source="D7963old3jMJfkzYkFt--161" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="D7963old3jMJfkzYkFt--168">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
         <mxCell id="D7963old3jMJfkzYkFt--171" edge="1" parent="1" source="D7963old3jMJfkzYkFt--161" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="D7963old3jMJfkzYkFt--169">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
@@ -574,9 +571,6 @@
         </mxCell>
         <mxCell id="D7963old3jMJfkzYkFt--165" parent="1" style="whiteSpace=wrap;strokeWidth=2;fillColor=light-dark(#eeeeee,#1f2020);strokeColor=light-dark(#999999,#cccccc);fontColor=light-dark(#333333,#cccccc);rounded=1;" value="Redirigir a Login" vertex="1">
           <mxGeometry height="50" width="178" x="1863" y="40" as="geometry" />
-        </mxCell>
-        <mxCell id="D7963old3jMJfkzYkFt--168" parent="1" style="whiteSpace=wrap;strokeWidth=2;fillColor=light-dark(#eeeeee,#1f2020);strokeColor=light-dark(#999999,#cccccc);fontColor=light-dark(#333333,#cccccc);rounded=1;" value="Activar notificaciones push" vertex="1">
-          <mxGeometry height="50" width="178" x="1646" y="-650" as="geometry" />
         </mxCell>
         <mxCell id="D7963old3jMJfkzYkFt--169" parent="1" style="whiteSpace=wrap;strokeWidth=2;fillColor=light-dark(#eeeeee,#1f2020);strokeColor=light-dark(#999999,#cccccc);fontColor=light-dark(#333333,#cccccc);rounded=1;" value="Activar notificaciones por&#xa;email" vertex="1">
           <mxGeometry height="50" width="178" x="1646" y="-570" as="geometry" />

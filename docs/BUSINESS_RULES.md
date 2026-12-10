@@ -354,14 +354,13 @@ La edición ordinaria tampoco modifica el vencimiento original ni el efectivo.
 
 8. Las notificaciones no deben duplicarse para la misma obligación y evento.
 
-9. Las notificaciones pueden enviarse por los canales habilitados por el usuario.
+9. Los recordatorios pueden enviarse por correo si el usuario lo habilita.
 
 10. Los canales de notificación soportados en el MVP son:
     - In-app.
-    - Push.
     - Email.
 
-11. La falla en un canal de notificación no debe bloquear los intentos por otros canales disponibles.
+11. Un fallo de correo no debe impedir la consulta de las notificaciones internas.
 
 12. Las notificaciones in-app deben pertenecer únicamente al usuario autenticado.
 

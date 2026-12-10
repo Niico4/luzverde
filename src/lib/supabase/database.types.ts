@@ -221,14 +221,14 @@ isOneToOne: false
                   ]
                 },"notification_deliveries": {
                   Row: {
-                    "accepted_at": string | null,"attempts": number,"available_at": string,"business_day": string | null,"channel": string,"delivery_kind": string,"destination": string,"event_type": Database["public"]['Enums']["notification_type"] | null,"finished": boolean,"first_attempt_at": string | null,"id": string,"last_error": string | null,"lease": string | null,"notification_ids": (string)[],"sending_started_at": string | null,"uncertain_at": string | null,"user_id": string
+                    "accepted_at": string | null,"attempts": number,"available_at": string,"business_day": string | null,"delivery_kind": string,"destination": string,"event_type": Database["public"]['Enums']["notification_type"] | null,"finished": boolean,"first_attempt_at": string | null,"id": string,"last_error": string | null,"lease": string | null,"notification_ids": (string)[],"sending_started_at": string | null,"uncertain_at": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string | null,"attempts"?: number,"available_at"?: string,"business_day"?: string | null,"channel": string,"delivery_kind"?: string,"destination": string,"event_type"?: Database["public"]['Enums']["notification_type"] | null,"finished"?: boolean,"first_attempt_at"?: string | null,"id"?: string,"last_error"?: string | null,"lease"?: string | null,"notification_ids": (string)[],"sending_started_at"?: string | null,"uncertain_at"?: string | null,"user_id": string
+                    "accepted_at"?: string | null,"attempts"?: number,"available_at"?: string,"business_day"?: string | null,"delivery_kind"?: string,"destination": string,"event_type"?: Database["public"]['Enums']["notification_type"] | null,"finished"?: boolean,"first_attempt_at"?: string | null,"id"?: string,"last_error"?: string | null,"lease"?: string | null,"notification_ids": (string)[],"sending_started_at"?: string | null,"uncertain_at"?: string | null,"user_id": string
                   }
                   Update: {
-                    "accepted_at"?: string | null,"attempts"?: number,"available_at"?: string,"business_day"?: string | null,"channel"?: string,"delivery_kind"?: string,"destination"?: string,"event_type"?: Database["public"]['Enums']["notification_type"] | null,"finished"?: boolean,"first_attempt_at"?: string | null,"id"?: string,"last_error"?: string | null,"lease"?: string | null,"notification_ids"?: (string)[],"sending_started_at"?: string | null,"uncertain_at"?: string | null,"user_id"?: string
+                    "accepted_at"?: string | null,"attempts"?: number,"available_at"?: string,"business_day"?: string | null,"delivery_kind"?: string,"destination"?: string,"event_type"?: Database["public"]['Enums']["notification_type"] | null,"finished"?: boolean,"first_attempt_at"?: string | null,"id"?: string,"last_error"?: string | null,"lease"?: string | null,"notification_ids"?: (string)[],"sending_started_at"?: string | null,"uncertain_at"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -241,34 +241,34 @@ isOneToOne: false
                   ]
                 },"notification_enqueue_keys": {
                   Row: {
-                    "channel": string,"notification_id": string,"target_key": string
+                    "notification_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "channel": string,"notification_id": string,"target_key": string
+                    "notification_id": string
                   }
                   Update: {
-                    "channel"?: string,"notification_id"?: string,"target_key"?: string
+                    "notification_id"?: string
                   }
                   Relationships: [
                     {
       foreignKeyName: "notification_enqueue_keys_notification_id_fkey"
       columns: ["notification_id"]
-isOneToOne: false
+isOneToOne: true
       referencedRelation: "notifications"
       referencedColumns: ["id"]
     }
                   ]
                 },"notification_preferences": {
                   Row: {
-                    "created_at": string,"email_enabled": boolean,"push_enabled": boolean,"updated_at": string,"user_id": string
+                    "created_at": string,"email_enabled": boolean,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email_enabled"?: boolean,"push_enabled"?: boolean,"updated_at"?: string,"user_id": string
+                    "created_at"?: string,"email_enabled"?: boolean,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"email_enabled"?: boolean,"push_enabled"?: boolean,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"email_enabled"?: boolean,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -281,14 +281,14 @@ isOneToOne: true
                   ]
                 },"notifications": {
                   Row: {
-                    "created_at": string,"details": NonNullable<Json>,"email_error": string | null,"email_sent_at": string | null,"id": string,"installment_id": string | null,"is_read": boolean,"message": string,"notification_type": Database["public"]['Enums']["notification_type"],"push_error": string | null,"push_sent_at": string | null,"read_at": string | null,"simple_account_id": string | null,"title": string,"user_id": string,"enqueue_notification": undefined | null
+                    "created_at": string,"details": NonNullable<Json>,"email_error": string | null,"email_sent_at": string | null,"id": string,"installment_id": string | null,"is_read": boolean,"message": string,"notification_type": Database["public"]['Enums']["notification_type"],"read_at": string | null,"simple_account_id": string | null,"title": string,"user_id": string,"enqueue_notification": undefined | null
                   }
                   ComputedFields: "enqueue_notification"
                   Insert: {
-                    "created_at"?: string,"details"?: NonNullable<Json>,"email_error"?: string | null,"email_sent_at"?: string | null,"id"?: string,"installment_id"?: string | null,"is_read"?: boolean,"message": string,"notification_type": Database["public"]['Enums']["notification_type"],"push_error"?: string | null,"push_sent_at"?: string | null,"read_at"?: string | null,"simple_account_id"?: string | null,"title": string,"user_id": string
+                    "created_at"?: string,"details"?: NonNullable<Json>,"email_error"?: string | null,"email_sent_at"?: string | null,"id"?: string,"installment_id"?: string | null,"is_read"?: boolean,"message": string,"notification_type": Database["public"]['Enums']["notification_type"],"read_at"?: string | null,"simple_account_id"?: string | null,"title": string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"details"?: NonNullable<Json>,"email_error"?: string | null,"email_sent_at"?: string | null,"id"?: string,"installment_id"?: string | null,"is_read"?: boolean,"message"?: string,"notification_type"?: Database["public"]['Enums']["notification_type"],"push_error"?: string | null,"push_sent_at"?: string | null,"read_at"?: string | null,"simple_account_id"?: string | null,"title"?: string,"user_id"?: string
+                    "created_at"?: string,"details"?: NonNullable<Json>,"email_error"?: string | null,"email_sent_at"?: string | null,"id"?: string,"installment_id"?: string | null,"is_read"?: boolean,"message"?: string,"notification_type"?: Database["public"]['Enums']["notification_type"],"read_at"?: string | null,"simple_account_id"?: string | null,"title"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -373,26 +373,6 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "payments_user_id_fkey"
-      columns: ["user_id"]
-isOneToOne: false
-      referencedRelation: "users"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"push_subscriptions": {
-                  Row: {
-                    "auth": string,"created_at": string,"endpoint": string,"id": string,"last_used_at": string | null,"p256dh": string,"user_agent": string | null,"user_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "auth": string,"created_at"?: string,"endpoint": string,"id"?: string,"last_used_at"?: string | null,"p256dh": string,"user_agent"?: string | null,"user_id": string
-                  }
-                  Update: {
-                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"id"?: string,"last_used_at"?: string | null,"p256dh"?: string,"user_agent"?: string | null,"user_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "push_subscriptions_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "users"
@@ -670,12 +650,11 @@ isOneToOne: false
             }[]
                            },
 "claim_notification_deliveries":
-{ Args: { "p_channel": string,"p_delivery_kind"?: string,"p_limit"?: number,"p_user_id"?: string }; Returns: {
+{ Args: { "p_delivery_kind"?: string,"p_limit"?: number,"p_user_id"?: string }; Returns: {
               "accepted_at": string | null,
 "attempts": number,
 "available_at": string,
 "business_day": string | null,
-"channel": string,
 "delivery_kind": string,
 "destination": string,
 "event_type": Database["public"]['Enums']["notification_type"] | null,
@@ -794,12 +773,6 @@ isOneToOne: false
 "refresh_my_financial_state":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
-"register_push_subscription":
-{ Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string,"p_user_agent"?: string }; Returns: string
-                           },
-"remove_push_subscription":
-{ Args: { "p_endpoint": string }; Returns: undefined
-                           },
 "require_user_id":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -825,7 +798,7 @@ isOneToOne: false
 { Args: { "p_amount": number,"p_category_id": string,"p_confirm_received"?: boolean,"p_description": string,"p_frequency": Database["public"]['Enums']["recurring_frequency"],"p_income_id": string,"p_is_recurring": boolean,"p_scheduled_date": string,"p_title": string }; Returns: string
                            },
 "update_notification_preferences":
-{ Args: { "p_email_enabled": boolean,"p_push_enabled": boolean }; Returns: undefined
+{ Args: { "p_email_enabled": boolean }; Returns: undefined
                            },
 "update_profile":
 { Args: { "p_avatar_url": string,"p_first_name": string,"p_last_name": string }; Returns: undefined

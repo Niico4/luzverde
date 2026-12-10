@@ -48,18 +48,7 @@ export async function getNotificationPreferences() {
 
   return (
     readResult(result, 'cargar las preferencias de notificación') ?? {
-      push_enabled: false,
       email_enabled: true,
     }
   );
-}
-
-export async function getPushSubscriptionCount(): Promise<number> {
-  const supabase = await createSupabaseServerClient();
-
-  const { count, error } = await supabase
-    .from('push_subscriptions')
-    .select('id', { count: 'exact', head: true });
-
-  return readResult({ data: count, error }, 'contar suscripciones push') ?? 0;
 }

@@ -73,7 +73,7 @@ const key = (id) => `45cde3dc-b5af-4057-8642-${String(id).padStart(12, "0")}`;
 
 async function seed() {
   const user = await authenticate();
-  await rpc("update_notification_preferences", { p_push_enabled: false, p_email_enabled: false });
+  await rpc("update_notification_preferences", { p_email_enabled: false });
   const creditCategory = await category(user.id, "CREDIT", "Equipamiento del estudio");
   const accountCategory = await category(user.id, "SIMPLE_ACCOUNT", "Proyectos compartidos");
   const incomeCategory = await category(user.id, "INCOME", "Trabajo creativo");

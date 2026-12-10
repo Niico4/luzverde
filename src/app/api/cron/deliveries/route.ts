@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 
 import { getCronSecret, getSupabaseSecretKey } from '@/config/server-env';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
-import { dispatchChannel } from '@/modules/notifications/dispatch';
+import { dispatchEmail } from '@/modules/notifications/dispatch';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -33,7 +33,7 @@ export const POST = async (request: Request) => {
 
   try {
     const supabase = createSupabaseAdminClient();
-    const email = await dispatchChannel(supabase, 'email');
+    const email = await dispatchEmail(supabase);
 
     if (!email.configured) {
       return NextResponse.json(
