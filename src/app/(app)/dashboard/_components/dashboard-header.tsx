@@ -14,7 +14,7 @@ export const DashboardHeader = ({ today }: DashboardHeaderProps) => {
       <div className="min-w-0">
         <time
           dateTime={today}
-          className="typography typography--body-xs text-muted mb-1 block font-medium"
+          className="typography--body-xs text-muted mb-1 block font-medium"
         >
           Hoy · {formatDateLong(today)}
         </time>

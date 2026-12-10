@@ -4,8 +4,8 @@ import {
   IconArrowDownLeft,
   IconArrowUpRight,
   IconChevronRight,
-  IconClock,
 } from '@tabler/icons-react';
+import type { Route } from 'next';
 import Link from 'next/link';
 
 import { cn } from '@/lib/cn';
@@ -29,46 +29,38 @@ const OverdueList = ({ today, entries }: OverdueListProps) => {
     <ul className="divide-border divide-y">
       {entries.map((entry) => {
         const days = daysBetween(entry.date, today);
-        const isPayment = entry.type === 'Pago';
 
-        const DirectionIcon = isPayment ? IconArrowUpRight : IconArrowDownLeft;
+        const DirectionIcon =
+          entry.type === 'Pago' ? IconArrowUpRight : IconArrowDownLeft;
 
         return (
           <li key={`${entry.type}-${entry.id}`}>
             <Link
-              href={entry.href}
+              href={entry.href as Route}
               prefetch={false}
-              className="group hover:bg-accent/5 active:bg-accent/10 flex min-h-12 items-center gap-3 rounded-lg px-2 py-3 transition-colors"
+              className="group hover:bg-default active:bg-default flex min-h-12 items-center gap-3 rounded-lg px-2 py-3 motion-safe:transition-colors"
             >
               <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-2">
                 <div className="min-w-0 flex-[1_1_10rem] space-y-1">
-                  <p className="typography typography--body-sm font-semibold wrap-break-word text-neutral-700">
+                  <p className="typography--body-sm text-foreground font-semibold wrap-break-word">
                     {entry.title}
                   </p>
 
-                  <p className="typography typography--body-xs text-muted">
+                  <p className="typography--body-xs text-muted">
                     {entry.description} · Venció el {formatDateLong(entry.date)}
                   </p>
 
-                  <span
-                    className={cn(
-                      'typography typography--body-xs inline-flex w-fit items-center gap-1 rounded-md px-2 py-1 font-medium',
-                      isPayment
-                        ? 'bg-danger/5 text-error'
-                        : 'bg-amber-50 text-amber-800',
-                    )}
-                  >
-                    <IconClock size={13} aria-hidden="true" />
+                  <span className="typography--body-xs bg-danger-soft text-danger-soft-foreground inline-flex w-fit items-center gap-1 rounded-md px-2 py-1 font-medium">
+                    <IconAlertCircle
+                      size={13}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
                     {days} {days === 1 ? 'día' : 'días'} de atraso
                   </span>
                 </div>
 
-                <span
-                  className={cn(
-                    'inline-flex max-w-full min-w-0 items-center gap-1.5 text-sm font-semibold tabular-nums',
-                    isPayment ? 'text-outflow' : 'text-inflow',
-                  )}
-                >
+                <span className="text-foreground inline-flex max-w-full min-w-0 items-center gap-1.5 text-sm font-semibold tabular-nums">
                   <DirectionIcon
                     size={15}
                     strokeWidth={1.75}
@@ -85,7 +77,7 @@ const OverdueList = ({ today, entries }: OverdueListProps) => {
               <IconChevronRight
                 size={15}
                 aria-hidden="true"
-                className="text-muted shrink-0 transition-transform motion-safe:group-hover:translate-x-0.5"
+                className="text-muted shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
               />
             </Link>
           </li>
@@ -117,38 +109,22 @@ const OverdueGroup = ({ today, entries, type }: OverdueGroupProps) => {
     roundMoney(sumMoney(orderedEntries, (entry) => entry.amount)).toFixed(2),
   );
 
-  const Icon = isPayment ? IconAlertCircle : IconClock;
-
   return (
     <section
       aria-labelledby={id}
-      className={cn(
-        'flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg p-4',
-        isPayment ? 'bg-danger/5' : 'bg-amber-50',
-      )}
+      className="bg-danger-soft flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg p-4"
     >
       <div className="flex min-w-0 flex-[1_1_12rem] items-center gap-3">
-        <span
-          className={cn(
-            'flex size-10 shrink-0 items-center justify-center rounded-lg',
-            isPayment
-              ? 'bg-danger/10 text-error'
-              : 'bg-amber-100 text-amber-800',
-          )}
-        >
-          <Icon size={22} strokeWidth={1.75} aria-hidden="true" />
+        <span className="bg-surface text-danger-soft-foreground flex size-10 shrink-0 items-center justify-center rounded-lg">
+          <IconAlertCircle size={22} strokeWidth={1.75} aria-hidden="true" />
         </span>
 
         <div className="min-w-0 space-y-1">
-          <Typography
-            type="h3"
-            id={id}
-            className={isPayment ? 'text-error' : 'text-amber-800'}
-          >
+          <Typography type="h3" id={id} className="text-danger-soft-foreground">
             {title}
           </Typography>
 
-          <p className="text-xl font-semibold tracking-tight wrap-anywhere text-neutral-800 tabular-nums">
+          <p className="text-foreground text-xl font-semibold tracking-tight wrap-anywhere tabular-nums">
             <span className="sr-only">{totalLabel}: </span>
             {total}
           </p>

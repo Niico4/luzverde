@@ -30,15 +30,15 @@ export const UpcomingMovementsModal = ({
           <Modal.Dialog>
             <Modal.CloseTrigger
               aria-label="Cerrar próximos movimientos"
-              className="text-muted size-11 bg-transparent hover:bg-neutral-100"
+              className="size-11"
             />
 
             <Modal.Header className="pr-12">
-              <Modal.Heading className="typography typography--h2">
+              <Modal.Heading className="typography--h2">
                 Próximos movimientos
               </Modal.Heading>
 
-              <p className="typography typography--body-sm text-muted">
+              <p className="typography--body-sm text-muted">
                 {period} · {count} movimientos pendientes
               </p>
             </Modal.Header>

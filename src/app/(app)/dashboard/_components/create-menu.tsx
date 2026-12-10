@@ -11,8 +11,6 @@ import {
 import Link from 'next/link';
 import { useId } from 'react';
 
-import { cn } from '@/lib/cn';
-
 const createItems = [
   {
     href: '/credits/new',
@@ -53,31 +51,20 @@ export const CreateMenu = () => {
         >
           <Modal.Dialog
             aria-describedby={descriptionId}
-            className={cn(
-              'text-foreground max-h-[85dvh] gap-4 overflow-hidden',
-              'max-sm:mt-auto max-sm:mb-0 max-sm:w-full max-sm:max-w-none',
-              'max-sm:rounded-t-3xl max-sm:rounded-b-none',
-              'max-sm:pt-5',
-              'max-sm:pr-[max(1rem,var(--safe-right))]',
-              'max-sm:pl-[max(1rem,var(--safe-left))]',
-              'max-sm:pb-[calc(1rem+var(--safe-bottom))]',
-            )}
+            className="max-h-[85dvh] gap-4 overflow-hidden max-sm:mt-auto max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-t-3xl max-sm:rounded-b-none max-sm:px-4 max-sm:pt-5 max-sm:pb-4"
           >
             {({ close }) => (
               <>
-                <Modal.CloseTrigger
-                  aria-label="Cerrar"
-                  className="text-muted size-11 bg-transparent hover:bg-neutral-100"
-                />
+                <Modal.CloseTrigger aria-label="Cerrar" className="size-11" />
 
                 <Modal.Header className="shrink-0 gap-1 pr-12">
-                  <Modal.Heading className="typography typography--h2">
+                  <Modal.Heading className="typography--h2">
                     ¿Qué quieres registrar?
                   </Modal.Heading>
 
                   <p
                     id={descriptionId}
-                    className="typography typography--body-sm text-muted"
+                    className="typography--body-sm text-muted"
                   >
                     Crea una obligación o un ingreso en pocos pasos.
                   </p>
@@ -90,9 +77,9 @@ export const CreateMenu = () => {
                         <Link
                           href={href}
                           onNavigate={() => close()}
-                          className="group border-border hover:bg-accent/5 active:bg-accent/10 focus-visible:outline-accent flex items-center gap-3 rounded-xl border p-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+                          className="group border-border hover:bg-background active:bg-default focus-visible:outline-focus flex items-center gap-3 rounded-xl border p-3 focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-colors"
                         >
-                          <span className="bg-accent/10 text-accent flex size-11 shrink-0 items-center justify-center rounded-lg">
+                          <span className="bg-default text-muted flex size-11 shrink-0 items-center justify-center rounded-lg">
                             <Icon
                               size={23}
                               strokeWidth={1.75}
@@ -101,11 +88,11 @@ export const CreateMenu = () => {
                           </span>
 
                           <span className="min-w-0 flex-1 space-y-1">
-                            <span className="typography typography--body-sm block font-semibold text-neutral-700">
+                            <span className="typography--body-sm text-foreground block font-semibold">
                               {label}
                             </span>
 
-                            <span className="typography typography--body-xs text-muted block">
+                            <span className="typography--body-xs text-muted block">
                               {description}
                             </span>
                           </span>
@@ -113,7 +100,7 @@ export const CreateMenu = () => {
                           <IconChevronRight
                             size={18}
                             aria-hidden="true"
-                            className="text-muted shrink-0 transition-transform motion-safe:group-hover:translate-x-0.5"
+                            className="text-muted shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
                           />
                         </Link>
                       </li>

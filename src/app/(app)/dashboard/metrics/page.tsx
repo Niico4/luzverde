@@ -1,11 +1,9 @@
 import { Typography } from '@heroui/react';
 import {
+  IconAlertCircle,
   IconArrowDownLeft,
   IconArrowLeft,
   IconArrowUpRight,
-  IconCashBanknoteMinus,
-  IconCashBanknotePlus,
-  IconClock,
 } from '@tabler/icons-react';
 import Link from 'next/link';
 
@@ -52,13 +50,11 @@ const MetricBreakdown = ({
       label: incomingLabel,
       amount: incoming,
       Icon: IconArrowDownLeft,
-      tone: 'text-inflow',
     },
     {
       label: outgoingLabel,
       amount: outgoing,
       Icon: IconArrowUpRight,
-      tone: 'text-outflow',
     },
   ];
 
@@ -69,45 +65,38 @@ const MetricBreakdown = ({
           {title}
         </Typography>
 
-        <p className="typography typography--body-xs text-muted">
+        <p className="typography--body-xs text-muted">
           Hasta el <time dateTime={end}>{formatDateLong(end)}</time>
         </p>
       </header>
 
       <dl className="mt-4 space-y-3">
-        {rows.map(({ label, amount, Icon, tone }) => (
+        {rows.map(({ label, amount, Icon }) => (
           <div
             key={label}
             className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
           >
-            <dt className="typography typography--body-sm flex items-center gap-2">
+            <dt className="typography--body-sm flex items-center gap-2">
               <Icon
                 size={17}
                 strokeWidth={1.75}
-                className={tone}
+                className="text-muted"
                 aria-hidden="true"
               />
 
               {label}
             </dt>
 
-            <dd
-              className={cn(
-                'typography typography--body-sm font-semibold wrap-anywhere tabular-nums',
-                tone,
-              )}
-            >
+            <dd className="typography--body-sm text-foreground font-semibold wrap-anywhere tabular-nums">
               {formatCOP(amount)}
             </dd>
           </div>
         ))}
 
         <div className="border-border space-y-1 border-t pt-3">
-          <dt className="typography typography--body-sm text-muted">
-            {balanceLabel}
-          </dt>
+          <dt className="typography--body-sm text-muted">{balanceLabel}</dt>
 
-          <dd className="typography typography--h1 wrap-anywhere tabular-nums">
+          <dd className="typography--h1 text-foreground font-semibold wrap-anywhere tabular-nums">
             {formatCOP(balance)}
           </dd>
         </div>
@@ -125,23 +114,20 @@ export default async function MetricsPage() {
     {
       label: 'Por pagar',
       amount: metrics.payablePending,
-      Icon: IconCashBanknoteMinus,
-      tone: 'text-outflow',
-      surface: 'bg-outflow/10',
+      Icon: IconArrowUpRight,
+      isOverdue: false,
     },
     {
       label: 'Por cobrar',
       amount: metrics.receivablePending,
-      Icon: IconCashBanknotePlus,
-      tone: 'text-inflow',
-      surface: 'bg-inflow/10',
+      Icon: IconArrowDownLeft,
+      isOverdue: false,
     },
     {
       label: 'Importe vencido',
       amount: metrics.overdueAmount,
-      Icon: IconClock,
-      tone: hasOverdue ? 'text-amber-800' : 'text-muted',
-      surface: hasOverdue ? 'bg-amber-50' : 'bg-neutral-50',
+      Icon: IconAlertCircle,
+      isOverdue: hasOverdue,
     },
   ];
 
@@ -150,12 +136,12 @@ export default async function MetricsPage() {
       <header className="space-y-3">
         <Link
           href="/dashboard"
-          className="typography typography--body-sm text-accent group inline-flex min-h-11 items-center gap-2 font-medium"
+          className="typography--body-sm text-accent focus-visible:outline-focus group inline-flex min-h-11 items-center gap-2 rounded-md font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           <IconArrowLeft
             size={18}
             aria-hidden="true"
-            className="transition-transform motion-safe:group-hover:-translate-x-0.5"
+            className="motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5"
           />
           Volver al inicio
         </Link>
@@ -215,17 +201,26 @@ export default async function MetricsPage() {
         </header>
 
         <dl className="grid gap-3 @min-[540px]:grid-cols-3">
-          {obligations.map(({ label, amount, Icon, tone, surface }) => (
+          {obligations.map(({ label, amount, Icon, isOverdue }) => (
             <div
               key={label}
-              className={cn('min-w-0 space-y-3 rounded-xl p-4', surface)}
+              className={cn(
+                'min-w-0 space-y-3 rounded-xl p-4',
+                isOverdue ? 'bg-danger-soft' : 'bg-background',
+              )}
             >
-              <dt className="typography typography--body-sm flex items-center gap-2.5 font-medium">
+              <dt
+                className={cn(
+                  'typography--body-sm flex items-center gap-2.5 font-medium',
+                  isOverdue ? 'text-danger-soft-foreground' : 'text-foreground',
+                )}
+              >
                 <span
                   className={cn(
                     'flex size-9 shrink-0 items-center justify-center rounded-lg',
-                    surface,
-                    tone,
+                    isOverdue
+                      ? 'bg-surface text-danger-soft-foreground'
+                      : 'bg-default text-muted',
                   )}
                 >
                   <Icon size={22} strokeWidth={1.75} aria-hidden="true" />
@@ -234,12 +229,7 @@ export default async function MetricsPage() {
                 {label}
               </dt>
 
-              <dd
-                className={cn(
-                  'typography typography--h1 wrap-anywhere tabular-nums',
-                  tone,
-                )}
-              >
+              <dd className="typography--h1 text-foreground font-semibold wrap-anywhere tabular-nums">
                 {formatCOP(amount)}
               </dd>
             </div>

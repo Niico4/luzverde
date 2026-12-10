@@ -1,0 +1,174 @@
+'use client';
+
+import {
+  Button,
+  FieldError,
+  Form,
+  InputGroup,
+  Label,
+  Separator,
+  Spinner,
+  TextField,
+  toast,
+} from '@heroui/react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { IconMail } from '@tabler/icons-react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import type { ReactNode } from 'react';
+import { useForm } from 'react-hook-form';
+
+import { AUTH_INPUT_GROUP_CLASS_NAME } from '../auth.constants';
+import { PasswordField } from '../components/password-field';
+import { loginAction } from './login.action';
+import { type LoginInput, loginSchema } from './login.schema';
+
+interface LoginFormProps {
+  providers?: ReactNode;
+}
+
+export const LoginForm = ({ providers }: LoginFormProps) => {
+  const router = useRouter();
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginInput>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: '',
+      password: '',
+    },
+  });
+
+  const onSubmit = async (values: LoginInput) => {
+    const request = loginAction(values)
+      .catch(() => {
+        throw new Error(
+          'No pudimos completar la solicitud. Inténtalo nuevamente.',
+        );
+      })
+      .then((result) => {
+        if (result.status !== 'success') {
+          throw new Error(result.message ?? 'No pudimos iniciar sesión.');
+        }
+
+        return result;
+      });
+
+    toast.promise(request, {
+      loading: 'Iniciando sesión…',
+      success: '¡Qué bueno tenerte de vuelta!',
+      error: (error) => error.message,
+    });
+
+    const result = await request.catch(() => null);
+
+    if (!result) return;
+
+    router.replace('/dashboard');
+  };
+
+  return (
+    <div className="space-y-6">
+      <header className="space-y-0">
+        <h1 className="typography--h1 font-semibold">Hola de nuevo.</h1>
+
+        <p className="typography--body text-muted">
+          Qué bueno tenerte por aquí.
+        </p>
+      </header>
+
+      <Form
+        className="flex w-full flex-col gap-4"
+        validationBehavior="aria"
+        onSubmit={handleSubmit(onSubmit)}
+      >
+        <TextField fullWidth name="email" isInvalid={Boolean(errors.email)}>
+          <Label>Correo electrónico</Label>
+
+          <InputGroup
+            fullWidth
+            variant="primary"
+            className={AUTH_INPUT_GROUP_CLASS_NAME}
+          >
+            <InputGroup.Prefix>
+              <IconMail size={18} stroke={1.5} aria-hidden="true" />
+            </InputGroup.Prefix>
+
+            <InputGroup.Input
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              placeholder="tu@correo.com"
+              className="text-base"
+              {...register('email')}
+            />
+          </InputGroup>
+
+          <FieldError>{errors.email?.message}</FieldError>
+        </TextField>
+
+        <PasswordField
+          label="Contraseña"
+          registration={register('password')}
+          autoComplete="current-password"
+          placeholder="Tu contraseña"
+          error={errors.password?.message}
+          labelAction={
+            <Link
+              href="/forgot-password"
+              className="typography--body-sm text-accent font-medium hover:underline"
+            >
+              ¿La olvidaste?
+            </Link>
+          }
+        />
+
+        <Button
+          fullWidth
+          type="submit"
+          variant="primary"
+          size="lg"
+          isPending={isSubmitting}
+          className="rounded-xl"
+        >
+          {({ isPending }) => (
+            <>
+              {isPending && <Spinner size="sm" color="current" />}
+
+              {isPending ? 'Ingresando…' : 'Iniciar sesión'}
+            </>
+          )}
+        </Button>
+      </Form>
+
+      {providers && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-4">
+            <Separator className="flex-1" />
+
+            <span className="typography--body-xs text-muted shrink-0">
+              o bien
+            </span>
+
+            <Separator className="flex-1" />
+          </div>
+
+          {providers}
+        </div>
+      )}
+
+      <p className="typography--body-sm text-muted text-center">
+        ¿Aún no tienes cuenta?{' '}
+        <Link
+          href="/register"
+          className="text-accent font-semibold hover:underline"
+        >
+          Crear cuenta
+        </Link>
+      </p>
+    </div>
+  );
+};

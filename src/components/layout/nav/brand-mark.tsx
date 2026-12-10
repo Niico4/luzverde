@@ -1,48 +1,81 @@
-import Image from 'next/image';
+/** biome-ignore-all lint/performance/noImgElement: Brand SVGs are served directly as static assets without image optimization. */
+
+import type { Route } from 'next';
 import Link from 'next/link';
 
 import { cn } from '@/lib/cn';
 
+const brandVariants = {
+  carbon: 'carbon',
+  black: 'negro',
+  white: 'blanco',
+  green: 'verde',
+  'deep-green': 'verde-profundo',
+} as const;
+
+const brandSizes = {
+  sm: {
+    root: 'gap-2',
+    symbol: 'size-8',
+    wordmark: 'h-5',
+  },
+  md: {
+    root: 'gap-2.5',
+    symbol: 'size-10',
+    wordmark: 'h-6',
+  },
+  lg: {
+    root: 'gap-3',
+    symbol: 'size-12',
+    wordmark: 'h-7',
+  },
+} as const;
+
 interface BrandMarkProps {
-  compact?: boolean;
-  href?: string;
+  appearance?: 'full' | 'symbol' | 'wordmark';
+  variant?: keyof typeof brandVariants;
+  size?: keyof typeof brandSizes;
+  href?: Route;
   className?: string;
-  labelClassName?: string;
 }
 
 export const BrandMark = ({
-  compact = false,
+  appearance = 'full',
+  variant = 'carbon',
+  size = 'md',
   href = '/',
   className,
-  labelClassName,
 }: BrandMarkProps) => {
+  const color = brandVariants[variant];
+  const sizes = brandSizes[size];
+
   return (
     <Link
       href={href}
       aria-label="LuzVerde"
       className={cn(
-        'inline-flex min-h-11 items-center gap-2.5 rounded-lg',
+        'inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2',
+        variant === 'white'
+          ? 'focus-visible:outline-accent-foreground'
+          : 'focus-visible:outline-focus',
+        appearance === 'full' && sizes.root,
         className,
       )}
     >
-      <Image
-        src="/brand/luzverde-symbol.png"
-        alt=""
-        width={40}
-        height={40}
-        className="size-10 shrink-0 rounded-xl"
-        priority
-      />
+      {appearance !== 'wordmark' && (
+        <img
+          src={`/brand/luzverde-isotipo-${color}.svg`}
+          alt=""
+          className={cn('shrink-0', sizes.symbol)}
+        />
+      )}
 
-      {!compact && (
-        <span
-          className={cn(
-            'text-accent text-xl font-bold tracking-tight',
-            labelClassName,
-          )}
-        >
-          LuzVerde
-        </span>
+      {appearance !== 'symbol' && (
+        <img
+          src={`/brand/luzverde-wordmark-${color}.svg`}
+          alt=""
+          className={cn('w-auto shrink-0', sizes.wordmark)}
+        />
       )}
     </Link>
   );

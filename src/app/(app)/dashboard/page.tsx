@@ -32,7 +32,7 @@ export default async function DashboardPage() {
   const projection = getFinancialProjection(pendingMovements, today);
 
   return (
-    <div className="dashboard @container mx-auto space-y-4 pb-6 [--muted:#54635d]">
+    <div className="dashboard @container mx-auto space-y-4 pb-6">
       <DashboardHeader today={today} />
       <OverdueAlerts today={today} entries={overdue} />
       <WeeklyAgenda today={today} initialWeeks={weeks} />

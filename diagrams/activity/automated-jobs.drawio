@@ -226,14 +226,8 @@
         <mxCell id="Jww38A_R5jiPgQZFwTkp-163" edge="1" parent="Jww38A_R5jiPgQZFwTkp-19" source="Jww38A_R5jiPgQZFwTkp-158" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="Jww38A_R5jiPgQZFwTkp-162">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="Jww38A_R5jiPgQZFwTkp-164" edge="1" parent="Jww38A_R5jiPgQZFwTkp-19" source="Jww38A_R5jiPgQZFwTkp-158" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="Jww38A_R5jiPgQZFwTkp-161">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
         <mxCell id="Jww38A_R5jiPgQZFwTkp-158" parent="Jww38A_R5jiPgQZFwTkp-19" style="rhombus;whiteSpace=wrap;html=1;rounded=1;labelBackgroundColor=none;" value="&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Canales de notificación disponibles&lt;/span&gt;" vertex="1">
           <mxGeometry height="65" width="130" x="1870" y="355" as="geometry" />
-        </mxCell>
-        <mxCell id="Jww38A_R5jiPgQZFwTkp-161" parent="Jww38A_R5jiPgQZFwTkp-19" style="rounded=1;whiteSpace=wrap;html=1;arcSize=40;labelBackgroundColor=none;" value="Enviar notificación&lt;div&gt;push&lt;/div&gt;" vertex="1">
-          <mxGeometry height="40" width="120" x="2060" y="285" as="geometry" />
         </mxCell>
         <mxCell id="Jww38A_R5jiPgQZFwTkp-162" parent="Jww38A_R5jiPgQZFwTkp-19" style="rounded=1;whiteSpace=wrap;html=1;arcSize=40;labelBackgroundColor=none;" value="Mostrar notificación&lt;div&gt;en la app&lt;/div&gt;" vertex="1">
           <mxGeometry height="40" width="120" x="2060" y="455" as="geometry" />
@@ -264,9 +258,6 @@
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="2380" y="395" as="targetPoint" />
           </mxGeometry>
-        </mxCell>
-        <mxCell id="Jww38A_R5jiPgQZFwTkp-168" edge="1" parent="Jww38A_R5jiPgQZFwTkp-19" source="Jww38A_R5jiPgQZFwTkp-161" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.25;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" target="Jww38A_R5jiPgQZFwTkp-166">
-          <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="Jww38A_R5jiPgQZFwTkp-169" edge="1" parent="Jww38A_R5jiPgQZFwTkp-19" source="Jww38A_R5jiPgQZFwTkp-156" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0.887;entryDx=0;entryDy=0;entryPerimeter=0;" target="Jww38A_R5jiPgQZFwTkp-166">
           <mxGeometry relative="1" as="geometry" />

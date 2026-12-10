@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page } from '@playwright/test';
 
 export function uniqueEmail(prefix: string): string {
   const stamp = Date.now().toString(36);
@@ -6,27 +6,74 @@ export function uniqueEmail(prefix: string): string {
   return `${prefix}-${stamp}-${random}@example.com`;
 }
 
-export async function registerUser(page: Page, prefix = "e2e") {
+export async function registerUser(page: Page, prefix = 'e2e') {
   const email = uniqueEmail(prefix);
-  const password = "LuzVerde123";
+  const password = 'LuzVerde123';
 
-  await page.goto("/register");
-  await page.getByLabel("Nombre", { exact: true }).fill("E2E");
-  await page.getByLabel("Apellido").fill("Prueba");
-  await page.getByLabel("Correo electrónico", { exact: true }).fill(email);
-  await page.getByLabel("Contraseña", { exact: true }).fill(password);
-  await page.getByLabel("Confirma tu contraseña", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await page.goto('/register');
+  await page.getByLabel('Nombre', { exact: true }).fill('E2E');
+  await page.getByLabel('Apellido').fill('Prueba');
+  await page.getByLabel('Correo electrónico', { exact: true }).fill(email);
+  await page.getByLabel('Contraseña', { exact: true }).fill(password);
+  await page
+    .getByLabel('Confirma tu contraseña', { exact: true })
+    .fill(password);
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+
+  const confirmation = page.getByRole('heading', {
+    name: 'Un paso más y listo.',
+  });
+  await expect(
+    confirmation.or(page.getByRole('heading', { name: 'Tu semana' })),
+  ).toBeVisible({ timeout: 20000 });
+  if (await confirmation.isVisible()) {
+    // Use the local SMTP inbox so registration exercises the real confirmation flow.
+    await expect
+      .poll(
+        async () => {
+          const inbox = await page.request.get(
+            'http://127.0.0.1:54324/api/v1/search',
+            {
+              params: { query: `to:${email}` },
+            },
+          );
+          const { messages } = await inbox.json();
+          if (!messages.length) return false;
+          const response = await page.request.get(
+            `http://127.0.0.1:54324/api/v1/message/${messages[0].ID}`,
+          );
+          const { HTML } = await response.json();
+          const href = await page.evaluate(
+            (body: string) =>
+              new DOMParser()
+                .parseFromString(body, 'text/html')
+                .querySelector('a[href*="/auth/v1/verify"]')
+                ?.getAttribute('href'),
+            HTML,
+          );
+          if (!href) return false;
+          const url = new URL(href);
+          if (url.origin !== 'http://127.0.0.1:54321')
+            throw new Error('Destino de confirmación no local');
+          await page.goto(url.href);
+          return true;
+        },
+        { timeout: 15000 },
+      )
+      .toBe(true);
+  }
 
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 });
-  await expect(page.getByRole("heading", { name: "Tu semana" })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tu semana' })).toBeVisible();
 
   return { email, password };
 }
 
 export async function signOut(page: Page) {
-  await page.goto("/settings");
-  await page.getByRole("button", { name: "Cerrar sesión" }).click();
-  await page.getByRole("button", { name: "Confirmar cierre de sesión" }).click();
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await page
+    .getByRole('button', { name: 'Confirmar cierre de sesión' })
+    .click();
   await expect(page).toHaveURL(/\/login/, { timeout: 20_000 });
 }

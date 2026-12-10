@@ -47,14 +47,13 @@ docker exec -i supabase_db_luzverde psql -U postgres -d postgres
    devuelve el mismo resultado al repetir.
 6. **Auth**: Supabase Auth es la única fuente de identidad. No dupliques
    contraseñas ni crees tablas de credenciales.
-7. **PWA**: nunca caches HTML autenticado, respuestas de Supabase, API ni datos
-   financieros. Sin escrituras offline.
+7. **Privacidad**: nunca caches HTML autenticado, respuestas de Supabase, API ni datos
+   financieros. Las escrituras requieren conexión al servidor.
 8. **UI**: Tabler Icons (`@tabler/icons-react`), Base UI para primitivas,
    Tailwind v4, mobile-first. No agregues lucide-react.
 9. **Next.js 16**: la sesión se refresca en `src/proxy.ts`. No recrees
    `middleware.ts`.
-10. **Secretos**: `SUPABASE_SECRET_KEY`, `CRON_SECRET`, VAPID privada y
-    Resend solo en servidor. Nunca con prefijo `NEXT_PUBLIC_`.
+10. **Secretos**: `SUPABASE_SECRET_KEY`, `CRON_SECRET` y credenciales SMTP solo en servidor. Nunca con prefijo `NEXT_PUBLIC_`.
 
 ## Dónde tocar
 

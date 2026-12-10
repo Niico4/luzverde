@@ -1,21 +1,25 @@
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-const supabasePublishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
+import { z } from 'zod';
 
-export function getPublicEnv() {
-  if (!supabaseUrl || !supabasePublishableKey) {
-    throw new Error(
-      "Faltan NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY. Revisa .env.example.",
-    );
-  }
-  if (!supabasePublishableKey.startsWith("sb_publishable_")) {
-    throw new Error(
-      "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY debe ser una clave publicable de Supabase.",
-    );
-  }
+const publicEnvSchema = z.object({
+  NEXT_PUBLIC_SUPABASE_URL: z.string().url(),
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z
+    .string()
+    .startsWith('sb_publishable_'),
+  NEXT_PUBLIC_APP_URL: z.string().url(),
+});
+
+export const getPublicEnv = () => {
+  const env = publicEnvSchema.parse({
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    NEXT_PUBLIC_APP_URL:
+      process.env.NEXT_PUBLIC_APP_URL || 'http://127.0.0.1:3000',
+  });
+
   return {
-    supabaseUrl,
-    supabasePublishableKey,
-    appUrl: process.env.NEXT_PUBLIC_APP_URL ?? "http://127.0.0.1:3000",
-    vapidPublicKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "",
+    supabaseUrl: env.NEXT_PUBLIC_SUPABASE_URL,
+    supabasePublishableKey: env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    appUrl: env.NEXT_PUBLIC_APP_URL,
   };
-}
+};
