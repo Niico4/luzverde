@@ -1,12 +1,13 @@
 'use client';
 
 import {
-  IconCoin,
-  IconCreditCard,
-  IconLayoutDashboard,
+  IconCalendarDollar,
+  IconCashBanknoteDown,
+  IconHome,
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 import { cn } from '@/lib/cn';
 
@@ -14,64 +15,181 @@ const navigationItems = [
   {
     href: '/dashboard',
     label: 'Inicio',
-    Icon: IconLayoutDashboard,
+    Icon: IconHome,
     routes: ['/dashboard'],
   },
   {
     href: '/obligations',
     label: 'Obligaciones',
-    Icon: IconCreditCard,
+    Icon: IconCalendarDollar,
     routes: ['/obligations', '/credits', '/accounts'],
   },
   {
     href: '/incomes',
     label: 'Ingresos',
-    Icon: IconCoin,
+    Icon: IconCashBanknoteDown,
     routes: ['/incomes'],
   },
 ] as const;
 
+const mobileColumns = [
+  'grid-cols-[8.75rem_2.75rem_2.75rem]',
+  'grid-cols-[2.75rem_8.75rem_2.75rem]',
+  'grid-cols-[2.75rem_2.75rem_8.75rem]',
+];
+
+const mobileIndicatorPositions = [
+  'translate-x-0',
+  'translate-x-12',
+  'translate-x-24',
+];
+
 export const PrimaryNav = () => {
   const pathname = usePathname();
+  const listRef = useRef<HTMLUListElement>(null);
+
+  const [indicator, setIndicator] = useState<{
+    left: number;
+    width: number;
+  } | null>(null);
+
+  const activeIndex = navigationItems.findIndex(({ routes }) =>
+    routes.some(
+      (route) => pathname === route || pathname.startsWith(`${route}/`),
+    ),
+  );
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+
+    if (!list || activeIndex === -1) return;
+
+    const item = list.children.item(activeIndex);
+
+    if (!(item instanceof HTMLElement)) return;
+
+    const updateIndicator = () => {
+      if (getComputedStyle(list).display !== 'flex') return;
+
+      const left = item.offsetLeft;
+      const width = item.offsetWidth;
+
+      setIndicator((previous) => {
+        if (previous?.left === left && previous.width === width) {
+          return previous;
+        }
+
+        return { left, width };
+      });
+    };
+
+    updateIndicator();
+
+    const observer = new ResizeObserver(updateIndicator);
+
+    observer.observe(list);
+
+    for (const child of list.children) {
+      observer.observe(child);
+    }
+
+    return () => observer.disconnect();
+  }, [activeIndex]);
 
   return (
     <nav
       aria-label="Navegación principal"
-      className="border-border bg-surface fixed inset-x-0 bottom-0 z-30 mx-auto max-w-3xl border-t px-3 py-2 lg:static lg:z-auto lg:mx-0 lg:max-w-none lg:border-0 lg:bg-transparent lg:p-0"
+      className="border-border bg-surface fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 mx-auto w-fit rounded-full border p-1 shadow-sm lg:relative lg:inset-auto lg:z-auto lg:mx-0 lg:shadow-none"
     >
-      <ul className="grid grid-cols-3 gap-2 lg:flex lg:items-center">
-        {navigationItems.map(({ href, label, Icon, routes }) => {
-          const active = routes.some(
-            (route) => pathname === route || pathname.startsWith(`${route}/`),
-          );
+      <div className="relative">
+        {/* Mobile indicator */}
+        <span
+          aria-hidden="true"
+          className={cn(
+            'bg-accent-soft pointer-events-none absolute inset-y-0 left-0 w-35 rounded-full lg:hidden',
+            'motion-safe:transition-[transform,opacity] motion-safe:duration-240 motion-safe:ease-[cubic-bezier(0.22,0.68,0,1)]',
+            activeIndex === -1
+              ? 'opacity-0'
+              : cn('opacity-100', mobileIndicatorPositions[activeIndex]),
+          )}
+        />
 
-          return (
-            <li key={href} className="min-w-0">
-              <Link
-                href={href}
-                aria-current={
-                  pathname === href ? 'page' : active ? 'location' : undefined
-                }
-                className={cn(
-                  'focus-visible:outline-accent flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs leading-tight font-medium focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-colors lg:min-h-11 lg:flex-row lg:gap-2 lg:rounded-full lg:px-4 lg:text-sm',
-                  active
-                    ? 'bg-accent-soft text-accent-soft-foreground lg:bg-surface font-semibold'
-                    : 'text-muted hover:bg-accent-soft hover:text-foreground',
-                )}
-              >
-                <Icon
-                  size={21}
-                  strokeWidth={active ? 2 : 1.75}
-                  className={cn('shrink-0', active && 'text-accent')}
-                  aria-hidden="true"
-                />
+        {/* Desktop indicator */}
+        {indicator && (
+          <span
+            aria-hidden="true"
+            className={cn(
+              'bg-accent-soft pointer-events-none absolute inset-y-0 left-0 hidden rounded-full lg:block',
+              'motion-safe:transition-[transform,width,opacity] motion-safe:duration-240 motion-safe:ease-[cubic-bezier(0.22,0.68,0,1)]',
+              activeIndex === -1 ? 'opacity-0' : 'opacity-100',
+            )}
+            style={{
+              width: indicator.width,
+              transform: `translateX(${indicator.left}px)`,
+            }}
+          />
+        )}
 
-                <span>{label}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+        <ul
+          ref={listRef}
+          className={cn(
+            'relative z-10 grid gap-1',
+            'motion-safe:transition-[grid-template-columns] motion-safe:duration-240 motion-safe:ease-[cubic-bezier(0.22,0.68,0,1)]',
+            'lg:flex lg:items-center lg:transition-none',
+            activeIndex === -1
+              ? 'grid-cols-[4.75rem_4.75rem_4.75rem]'
+              : mobileColumns[activeIndex],
+          )}
+        >
+          {navigationItems.map(({ href, label, Icon }, index) => {
+            const active = index === activeIndex;
+
+            return (
+              <li key={href} className="min-w-0">
+                <Link
+                  href={href}
+                  aria-label={label}
+                  aria-current={
+                    pathname === href ? 'page' : active ? 'location' : undefined
+                  }
+                  className={cn(
+                    'flex h-11 min-w-0 items-center justify-center overflow-hidden rounded-full text-xs font-medium whitespace-nowrap',
+                    'focus-visible:outline-focus focus-visible:outline-2 focus-visible:outline-offset-2',
+                    'motion-safe:transition-colors motion-safe:duration-150',
+                    'lg:gap-2 lg:overflow-visible lg:px-4 lg:text-sm',
+                    active
+                      ? cn(
+                          'text-accent-soft-foreground',
+                          !indicator && 'lg:bg-accent-soft',
+                        )
+                      : 'text-muted hover:bg-default hover:text-foreground',
+                  )}
+                >
+                  <Icon
+                    size={22}
+                    strokeWidth={1.75}
+                    className="shrink-0 lg:size-5"
+                    aria-hidden="true"
+                  />
+
+                  <span
+                    className={cn(
+                      'overflow-hidden whitespace-nowrap',
+                      'motion-safe:transition-[max-width,margin-left,opacity] motion-safe:duration-240 motion-safe:ease-[cubic-bezier(0.22,0.68,0,1)]',
+                      'lg:ml-0 lg:max-w-none lg:opacity-100 lg:transition-none',
+                      active
+                        ? 'ml-2 max-w-24 opacity-100'
+                        : 'ml-0 max-w-0 opacity-0',
+                    )}
+                  >
+                    {label}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </nav>
   );
 };

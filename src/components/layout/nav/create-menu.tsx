@@ -37,9 +37,13 @@ export const CreateMenu = () => {
 
   return (
     <Modal>
-      <Button variant="primary" className="min-h-11 shrink-0">
-        <IconPlus size={19} strokeWidth={2} aria-hidden="true" />
-        Anotar
+      <Button
+        variant="ghost"
+        aria-label="Anotar"
+        className="border-border bg-surface text-foreground data-[hovered=true]:bg-default size-11 min-w-0 shrink-0 gap-2 rounded-full border px-0 lg:w-auto lg:px-4"
+      >
+        <IconPlus size={20} strokeWidth={1.75} aria-hidden="true" />
+        <span className="hidden lg:inline">Anotar</span>
       </Button>
 
       <Modal.Backdrop>

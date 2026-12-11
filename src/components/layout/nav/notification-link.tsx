@@ -28,19 +28,19 @@ export const NotificationLink = ({ unreadCount }: NotificationLinkProps) => {
         hasUnread ? `Notificaciones, ${unreadCount} sin leer` : 'Notificaciones'
       }
       className={cn(
-        'relative flex size-11 shrink-0 items-center justify-center rounded-full motion-safe:transition-colors',
+        'border-border relative flex size-11 shrink-0 items-center justify-center rounded-full border motion-safe:transition-colors',
         'focus-visible:outline-focus focus-visible:outline-2 focus-visible:outline-offset-2',
         active
           ? 'bg-accent-soft text-accent-soft-foreground'
-          : 'text-muted hover:bg-default hover:text-foreground',
+          : 'bg-surface text-foreground hover:bg-default',
       )}
     >
-      <IconBell size={22} strokeWidth={active ? 2 : 1.75} aria-hidden="true" />
+      <IconBell size={22} strokeWidth={1.75} aria-hidden="true" />
 
       {hasUnread && (
         <span
           aria-hidden="true"
-          className="bg-accent text-accent-foreground absolute top-1 right-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1 text-[10px] leading-none font-semibold tabular-nums"
+          className="bg-accent text-accent-foreground absolute top-0.5 right-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1 text-[10px] leading-none font-semibold tabular-nums"
         >
           {unreadCount > 9 ? '9+' : unreadCount}
         </span>

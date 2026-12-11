@@ -53,38 +53,24 @@ export const AccountMenu = ({ user }: AccountMenuProps) => {
           aria-label={
             pending ? 'Cerrando sesión' : `Menú de cuenta de ${fullName}`
           }
-          className="h-auto min-h-11 max-w-full min-w-0 justify-start gap-2.5 rounded-xl px-1 py-1 lg:max-w-44 lg:rounded-full lg:px-2"
+          className="border-border bg-surface data-[hovered=true]:bg-default size-11 min-w-0 shrink-0 gap-1 rounded-full border px-0 lg:w-auto lg:px-1.5"
         >
-          <Avatar color="accent" variant="soft" className="size-10 shrink-0">
+          <Avatar color="accent" variant="soft" className="size-8 shrink-0">
             {avatarUrl && <Avatar.Image src={avatarUrl} alt="" />}
 
             <Avatar.Fallback>{initials}</Avatar.Fallback>
           </Avatar>
 
-          <span className="min-w-0 text-left">
-            <span className="typography--body-xs text-muted block lg:hidden">
-              Mi cuenta
-            </span>
-
-            <span className="typography--body-sm text-foreground block truncate font-semibold lg:hidden">
-              {pending ? 'Cerrando sesión…' : fullName}
-            </span>
-
-            <span className="typography--body-sm text-foreground hidden truncate font-semibold lg:block">
-              {pending ? 'Cerrando sesión…' : firstName || fullName}
-            </span>
-          </span>
-
           <IconChevronDown
-            size={16}
+            size={14}
             strokeWidth={1.75}
             aria-hidden="true"
-            className="text-muted shrink-0"
+            className="text-muted hidden shrink-0 lg:block"
           />
         </Button>
 
         <Dropdown.Popover
-          placement="bottom"
+          placement="bottom end"
           className="w-64 max-w-[calc(100vw-2rem)]"
         >
           <Dropdown.Menu
