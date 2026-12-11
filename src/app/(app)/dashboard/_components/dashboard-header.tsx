@@ -2,8 +2,6 @@ import { Typography } from '@heroui/react';
 
 import { formatDateLong } from '@/lib/dates';
 
-import { CreateMenu } from './create-menu';
-
 interface DashboardHeaderProps {
   today: string;
 }
@@ -26,8 +24,6 @@ export const DashboardHeader = ({ today }: DashboardHeaderProps) => {
           </span>
         </Typography>
       </div>
-
-      <CreateMenu />
     </header>
   );
 };
