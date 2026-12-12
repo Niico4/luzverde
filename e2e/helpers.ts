@@ -28,11 +28,24 @@ export async function registerUser(page: Page, prefix = 'e2e') {
   ).toBeVisible({ timeout: 20000 });
   if (await confirmation.isVisible()) {
     // Use the local SMTP inbox so registration exercises the real confirmation flow.
+    const mailpit = new URL(
+      process.env.PLAYWRIGHT_MAILPIT_URL ?? 'http://127.0.0.1:54324',
+    );
+    const authOrigin = new URL(
+      process.env.PLAYWRIGHT_AUTH_URL ?? 'http://127.0.0.1:54321',
+    );
+    if (
+      [mailpit, authOrigin].some(({ hostname }) => hostname !== '127.0.0.1')
+    ) {
+      throw new Error(
+        'Los fixtures de confirmación requieren servicios locales',
+      );
+    }
     await expect
       .poll(
         async () => {
           const inbox = await page.request.get(
-            'http://127.0.0.1:54324/api/v1/search',
+            new URL('/api/v1/search', mailpit).href,
             {
               params: { query: `to:${email}` },
             },
@@ -40,7 +53,7 @@ export async function registerUser(page: Page, prefix = 'e2e') {
           const { messages } = await inbox.json();
           if (!messages.length) return false;
           const response = await page.request.get(
-            `http://127.0.0.1:54324/api/v1/message/${messages[0].ID}`,
+            new URL(`/api/v1/message/${messages[0].ID}`, mailpit).href,
           );
           const { HTML } = await response.json();
           const href = await page.evaluate(
@@ -53,7 +66,7 @@ export async function registerUser(page: Page, prefix = 'e2e') {
           );
           if (!href) return false;
           const url = new URL(href);
-          if (url.origin !== 'http://127.0.0.1:54321')
+          if (url.origin !== authOrigin.origin)
             throw new Error('Destino de confirmación no local');
           await page.goto(url.href);
           return true;

@@ -14,8 +14,9 @@ values (
   '{"first_name":"Elena"}', now(), now()
 );
 
+insert into auth.sessions (id,user_id) values (gen_random_uuid(),'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee') returning id as session_id \gset
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee","role":"authenticated"}';
+select set_config('request.jwt.claims',json_build_object('sub','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','session_id',:'session_id','role','authenticated')::text,true);
 
 -- ---------------------------------------------------------------------------
 -- Non-recurring income, already received
@@ -82,7 +83,6 @@ select public.create_income(
 reset role;
 select public.generate_recurring_incomes(public.current_business_date(), 14, 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee') as generated \gset
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee","role":"authenticated"}';
 
 select is(:'generated'::integer, 2, 'weekly recurrence generates two occurrences in a 14-day horizon');
 

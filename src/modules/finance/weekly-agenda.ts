@@ -6,11 +6,12 @@ import {
   getAgendaMonday,
 } from './agenda-contracts';
 import type { FinanceSnapshot } from './queries';
+import type { FinanceOverviewRows } from './read-contracts';
 
-type AgendaSnapshot = Pick<
-  FinanceSnapshot,
-  'installments' | 'incomes' | 'payments'
-> & {
+type AgendaSnapshot = Pick<FinanceOverviewRows, 'installments' | 'incomes'> & {
+  payments: (FinanceOverviewRows['payments'][number] & {
+    installment_id?: string | null;
+  })[];
   metrics: Pick<FinanceSnapshot['metrics'], 'upcomingObligations'>;
 };
 

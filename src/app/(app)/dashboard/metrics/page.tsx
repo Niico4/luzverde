@@ -7,11 +7,12 @@ import {
 } from '@tabler/icons-react';
 import Link from 'next/link';
 
+import { MaintenanceNotice } from '@/components/finance/maintenance-notice';
 import { DistributionBars } from '@/components/finance/obligation-card';
 import { cn } from '@/lib/cn';
 import { formatDateLong } from '@/lib/dates';
 import { formatCOP, money } from '@/lib/money';
-import { getFinanceSnapshot } from '@/modules/finance/queries';
+import { getFinanceOverview } from '@/modules/finance/queries';
 
 import { DashboardEmptyState } from '../_components/dashboard-empty-state';
 
@@ -20,18 +21,18 @@ export const metadata = {
 };
 
 const sectionClassName =
-  'min-w-0 rounded-2xl border border-border p-4 @min-[640px]:p-5';
+  'border-border bg-surface min-w-0 rounded-2xl border p-4 @min-[640px]:p-5';
 
 interface MetricBreakdownProps {
   id: string;
   title: string;
   end: string;
   incomingLabel: string;
-  incoming: string;
+  incoming: string | null;
   outgoingLabel: string;
   outgoing: string;
   balanceLabel: string;
-  balance: string;
+  balance: string | null;
 }
 
 const MetricBreakdown = ({
@@ -59,46 +60,77 @@ const MetricBreakdown = ({
   ];
 
   return (
-    <section aria-labelledby={id} className={sectionClassName}>
+    <section
+      aria-labelledby={id}
+      className={cn(sectionClassName, '@container flex flex-col gap-4')}
+    >
       <header className="space-y-1">
-        <Typography type="h2" id={id}>
+        <Typography type="h2" id={id} className="font-semibold">
           {title}
         </Typography>
 
-        <p className="typography--body-xs text-muted">
+        <p className="typography--body-xs text-muted tabular-nums">
           Hasta el <time dateTime={end}>{formatDateLong(end)}</time>
         </p>
       </header>
 
-      <dl className="mt-4 space-y-3">
-        {rows.map(({ label, amount, Icon }) => (
-          <div
-            key={label}
-            className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
-          >
-            <dt className="typography--body-sm flex items-center gap-2">
-              <Icon
-                size={17}
-                strokeWidth={1.75}
-                className="text-muted"
-                aria-hidden="true"
-              />
+      <dl className="space-y-4">
+        <div className="space-y-2 rounded-xl bg-background p-4">
+          <dt className="typography--body-sm font-medium text-muted">
+            {balanceLabel}
+          </dt>
 
-              {label}
-            </dt>
+          <dd className="space-y-1">
+            <span className="block text-2xl font-semibold tracking-tight wrap-anywhere text-foreground tabular-nums @min-[360px]:text-3xl">
+              {balance !== null ? (
+                formatCOP(balance)
+              ) : (
+                <span aria-hidden="true">—</span>
+              )}
+            </span>
 
-            <dd className="typography--body-sm text-foreground font-semibold wrap-anywhere tabular-nums">
-              {formatCOP(amount)}
-            </dd>
-          </div>
-        ))}
-
-        <div className="border-border space-y-1 border-t pt-3">
-          <dt className="typography--body-sm text-muted">{balanceLabel}</dt>
-
-          <dd className="typography--h1 text-foreground font-semibold wrap-anywhere tabular-nums">
-            {formatCOP(balance)}
+            {balance === null && (
+              <span className="typography--body-xs block font-medium text-warning-soft-foreground">
+                Sin confirmar
+              </span>
+            )}
           </dd>
+        </div>
+
+        <div className="divide-y divide-border">
+          {rows.map(({ label, amount, Icon }) => (
+            <div
+              key={label}
+              className="grid min-w-0 items-center gap-x-3 gap-y-1.5 py-3 first:pt-0 last:pb-0 @min-[340px]:grid-cols-[minmax(0,1fr)_auto]"
+            >
+              <dt className="typography--body-sm flex items-center gap-2 text-muted">
+                <Icon
+                  size={19}
+                  strokeWidth={1.75}
+                  className="shrink-0"
+                  aria-hidden="true"
+                />
+
+                {label}
+              </dt>
+
+              <dd className="min-w-0 space-y-1 @min-[340px]:max-w-40 @min-[340px]:text-right">
+                <span className="typography--body-sm block font-semibold wrap-anywhere text-foreground tabular-nums">
+                  {amount !== null ? (
+                    formatCOP(amount)
+                  ) : (
+                    <span aria-hidden="true">—</span>
+                  )}
+                </span>
+
+                {amount === null && (
+                  <span className="typography--body-xs block font-medium text-warning-soft-foreground">
+                    Sin confirmar
+                  </span>
+                )}
+              </dd>
+            </div>
+          ))}
         </div>
       </dl>
     </section>
@@ -106,8 +138,10 @@ const MetricBreakdown = ({
 };
 
 export default async function MetricsPage() {
-  const { metrics, today, monthEnd } = await getFinanceSnapshot();
+  const { metrics, today, monthEnd, maintenanceStatus } =
+    await getFinanceOverview();
 
+  const showExpectedIncome = maintenanceStatus === 'succeeded';
   const hasOverdue = money(metrics.overdueAmount).gt(0);
 
   const obligations = [
@@ -124,7 +158,7 @@ export default async function MetricsPage() {
       isOverdue: false,
     },
     {
-      label: 'Importe vencido',
+      label: 'Pagos vencidos',
       amount: metrics.overdueAmount,
       Icon: IconAlertCircle,
       isOverdue: hasOverdue,
@@ -132,35 +166,44 @@ export default async function MetricsPage() {
   ];
 
   return (
-    <div className="@container space-y-5 pb-6">
-      <header className="space-y-3">
+    <div className="@container flex min-w-0 flex-col gap-4 pb-6">
+      <header className="space-y-3 pt-2">
         <Link
           href="/dashboard"
-          className="typography--body-sm text-accent focus-visible:outline-focus group inline-flex min-h-11 items-center gap-2 rounded-md font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="group typography--body-sm inline-flex min-h-11 items-center gap-2 rounded-lg px-2 font-medium text-accent hover:bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:transition-colors"
         >
           <IconArrowLeft
             size={18}
+            strokeWidth={1.75}
             aria-hidden="true"
-            className="motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5"
+            className="shrink-0 motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5"
           />
           Volver al inicio
         </Link>
 
         <div className="space-y-1">
-          <Typography type="h1">
+          <Typography
+            type="h1"
+            className="text-xl font-semibold tracking-tight sm:text-2xl"
+          >
             Panorama financiero
             <span className="text-accent" aria-hidden="true">
               .
             </span>
           </Typography>
 
-          <Typography type="body-sm" color="muted">
+          <p className="typography--body-sm text-muted">
             Consulta tus movimientos y compromisos pendientes.
-          </Typography>
+          </p>
         </div>
       </header>
 
-      <div className="grid gap-4 @min-[640px]:grid-cols-2">
+      <MaintenanceNotice
+        status={maintenanceStatus}
+        description="Podrían faltar algunos ingresos previstos del mes. Tus movimientos registrados y obligaciones siguen disponibles."
+      />
+
+      <div className="grid min-w-0 items-start gap-4 @min-[640px]:grid-cols-2">
         <MetricBreakdown
           id="registered-movements"
           title="Movimientos registrados"
@@ -178,58 +221,56 @@ export default async function MetricsPage() {
           title="Pendientes del mes"
           end={monthEnd}
           incomingLabel="Entradas esperadas"
-          incoming={metrics.monthInflow}
+          incoming={showExpectedIncome ? metrics.monthInflow : null}
           outgoingLabel="Pagos pendientes"
           outgoing={metrics.monthOutflow}
           balanceLabel="Balance de pendientes"
-          balance={metrics.projectedMonth}
+          balance={showExpectedIncome ? metrics.projectedMonth : null}
         />
       </div>
 
       <section
         aria-labelledby="pending-obligations"
-        className={sectionClassName}
+        className={cn(sectionClassName, 'flex flex-col gap-4')}
       >
-        <header className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <Typography type="h2" id="pending-obligations">
+        <header className="space-y-1">
+          <Typography
+            type="h2"
+            id="pending-obligations"
+            className="font-semibold"
+          >
             Tus obligaciones
           </Typography>
 
-          <Typography type="body-xs" color="muted">
-            Vencidas y futuras
-          </Typography>
+          <p className="typography--body-xs text-muted">Vencidas y futuras</p>
         </header>
 
-        <dl className="grid gap-3 @min-[540px]:grid-cols-3">
+        <dl className="grid min-w-0 gap-3 @min-[640px]:grid-cols-3">
           {obligations.map(({ label, amount, Icon, isOverdue }) => (
             <div
               key={label}
               className={cn(
-                'min-w-0 space-y-3 rounded-xl p-4',
+                'grid min-w-0 items-center gap-x-3 gap-y-2 rounded-xl p-3 @min-[640px]:content-start',
                 isOverdue ? 'bg-danger-soft' : 'bg-background',
               )}
             >
               <dt
                 className={cn(
-                  'typography--body-sm flex items-center gap-2.5 font-medium',
-                  isOverdue ? 'text-danger-soft-foreground' : 'text-foreground',
+                  'typography--body-sm flex items-center gap-2 font-medium',
+                  isOverdue ? 'text-danger-soft-foreground' : 'text-muted',
                 )}
               >
-                <span
-                  className={cn(
-                    'flex size-9 shrink-0 items-center justify-center rounded-lg',
-                    isOverdue
-                      ? 'bg-surface text-danger-soft-foreground'
-                      : 'bg-default text-muted',
-                  )}
-                >
-                  <Icon size={22} strokeWidth={1.75} aria-hidden="true" />
-                </span>
+                <Icon
+                  size={20}
+                  strokeWidth={1.75}
+                  className="shrink-0"
+                  aria-hidden="true"
+                />
 
                 {label}
               </dt>
 
-              <dd className="typography--h1 text-foreground font-semibold wrap-anywhere tabular-nums">
+              <dd className="text-xl font-semibold tracking-tight wrap-anywhere text-foreground tabular-nums @min-[800px]:text-2xl">
                 {formatCOP(amount)}
               </dd>
             </div>
@@ -239,23 +280,27 @@ export default async function MetricsPage() {
 
       <section
         aria-labelledby="obligations-distribution"
-        className={sectionClassName}
+        className={cn(sectionClassName, 'flex flex-col gap-4')}
       >
-        <header className="mb-4 space-y-1">
-          <Typography type="h2" id="obligations-distribution">
-            Obligaciones por categoría
+        <header className="space-y-1">
+          <Typography
+            type="h2"
+            id="obligations-distribution"
+            className="font-semibold"
+          >
+            Pagos pendientes por categoría
           </Typography>
 
-          <Typography type="body-xs" color="muted">
-            Distribución de tus compromisos
-          </Typography>
+          <p className="typography--body-xs text-muted">
+            Distribución de tus pagos pendientes
+          </p>
         </header>
 
         {metrics.distribution.length > 0 ? (
           <DistributionBars items={metrics.distribution} />
         ) : (
           <DashboardEmptyState
-            className="min-h-40"
+            variant="projection"
             title="Sin datos de distribución"
             description="Todavía no hay importes para mostrar por categoría."
           />

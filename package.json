@@ -16,15 +16,16 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:db": "npx supabase test db && pnpm test:db:concurrency && pnpm test:db:upgrade",
+    "test:db": "pnpm test:db:unit && pnpm test:db:concurrency && pnpm test:db:upgrade",
+    "test:db:unit": "supabase test db",
     "test:db:concurrency": "docker exec -i supabase_db_luzverde psql -XAt -v ON_ERROR_STOP=1 -U supabase_admin -d postgres < supabase/concurrency/financial.test.sql",
     "test:db:upgrade": "sh supabase/tests-upgrade/m13-to-m14.sh",
     "test:e2e": "playwright test",
-    "db:start": "npx supabase start",
-    "demo:local": "node --experimental-strip-types scripts/demo-local.mjs",
-    "db:stop": "npx supabase stop",
-    "db:reset": "npx supabase db reset",
-    "db:types": "npx supabase gen types typescript --local > src/lib/supabase/database.types.ts"
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset --local",
+    "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts",
+    "demo:local": "node --experimental-strip-types scripts/demo-local.mjs"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",

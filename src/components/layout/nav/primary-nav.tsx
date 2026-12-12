@@ -99,14 +99,14 @@ export const PrimaryNav = () => {
   return (
     <nav
       aria-label="Navegación principal"
-      className="border-border bg-surface fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 mx-auto w-fit rounded-full border p-1 shadow-sm lg:relative lg:inset-auto lg:z-auto lg:mx-0 lg:shadow-none"
+      className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 mx-auto w-fit rounded-full border border-border bg-surface/40 p-1 shadow-sm backdrop-blur-xl lg:relative lg:inset-auto lg:z-auto lg:mx-0 lg:shadow-none"
     >
       <div className="relative">
         {/* Mobile indicator */}
         <span
           aria-hidden="true"
           className={cn(
-            'bg-accent-soft pointer-events-none absolute inset-y-0 left-0 w-35 rounded-full lg:hidden',
+            'pointer-events-none absolute inset-y-0 left-0 w-35 rounded-full bg-accent-soft lg:hidden',
             'motion-safe:transition-[transform,opacity] motion-safe:duration-240 motion-safe:ease-[cubic-bezier(0.22,0.68,0,1)]',
             activeIndex === -1
               ? 'opacity-0'
@@ -119,7 +119,7 @@ export const PrimaryNav = () => {
           <span
             aria-hidden="true"
             className={cn(
-              'bg-accent-soft pointer-events-none absolute inset-y-0 left-0 hidden rounded-full lg:block',
+              'pointer-events-none absolute inset-y-0 left-0 hidden rounded-full bg-accent-soft lg:block',
               'motion-safe:transition-[transform,width,opacity] motion-safe:duration-240 motion-safe:ease-[cubic-bezier(0.22,0.68,0,1)]',
               activeIndex === -1 ? 'opacity-0' : 'opacity-100',
             )}
@@ -154,7 +154,7 @@ export const PrimaryNav = () => {
                   }
                   className={cn(
                     'flex h-11 min-w-0 items-center justify-center overflow-hidden rounded-full text-xs font-medium whitespace-nowrap',
-                    'focus-visible:outline-focus focus-visible:outline-2 focus-visible:outline-offset-2',
+                    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
                     'motion-safe:transition-colors motion-safe:duration-150',
                     'lg:gap-2 lg:overflow-visible lg:px-4 lg:text-sm',
                     active

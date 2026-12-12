@@ -119,7 +119,7 @@ export const LoginForm = ({ providers }: LoginFormProps) => {
           labelAction={
             <Link
               href="/forgot-password"
-              className="typography--body-sm text-accent font-medium hover:underline"
+              className="typography--body-sm font-medium text-accent hover:underline"
             >
               ¿La olvidaste?
             </Link>
@@ -149,7 +149,7 @@ export const LoginForm = ({ providers }: LoginFormProps) => {
           <div className="flex items-center gap-4">
             <Separator className="flex-1" />
 
-            <span className="typography--body-xs text-muted shrink-0">
+            <span className="typography--body-xs shrink-0 text-muted">
               o bien
             </span>
 
@@ -160,11 +160,11 @@ export const LoginForm = ({ providers }: LoginFormProps) => {
         </div>
       )}
 
-      <p className="typography--body-sm text-muted text-center">
+      <p className="typography--body-sm text-center text-muted">
         ¿Aún no tienes cuenta?{' '}
         <Link
           href="/register"
-          className="text-accent font-semibold hover:underline"
+          className="font-semibold text-accent hover:underline"
         >
           Crear cuenta
         </Link>

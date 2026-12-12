@@ -25,7 +25,7 @@ export const AuthIllustration = () => {
       {/* Decorative depth */}
       <div className="absolute inset-x-3 top-3 -bottom-3 -z-10 rounded-xl bg-white/10" />
 
-      <Card className="bg-surface text-surface-foreground relative gap-5 rounded-xl p-5 shadow-lg xl:p-6">
+      <Card className="relative gap-5 rounded-xl bg-surface p-5 text-surface-foreground shadow-lg xl:p-6">
         {/* Heading */}
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
@@ -34,7 +34,7 @@ export const AuthIllustration = () => {
             <p className="typography--h2 font-semibold">Próximos compromisos</p>
           </div>
 
-          <div className="bg-default text-muted flex size-10 shrink-0 items-center justify-center rounded-xl">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-default text-muted">
             <IconCalendar size={20} strokeWidth={1.75} />
           </div>
         </div>
@@ -44,7 +44,7 @@ export const AuthIllustration = () => {
         {/* Upcoming commitments */}
         <div className="space-y-4">
           <div className="flex items-center gap-3">
-            <div className="bg-default text-muted flex size-10 shrink-0 items-center justify-center rounded-xl">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-default text-muted">
               <IconArrowUpRight size={20} strokeWidth={1.75} />
             </div>
 
@@ -64,7 +64,7 @@ export const AuthIllustration = () => {
           <Separator />
 
           <div className="flex items-center gap-3">
-            <div className="bg-default text-muted flex size-10 shrink-0 items-center justify-center rounded-xl">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-default text-muted">
               <IconArrowDownLeft size={20} strokeWidth={1.75} />
             </div>
 
@@ -85,7 +85,7 @@ export const AuthIllustration = () => {
         </div>
 
         {/* Financial status */}
-        <div className="bg-success-soft text-success-soft-foreground flex items-center gap-2 rounded-xl px-3 py-2.5">
+        <div className="flex items-center gap-2 rounded-xl bg-success-soft px-3 py-2.5 text-success-soft-foreground">
           <IconCircleCheck size={16} strokeWidth={1.75} className="shrink-0" />
 
           <p className="typography--body-xs font-medium">

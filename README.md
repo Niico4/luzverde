@@ -138,12 +138,17 @@ PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000 pnpm test:e2e
 
 ## Despliegue
 
-Consulta [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). Resumen:
+Consulta el [orden de despliegue de las automatizaciones](docs/security-evidence/PERF-03.md#despliegue-y-reversión).
+Resumen:
 
-1. Crea un proyecto en Supabase y aplica `supabase db push`.
+1. En un proyecto nuevo sin consumidores, instala las migraciones. Para actualizar
+   un destino existente, sigue la [transición de OBS-01](docs/security-evidence/OBS-01.md#transición-y-reversión):
+   primero SQL hasta PERF-02, después la aplicación estricta y por último SQL OBS-01.
 2. Configura las variables de entorno en Vercel.
 3. Configura Supabase Auth (Site URL y redirect URLs).
-4. Configura Vercel Cron para `/api/cron/daily` con `CRON_SECRET`.
+4. Verifica los dos jobs de Supabase pg_cron y configura Vault para
+   `/api/cron/deliveries`. `/api/cron/daily` usa `CRON_SECRET` y es solo para
+   recuperación manual.
 5. Configura SMTP para los correos de bienvenida y los recordatorios. Las notificaciones internas funcionan independientemente de la preferencia de correo.
 
 ## Decisiones de producto

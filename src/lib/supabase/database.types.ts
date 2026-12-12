@@ -727,6 +727,9 @@ isOneToOne: false
               "contractual_remaining": string,"principal_remaining": string
             }[]
                            },
+"get_finance_overview_snapshot":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "get_finance_snapshot":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },

@@ -16,10 +16,9 @@ import {
 } from '@tabler/icons-react';
 import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
-import { useTransition } from 'react';
 import { RouterProvider } from 'react-aria-components';
 
-import { signOutAction } from '@/modules/auth/actions';
+import { useSignOut } from '@/modules/auth/auth-session-provider';
 import type { SessionUser } from '@/modules/auth/session';
 
 export interface AccountMenuProps {
@@ -31,7 +30,7 @@ export interface AccountMenuProps {
 
 export const AccountMenu = ({ user }: AccountMenuProps) => {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const { pending, signOut } = useSignOut();
 
   const { firstName, lastName, fullName, email, avatarUrl } = user;
 
@@ -53,7 +52,7 @@ export const AccountMenu = ({ user }: AccountMenuProps) => {
           aria-label={
             pending ? 'Cerrando sesión' : `Menú de cuenta de ${fullName}`
           }
-          className="border-border bg-surface data-[hovered=true]:bg-default size-11 min-w-0 shrink-0 gap-1 rounded-full border px-0 lg:w-auto lg:px-1.5"
+          className="size-11 min-w-0 shrink-0 gap-1 rounded-full border border-border bg-surface px-0 data-[hovered=true]:bg-default lg:w-auto lg:px-1.5"
         >
           <Avatar color="accent" variant="soft" className="size-8 shrink-0">
             {avatarUrl && <Avatar.Image src={avatarUrl} alt="" />}
@@ -65,7 +64,7 @@ export const AccountMenu = ({ user }: AccountMenuProps) => {
             size={14}
             strokeWidth={1.75}
             aria-hidden="true"
-            className="text-muted hidden shrink-0 lg:block"
+            className="hidden shrink-0 text-muted lg:block"
           />
         </Button>
 
@@ -76,11 +75,7 @@ export const AccountMenu = ({ user }: AccountMenuProps) => {
           <Dropdown.Menu
             aria-label="Opciones de cuenta"
             onAction={(key) => {
-              if (key !== 'sign-out') return;
-
-              startTransition(async () => {
-                await signOutAction();
-              });
+              if (key === 'sign-out') signOut();
             }}
           >
             <Dropdown.Section>
@@ -89,7 +84,7 @@ export const AccountMenu = ({ user }: AccountMenuProps) => {
                   {fullName}
                 </p>
 
-                <p className="typography--body-xs text-muted wrap-anywhere">
+                <p className="typography--body-xs wrap-anywhere text-muted">
                   {email}
                 </p>
               </Header>
@@ -113,10 +108,16 @@ export const AccountMenu = ({ user }: AccountMenuProps) => {
 
             <Separator />
 
-            <Dropdown.Item id="sign-out" textValue="Cerrar sesión">
+            <Dropdown.Item
+              id="sign-out"
+              textValue="Cerrar sesión"
+              isDisabled={pending}
+            >
               <IconLogout size={18} strokeWidth={1.75} aria-hidden="true" />
 
-              <Label className="typography--body-sm">Cerrar sesión</Label>
+              <Label className="typography--body-sm">
+                {pending ? 'Cerrando sesión...' : 'Cerrar sesión'}
+              </Label>
             </Dropdown.Item>
           </Dropdown.Menu>
         </Dropdown.Popover>

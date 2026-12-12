@@ -1,13 +1,31 @@
 import 'server-only';
 
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
 
 import { getCronSecret, getSupabaseSecretKey } from '@/config/server-env';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
-import { dispatchEmail } from '@/modules/notifications/dispatch';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
+
+const runFields = { run_id: z.uuid(), date: z.iso.date() };
+const count = z.number().int().nonnegative();
+const maintenanceResult = z.discriminatedUnion('status', [
+  z.strictObject({
+    ...runFields,
+    status: z.literal('success'),
+    installments_overdue: count,
+    accounts_overdue: count,
+    incomes_generated: count,
+    notifications_created: count,
+  }),
+  z.strictObject({
+    ...runFields,
+    status: z.literal('failed'),
+    code: z.literal('MAINTENANCE_FAILED'),
+  }),
+]);
 
 export const GET = async (request: Request) => {
   const secret = getCronSecret();
@@ -34,29 +52,39 @@ export const GET = async (request: Request) => {
     );
   }
 
-  const supabase = createSupabaseAdminClient();
-  const summary: Record<string, unknown> = {};
+  try {
+    const supabase = createSupabaseAdminClient();
+    const { data, error } = await supabase.rpc('run_daily_maintenance');
+    const result = maintenanceResult.safeParse(error ? null : data);
 
-  const { data: maintenance, error: maintenanceError } = await supabase.rpc(
-    'run_daily_maintenance',
-  );
-
-  summary.maintenance = maintenanceError
-    ? { error: maintenanceError.message }
-    : maintenance;
-
-  const email = await dispatchEmail(supabase).catch(() => ({
-    error: 'Error de despacho de correo',
-  }));
-  const ok = !maintenanceError && !('error' in email);
-
+    if (result.success) {
+      const maintenance = result.data;
+      if (maintenance.status === 'success') {
+        return NextResponse.json({ ok: true, maintenance });
+      }
+      return NextResponse.json(
+        {
+          ok: false,
+          maintenance: {
+            ...maintenance,
+            error: 'No se pudo completar el mantenimiento.',
+          },
+        },
+        { status: 503 },
+      );
+    }
+  } catch {
+    // A transport failure does not establish whether the transaction committed.
+  }
   return NextResponse.json(
     {
-      ok,
-      ...summary,
-      email,
+      ok: false,
+      maintenance: {
+        code: 'MAINTENANCE_UNAVAILABLE',
+        error: 'No se pudo confirmar el mantenimiento.',
+      },
     },
-    { status: ok ? 200 : 503 },
+    { status: 503 },
   );
 };
 

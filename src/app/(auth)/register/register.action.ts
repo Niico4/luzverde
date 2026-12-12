@@ -7,6 +7,7 @@ import {
   fieldErrorsFrom,
 } from '@/lib/action-state';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { clearLogoutNotice } from '@/modules/auth/logout-notice';
 import { getOrigin } from '@/modules/auth/origin';
 
 import { registerSchema } from './register.schema';
@@ -100,6 +101,8 @@ export const registerAction = async (
   if (data.user?.identities?.length === 0) {
     return actionError(EMAIL_REGISTRATION_UNAVAILABLE);
   }
+
+  if (data.session) await clearLogoutNotice();
 
   return {
     ...actionSuccess(),
