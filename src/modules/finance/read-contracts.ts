@@ -149,3 +149,37 @@ export const incomeSnapshotSchema = financeSnapshotSchema.pick({
   categories: true,
   incomes: true,
 });
+
+const overviewCategory = categoryRowSchema.pick({ name: true }).nullable();
+
+const financeOverviewRowsSchema = z.object({
+  today: date,
+  credits: z.array(creditRowSchema.pick({
+    id: true, title: true, creditor_name: true, installment_count: true, state: true,
+  }).extend({ category: overviewCategory })),
+  installments: z.array(installmentRowSchema.pick({
+    id: true, credit_id: true, installment_number: true, due_date: true,
+    total_amount: true, state: true,
+  })),
+  accounts: z.array(accountRowSchema.pick({
+    id: true, title: true, counterparty_name: true, type: true,
+    remaining_balance: true, due_date: true, state: true,
+  }).extend({ category: overviewCategory })),
+  incomes: z.array(incomeRowSchema.pick({
+    id: true, title: true, amount: true, scheduled_date: true,
+    received_business_date: true, state: true,
+  })),
+  payments: z.array(paymentRowSchema.pick({
+    id: true, amount: true, business_date: true, simple_account_id: true, credit_id: true,
+  }).extend({
+    account_type: accountRowSchema.shape.type.nullable(),
+    account_title: text.nullable(),
+    credit_title: text.nullable(),
+  })),
+});
+
+export type FinanceOverviewRows = z.infer<typeof financeOverviewRowsSchema>;
+
+export const financeOverviewSchema = financeOverviewRowsSchema.extend({
+  registered: z.object({ inflow: moneyText, outflow: moneyText }),
+});

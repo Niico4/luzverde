@@ -5,12 +5,14 @@ import { readResult } from '@/lib/supabase/read-result';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { getCategoryOptions } from '@/modules/categories/queries';
 
-import type { AgendaWeek } from './agenda-contracts';
+import type { AgendaWeekResponse } from './agenda-contracts';
 import { ensureFreshFinancialState } from './maintenance';
+import type { MaintenanceStatus } from './maintenance-contracts';
 import {
   buildIncomeItems,
   buildObligations,
   computeFinanceMetrics,
+  computeOverviewMetrics,
   type FinanceMetrics,
   sumReceivedIncomes,
 } from './metrics';
@@ -18,6 +20,7 @@ import {
   accountRowSchema,
   categoryRefSchema,
   creditRowSchema,
+  financeOverviewSchema,
   financeSnapshotSchema,
   incomeRowSchema,
   incomeSnapshotSchema,
@@ -65,6 +68,7 @@ function withCategory<T extends { category_id: string | null }>(
 }
 
 export type FinanceSnapshot = {
+  maintenanceStatus: MaintenanceStatus;
   today: string;
   monthStart: string;
   monthEnd: string;
@@ -142,7 +146,7 @@ function mapFinanceRows(snapshot: FinanceRows) {
 }
 
 export async function getFinanceSnapshot(): Promise<FinanceSnapshot> {
-  await ensureFreshFinancialState();
+  const maintenanceStatus = await ensureFreshFinancialState();
 
   const supabase = await createSupabaseServerClient();
 
@@ -159,6 +163,7 @@ export async function getFinanceSnapshot(): Promise<FinanceSnapshot> {
 
   return {
     ...rows,
+    maintenanceStatus,
     monthStart,
     monthEnd,
     metrics: computeFinanceMetrics({
@@ -169,8 +174,31 @@ export async function getFinanceSnapshot(): Promise<FinanceSnapshot> {
   };
 }
 
-export async function getAgendaWeek(monday: string): Promise<AgendaWeek> {
-  await ensureFreshFinancialState();
+export async function getFinanceOverview() {
+  const maintenanceStatus = await ensureFreshFinancialState();
+  const supabase = await createSupabaseServerClient();
+  const result = await supabase.rpc('get_finance_overview_snapshot');
+  const { registered, ...rows } = financeOverviewSchema.parse(
+    readResult(result, 'cargar el panorama financiero'),
+  );
+  const monthStart = startOfMonth(rows.today);
+  const monthEnd = endOfMonth(rows.today);
+
+  return {
+    ...rows,
+    monthEnd,
+    maintenanceStatus,
+    metrics: computeOverviewMetrics(
+      { ...rows, monthStart, monthEnd },
+      registered,
+    ),
+  };
+}
+
+export async function getAgendaWeek(
+  monday: string,
+): Promise<AgendaWeekResponse> {
+  const maintenanceStatus = await ensureFreshFinancialState();
 
   const supabase = await createSupabaseServerClient();
 
@@ -191,7 +219,7 @@ export async function getAgendaWeek(monday: string): Promise<AgendaWeek> {
     rows.today,
   );
 
-  return serializeAgendaWeek(
+  const week = serializeAgendaWeek(
     weeklyAgenda(
       {
         ...rows,
@@ -200,22 +228,34 @@ export async function getAgendaWeek(monday: string): Promise<AgendaWeek> {
       monday,
     ),
   );
+
+  return {
+    week,
+    maintenanceStatus,
+  };
 }
 
 export async function getIncomeSnapshot() {
-  await ensureFreshFinancialState();
+  const maintenanceStatus = await ensureFreshFinancialState();
+
   const supabase = await createSupabaseServerClient();
+
   const result = await supabase.rpc('get_income_snapshot');
+
   const {
     today,
     categories,
     incomes: rows,
   } = incomeSnapshotSchema.parse(readResult(result, 'cargar los ingresos'));
+
   const categoryMap = new Map(
     categories.map((category) => [category.id, category]),
   );
+
   const incomes = rows.map((row) => withCategory(row, categoryMap));
+
   return {
+    maintenanceStatus,
     today,
     incomes: buildIncomeItems(incomes).reverse(),
     receivedThisMonth: sumReceivedIncomes(

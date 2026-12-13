@@ -9,8 +9,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, SectionHeader } from "@/components/ui/card";
 import { Sheet } from "@/components/ui/sheet";
-import { SubmitButton } from "@/components/ui/submit-button";
-import { signOutAction } from "@/modules/auth/actions";
+import { SignOutForm } from "./sign-out-form";
 import { requireUser } from "@/modules/auth/session";
 import { NotificationPreferencesForm } from "@/modules/notifications/preferences-form";
 import {
@@ -105,9 +104,7 @@ export default async function SettingsPage() {
               </button>
             }
           >
-            <form action={signOutAction}>
-              <SubmitButton>Confirmar cierre de sesión</SubmitButton>
-            </form>
+            <SignOutForm />
           </Sheet>
         </div>
       </section>

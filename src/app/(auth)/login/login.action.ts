@@ -7,6 +7,7 @@ import {
   fieldErrorsFrom,
 } from '@/lib/action-state';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { clearLogoutNotice } from '@/modules/auth/logout-notice';
 
 import { loginSchema } from './login.schema';
 
@@ -53,5 +54,6 @@ export const loginAction = async (input: unknown): Promise<ActionState> => {
     return actionError('No pudimos iniciar sesión. Inténtalo nuevamente.');
   }
 
+  await clearLogoutNotice();
   return actionSuccess();
 };

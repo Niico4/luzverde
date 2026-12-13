@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 
+import { MaintenanceNotice } from '@/components/finance/maintenance-notice';
 import {
   getFinancialProjection,
   getUpcomingMovements,
 } from '@/modules/finance/pending-movements';
-import { getFinanceSnapshot } from '@/modules/finance/queries';
+import { getFinanceOverview } from '@/modules/finance/queries';
 import { getInitialAgendaWindow } from '@/modules/finance/weekly-agenda';
 
 import { WeeklyAgenda } from './_components/agenda/weekly-agenda';
@@ -19,9 +20,9 @@ export const metadata: Metadata = {
 };
 
 export default async function DashboardPage() {
-  const snapshot = await getFinanceSnapshot();
+  const snapshot = await getFinanceOverview();
 
-  const { today, metrics } = snapshot;
+  const { today, metrics, maintenanceStatus } = snapshot;
 
   const { weeks, overdue, pendingMovements } = getInitialAgendaWindow(
     snapshot,
@@ -32,27 +33,45 @@ export default async function DashboardPage() {
   const projection = getFinancialProjection(pendingMovements, today);
 
   return (
-    <div className="dashboard @container mx-auto space-y-4 pb-6">
+    <div className="dashboard @container mx-auto flex min-w-0 flex-col gap-4 pb-6">
       <DashboardHeader today={today} />
+
+      <MaintenanceNotice
+        status={maintenanceStatus}
+        description="Podrían faltar algunos ingresos previstos. Tus movimientos registrados siguen disponibles."
+      />
+
       <OverdueAlerts today={today} entries={overdue} />
-      <WeeklyAgenda today={today} initialWeeks={weeks} />
 
-      <div className="grid min-w-0 items-stretch gap-4 pt-3 @min-[620px]:pt-5 @min-[840px]:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <div className="border-border bg-surface @container flex min-w-0 flex-1 flex-col rounded-xl border p-4 @min-[1120px]:p-5">
-            <UpcomingMovements today={today} movements={upcoming} />
-          </div>
-
-          <div className="border-border bg-surface min-w-0 rounded-xl border p-4 @min-[1120px]:p-5">
-            <ObligationsSummary
-              payable={metrics.payablePending}
-              receivable={metrics.receivablePending}
-            />
-          </div>
+      <div className="grid min-w-0 items-start gap-4 @min-[960px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <div className="@container min-w-0 rounded-2xl border border-border bg-surface p-4 @min-[960px]:col-span-full @min-[1120px]:p-5">
+          <ObligationsSummary
+            payable={metrics.payablePending}
+            receivable={metrics.receivablePending}
+          />
         </div>
 
-        <div className="border-border bg-surface @container flex min-w-0 flex-col rounded-xl border p-4 @min-[1120px]:p-5">
-          <FinancialProjection projection={projection} />
+        <div className="min-w-0 @min-[960px]:col-start-1 @min-[960px]:row-start-3">
+          <WeeklyAgenda
+            today={today}
+            initialWeeks={weeks}
+            maintenanceStatus={maintenanceStatus}
+          />
+        </div>
+
+        <div className="@container min-w-0 rounded-2xl border border-border bg-surface p-4 @min-[960px]:col-start-2 @min-[960px]:row-start-3 @min-[1120px]:p-5">
+          <UpcomingMovements
+            today={today}
+            movements={upcoming}
+            maintenanceStatus={maintenanceStatus}
+          />
+        </div>
+
+        <div className="@container min-w-0 rounded-2xl border border-border bg-surface p-4 @min-[960px]:col-span-full @min-[960px]:row-start-2 @min-[1120px]:p-5">
+          <FinancialProjection
+            projection={projection}
+            maintenanceStatus={maintenanceStatus}
+          />
         </div>
       </div>
     </div>

@@ -2,6 +2,10 @@ import { createServerClient } from '@supabase/ssr';
 import { type NextRequest, NextResponse } from 'next/server';
 
 import { getPublicEnv } from '@/config/public-env';
+import {
+  AUTH_UNAVAILABLE_MESSAGE,
+  verifyIdentity,
+} from '@/modules/auth/identity';
 
 import type { Database } from './database.types';
 
@@ -18,28 +22,60 @@ function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.has(pathname) || pathname.startsWith('/auth/');
 }
 
-function redirectWithSession(url: string, response: NextResponse) {
-  const redirectResponse = NextResponse.redirect(url);
+function withSession(
+  target: NextResponse,
+  source: NextResponse,
+  sdkHeaders: Headers,
+) {
+  sdkHeaders.forEach((value, name) => {
+    target.headers.set(name, value);
+  });
+  for (const cookie of source.cookies.getAll()) {
+    target.cookies.set(cookie);
+  }
+  target.headers.set('Cache-Control', 'private, no-store');
+  return target;
+}
 
-  for (const cookie of response.cookies.getAll()) {
-    redirectResponse.cookies.set(cookie);
+function unavailableResponse(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith('/api/')) {
+    return NextResponse.json(
+      { error: AUTH_UNAVAILABLE_MESSAGE },
+      { status: 503 },
+    );
   }
 
-  for (const header of ['Cache-Control', 'Expires', 'Pragma']) {
-    const value = response.headers.get(header);
-
-    if (value) {
-      redirectResponse.headers.set(header, value);
-    }
+  if (request.method !== 'GET') {
+    return new NextResponse(AUTH_UNAVAILABLE_MESSAGE, {
+      status: 503,
+      headers: { 'Content-Type': 'text/plain' },
+    });
   }
-
-  redirectResponse.headers.set('Cache-Control', 'private, no-store');
-
-  return redirectResponse;
+  return new NextResponse(
+    `
+    <!doctype html>
+    <html lang="es">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Sesión no verificada · LuzVerde</title>
+      </head>
+      <body>
+        <main>
+          <h1>No pudimos verificar tu sesión</h1>
+          <p>Inténtalo de nuevo en unos instantes.</p>
+          <a href="">Reintentar</a>
+        </main>
+      </body>
+    </html>
+    `,
+    { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
+  );
 }
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
+  const sdkHeaders = new Headers();
 
   const { supabaseUrl, supabasePublishableKey } = getPublicEnv();
 
@@ -57,43 +93,64 @@ export async function updateSession(request: NextRequest) {
             request.cookies.set(name, value);
           }
 
+          const previousCookies = response.cookies.getAll();
           response = NextResponse.next({ request });
+
+          for (const cookie of previousCookies) response.cookies.set(cookie);
 
           for (const { name, value, options } of cookiesToSet) {
             response.cookies.set(name, value, options);
           }
 
           for (const [name, value] of Object.entries(headers)) {
-            response.headers.set(name, value);
+            sdkHeaders.set(name, value);
           }
+          sdkHeaders.forEach((value, name) => {
+            response.headers.set(name, value);
+          });
         },
       },
     },
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
+  const { status } = await verifyIdentity(() => supabase.auth.getUser());
   const { pathname, search } = request.nextUrl;
 
-  if (!user && !isPublicPath(pathname)) {
+  if (status === 'unavailable' && !isPublicPath(pathname)) {
+    return withSession(unavailableResponse(request), response, sdkHeaders);
+  }
+
+  if (status === 'unauthenticated' && !isPublicPath(pathname)) {
+    if (pathname === '/api/agenda') {
+      return withSession(
+        NextResponse.json(
+          {
+            code: 'SESSION_INVALID',
+            error: 'Sesión no válida.',
+          },
+          { status: 401 },
+        ),
+        response,
+        sdkHeaders,
+      );
+    }
+
     const url = request.nextUrl.clone();
 
     url.pathname = '/login';
     url.search = '';
     url.searchParams.set('next', `${pathname}${search}`);
 
-    return redirectWithSession(url.toString(), response);
+    return withSession(NextResponse.redirect(url), response, sdkHeaders);
   }
 
-  if (user && GUEST_ONLY_PATHS.has(pathname)) {
+  if (status === 'authenticated' && GUEST_ONLY_PATHS.has(pathname)) {
     const url = request.nextUrl.clone();
 
     url.pathname = '/dashboard';
     url.search = '';
 
-    return redirectWithSession(url.toString(), response);
+    return withSession(NextResponse.redirect(url), response, sdkHeaders);
   }
 
   return response;

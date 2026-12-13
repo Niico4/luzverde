@@ -3,7 +3,10 @@ import 'server-only';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 
+import { throwIfDataAuthorizationError } from '@/lib/supabase/authorization-error';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+
+import { AuthUnavailableError, verifyIdentity } from './identity';
 
 export type SessionUser = {
   id: string;
@@ -21,17 +24,22 @@ const metadataString = (value: unknown): string =>
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const supabase = await createSupabaseServerClient();
 
+  const identity = await verifyIdentity(() => supabase.auth.getUser());
+  if (identity.status === 'unavailable') throw new AuthUnavailableError();
+  if (identity.status === 'unauthenticated') return null;
+  const { user } = identity;
+
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return null;
-
-  const { data: profile, error: profileError } = await supabase
+    data: profile,
+    error: profileError,
+    status: profileStatus,
+  } = await supabase
     .from('users')
     .select('first_name,last_name,email,avatar_url')
     .eq('id', user.id)
     .maybeSingle();
+
+  throwIfDataAuthorizationError(profileError, profileStatus);
 
   if (profileError) {
     console.error('No se pudo consultar el perfil.', {

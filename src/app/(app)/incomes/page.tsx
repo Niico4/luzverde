@@ -47,7 +47,7 @@ export default async function IncomesPage({
             Lo que entra y lo que esperas recibir.
           </p>
         </div>
-        <NotificationLink unreadCount={unread} />
+        <NotificationLink notificationSummary={unread} />
       </header>
 
       <div className="mb-4 flex gap-2">

@@ -8,7 +8,7 @@
   },
 
   "tailwind": {
-    "stylesheet": "./app/globals.css"
+    "stylesheet": "./src/app/globals.css"
   },
 
   "files": {

@@ -51,7 +51,7 @@ export default async function ObligationsPage({
             Pagos y cobros ordenados por fecha.
           </p>
         </div>
-        <NotificationLink unreadCount={unread} />
+        <NotificationLink notificationSummary={unread} />
       </header>
 
       <div className="mb-4 flex gap-2">
@@ -177,7 +177,7 @@ export default async function ObligationsPage({
                   <Link
                     key={credit.id}
                     href={`/credits/${credit.id}`}
-                    className="block border-b border-line py-4 hover:bg-surface-subtle"
+                    className="border-line hover:bg-surface-subtle block border-b py-4"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -189,7 +189,7 @@ export default async function ObligationsPage({
                             <p className="truncate text-[15px] font-semibold">
                               {credit.title}
                             </p>
-                            <p className="truncate text-[12px] text-ink-soft">
+                            <p className="text-ink-soft truncate text-[12px]">
                               {credit.creditor_name || 'Sin entidad'} ·{' '}
                               {credit.installment_count} cuotas
                             </p>
@@ -272,7 +272,7 @@ export default async function ObligationsPage({
                 <Link
                   key={account.id}
                   href={`/accounts/${account.id}`}
-                  className="block border-b border-line py-4 hover:bg-surface-subtle"
+                  className="border-line hover:bg-surface-subtle block border-b py-4"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-2">
@@ -283,7 +283,7 @@ export default async function ObligationsPage({
                         <p className="truncate text-[15px] font-semibold">
                           {account.title}
                         </p>
-                        <p className="truncate text-[12px] text-ink-soft">
+                        <p className="text-ink-soft truncate text-[12px]">
                           {account.counterparty_name || 'Sin contraparte'} ·{' '}
                           {formatDateLong(account.due_date)}
                         </p>

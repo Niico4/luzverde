@@ -110,7 +110,7 @@ export const EmailConfirmation = ({
 
   return (
     <div className="space-y-6">
-      <div className="bg-accent-soft text-accent flex size-14 items-center justify-center rounded-lg">
+      <div className="flex size-14 items-center justify-center rounded-lg bg-accent-soft text-accent">
         <IconMailCheck size={28} stroke={1.5} aria-hidden="true" />
       </div>
 
@@ -203,7 +203,7 @@ export const EmailConfirmation = ({
         </Button>
       </div>
 
-      <p className="typography--body-xs text-muted text-center">
+      <p className="typography--body-xs text-center text-muted">
         ¿No encuentras el correo? Revisa también tu carpeta de correo no
         deseado.
       </p>

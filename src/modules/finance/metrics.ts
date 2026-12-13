@@ -1,6 +1,7 @@
 import { compareISODate, daysBetween } from '@/lib/dates';
 import { money, roundMoney, sumMoney } from '@/lib/money';
 
+import type { FinanceOverviewRows } from './read-contracts';
 import type {
   AccountWithCategory,
   CategoryDistribution,
@@ -54,6 +55,13 @@ export type FinanceMetrics = {
   openAccounts: number;
 };
 
+type OverviewMetricsInput = FinanceOverviewRows & {
+  monthStart: string;
+  monthEnd: string;
+};
+
+export type RegisteredTotals = { inflow: string; outflow: string };
+
 function isOpenInstallment(state: string) {
   return state === 'pending' || state === 'overdue';
 }
@@ -69,9 +77,9 @@ export function obligationState(
 }
 
 export function buildObligations(
-  installments: InstallmentRow[],
-  credits: CreditWithCategory[],
-  accounts: AccountWithCategory[],
+  installments: FinanceOverviewRows['installments'],
+  credits: FinanceOverviewRows['credits'],
+  accounts: FinanceOverviewRows['accounts'],
   today: string,
 ): ObligationItem[] {
   const creditMap = new Map(credits.map((credit) => [credit.id, credit]));
@@ -165,9 +173,41 @@ export function sumReceivedIncomes(
   );
 }
 
-export function computeFinanceMetrics(
-  input: FinanceMetricsInput,
-): FinanceMetrics {
+function sumRegisteredMovements(input: OverviewMetricsInput): RegisteredTotals {
+  const { today, incomes, payments } = input;
+  const inflow = sumMoney(
+    incomes.filter(
+      (income) =>
+        income.state === 'received' &&
+        (income.received_business_date ?? income.scheduled_date) <= today,
+    ),
+    (income) => income.amount,
+  ).plus(
+    sumMoney(
+      payments.filter(
+        (payment) =>
+          payment.account_type === 'ACCOUNT_RECEIVABLE' &&
+          payment.business_date <= today,
+      ),
+      (payment) => payment.amount,
+    ),
+  );
+  const outflow = sumMoney(
+    payments.filter(
+      (payment) =>
+        payment.business_date <= today &&
+        (payment.account_type === null ||
+          payment.account_type === 'ACCOUNT_PAYABLE'),
+    ),
+    (payment) => payment.amount,
+  );
+  return { inflow: inflow.toFixed(2), outflow: outflow.toFixed(2) };
+}
+
+export function computeOverviewMetrics(
+  input: OverviewMetricsInput,
+  registered: RegisteredTotals,
+) {
   const { today, monthStart, monthEnd } = input;
   const activeCredits = input.credits.filter(
     (credit) => credit.state === 'active',
@@ -228,34 +268,6 @@ export function computeFinanceMetrics(
     (value) => value,
   );
 
-  const realInflow = sumMoney(
-    input.incomes.filter(
-      (income) =>
-        income.state === 'received' &&
-        (income.received_business_date ?? income.scheduled_date) <= today,
-    ),
-    (income) => income.amount,
-  ).plus(
-    sumMoney(
-      input.payments.filter(
-        (payment) =>
-          payment.account_type === 'ACCOUNT_RECEIVABLE' &&
-          payment.business_date <= today,
-      ),
-      (payment) => payment.amount,
-    ),
-  );
-
-  const realOutflow = sumMoney(
-    input.payments.filter(
-      (payment) =>
-        payment.business_date <= today &&
-        (payment.account_type === null ||
-          payment.account_type === 'ACCOUNT_PAYABLE'),
-    ),
-    (payment) => payment.amount,
-  );
-
   const payablePending = money(
     sumMoney(pendingInstallments, (installment) => installment.total_amount),
   ).plus(
@@ -272,30 +284,6 @@ export function computeFinanceMetrics(
   const overdueObligations = obligations.filter(
     (obligation) =>
       obligation.direction === 'OUTFLOW' && obligation.state === 'overdue',
-  );
-
-  const paymentsThisMonth = input.payments.filter(
-    (payment) =>
-      payment.business_date >= monthStart &&
-      payment.business_date <= monthEnd &&
-      payment.business_date <= today &&
-      (payment.account_type === null ||
-        payment.account_type === 'ACCOUNT_PAYABLE'),
-  );
-  const inMonthToDate = (date: string) =>
-    date >= monthStart && date <= monthEnd && date <= today;
-  const receivedThisMonth = sumReceivedIncomes(
-    input.incomes,
-    monthStart,
-    compareISODate(today, monthEnd) < 0 ? today : monthEnd,
-  );
-  const collectedThisMonth = sumMoney(
-    input.payments.filter(
-      (payment) =>
-        payment.account_type === 'ACCOUNT_RECEIVABLE' &&
-        inMonthToDate(payment.business_date),
-    ),
-    (payment) => payment.amount,
   );
 
   const distributionTotals = new Map<string, ReturnType<typeof money>>();
@@ -324,9 +312,11 @@ export function computeFinanceMetrics(
     }));
 
   return {
-    availableToday: roundMoney(realInflow.minus(realOutflow)).toFixed(2),
-    realInflow: roundMoney(realInflow).toFixed(2),
-    realOutflow: roundMoney(realOutflow).toFixed(2),
+    availableToday: roundMoney(
+      money(registered.inflow).minus(registered.outflow),
+    ).toFixed(2),
+    realInflow: roundMoney(registered.inflow).toFixed(2),
+    realOutflow: roundMoney(registered.outflow).toFixed(2),
     projectedMonth: roundMoney(monthInflow.minus(monthOutflow)).toFixed(2),
     monthInflow: roundMoney(monthInflow).toFixed(2),
     monthOutflow: roundMoney(monthOutflow).toFixed(2),
@@ -336,17 +326,50 @@ export function computeFinanceMetrics(
       sumMoney(overdueObligations, (item) => item.amount),
     ).toFixed(2),
     overdueCount: overdueObligations.length,
+    upcomingObligations: obligations,
+    distribution,
+    activeCredits: activeCredits.length,
+    openAccounts: openAccounts.length,
+  };
+}
+
+export function computeFinanceMetrics(
+  input: FinanceMetricsInput,
+): FinanceMetrics {
+  const { today, monthStart, monthEnd } = input;
+  const inMonthToDate = (date: string) =>
+    date >= monthStart && date <= monthEnd && date <= today;
+  const monthlyPayments = input.payments.filter((payment) =>
+    inMonthToDate(payment.business_date),
+  );
+  const receivedThisMonth = sumReceivedIncomes(
+    input.incomes,
+    monthStart,
+    compareISODate(today, monthEnd) < 0 ? today : monthEnd,
+  );
+  const collectedThisMonth = sumMoney(
+    monthlyPayments.filter(
+      (payment) => payment.account_type === 'ACCOUNT_RECEIVABLE',
+    ),
+    (payment) => payment.amount,
+  );
+
+  return {
+    ...computeOverviewMetrics(input, sumRegisteredMovements(input)),
     paidThisMonth: roundMoney(
-      sumMoney(paymentsThisMonth, (payment) => payment.amount),
+      sumMoney(
+        monthlyPayments.filter(
+          (payment) =>
+            payment.account_type === null ||
+            payment.account_type === 'ACCOUNT_PAYABLE',
+        ),
+        (payment) => payment.amount,
+      ),
     ).toFixed(2),
     receivedThisMonth: roundMoney(receivedThisMonth).toFixed(2),
     totalInflowThisMonth: roundMoney(
       receivedThisMonth.plus(collectedThisMonth),
     ).toFixed(2),
-    upcomingObligations: obligations,
     upcomingIncomes: buildIncomeItems(input.incomes),
-    distribution,
-    activeCredits: activeCredits.length,
-    openAccounts: openAccounts.length,
   };
 }

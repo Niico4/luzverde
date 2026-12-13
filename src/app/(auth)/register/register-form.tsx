@@ -143,7 +143,7 @@ export const RegisterForm = ({ providers }: RegisterFormProps) => {
             >
               <Label>
                 Apellido{' '}
-                <span className="typography--body-xs text-muted font-normal">
+                <span className="typography--body-xs font-normal text-muted">
                   (opcional)
                 </span>
               </Label>
@@ -230,7 +230,7 @@ export const RegisterForm = ({ providers }: RegisterFormProps) => {
             <div className="flex items-center gap-4">
               <Separator className="flex-1" />
 
-              <span className="typography--body-xs text-muted shrink-0">
+              <span className="typography--body-xs shrink-0 text-muted">
                 o bien
               </span>
 
@@ -241,11 +241,11 @@ export const RegisterForm = ({ providers }: RegisterFormProps) => {
           </div>
         )}
 
-        <p className="typography--body-sm text-muted text-center">
+        <p className="typography--body-sm text-center text-muted">
           ¿Ya tienes cuenta?{' '}
           <Link
             href="/login"
-            className="text-accent font-semibold hover:underline"
+            className="font-semibold text-accent hover:underline"
           >
             Inicia sesión
           </Link>
