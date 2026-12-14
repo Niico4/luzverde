@@ -1,14 +1,16 @@
 begin;
 select no_plan();
 select gen_random_uuid() as owner \gset
-insert into auth.users(id,email,raw_user_meta_data) values(:'owner','queue-'||:'owner'||'@example.test','{}');
+insert into auth.users(id,email,raw_user_meta_data,email_confirmed_at)
+values(:'owner','queue-'||:'owner'||'@example.test','{}',now());
 update public.notification_deliveries set available_at='infinity';
 update public.notification_preferences set email_enabled=true where user_id=:'owner';
 insert into auth.sessions (id,user_id) values (gen_random_uuid(),:'owner') returning id as session_id \gset
 select set_config('request.jwt.claims',json_build_object('sub',:'owner','session_id',:'session_id','role','authenticated')::text,true);
 -- 61 distinct business days and two individual reminders on the last day.
-insert into public.notifications(user_id,simple_account_id,notification_type,title,message,created_at)
-select :'owner',public.create_simple_account('Fixture '||i,null,null,null,'ACCOUNT_PAYABLE',10,current_date+1),'DUE_TODAY','Test','Test',
+insert into public.notifications(user_id,simple_account_id,notification_type,title,message,details,created_at)
+select :'owner',public.create_simple_account('Fixture '||i,null,null,null,'ACCOUNT_PAYABLE',10,public.current_business_date()),'DUE_TODAY','Test','Test',
+ jsonb_build_object('due_date',public.current_business_date()),
  '2026-01-01 12:00+00'::timestamptz+least(i,61)*interval '1 day' from generate_series(1,62) i;
 set local role authenticated;
 select is((public.notification_history(2)->>'unread')::int,62,'global unread count on page two');
@@ -24,7 +26,7 @@ create temp table claimed as select * from public.claim_notification_deliveries(
 select is((select count(*)::int from claimed),60,'worker claims sixty email digests');
 select is((select count(*)::int from public.claim_notification_deliveries(60,'notification',:'owner')),1,'second worker skips leased rows');
 select id,lease,notification_ids[1] as notification from claimed limit 1 \gset
-select ok(public.begin_email_delivery(:'id',:'lease'),'authorize SMTP before testing acknowledgement');
+select is(public.authorize_email_delivery(:'id',:'lease')->>'status','authorized','authorize SMTP before testing acknowledgement');
 select throws_ok(format('select public.finish_notification_delivery(%L,%L,true,false,null,false)', :'id',gen_random_uuid()),'P0001','NOTIFICATION_DELIVERY_LEASE_LOST','wrong lease rejected');
 select ok((select email_sent_at is null from public.notifications where id=:'notification'),'wrong lease does not mark the notification as emailed');
 select public.finish_notification_delivery(:'id',:'lease',false,true,'SMTP unavailable',false);
@@ -34,7 +36,7 @@ select ok((select not finished and available_at>now() from public.notification_d
 update public.notification_deliveries set available_at=now() where id=:'id';
 set local role service_role;
 select lease as retry_lease from public.claim_notification_deliveries(1,'notification',:'owner') \gset
-select ok(public.begin_email_delivery(:'id',:'retry_lease'),'current lease authorizes SMTP');
+select is(public.authorize_email_delivery(:'id',:'retry_lease')->>'status','authorized','current lease authorizes SMTP');
 select public.finish_notification_delivery(:'id',:'retry_lease',true,false,'',false);
 select ok((select email_sent_at is not null from public.notifications where id=:'notification'),'confirmed acceptance acknowledges reminder');
 reset role;

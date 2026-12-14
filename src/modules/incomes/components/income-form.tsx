@@ -35,10 +35,11 @@ import { unstable_rethrow } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
+import type { CategoryRow } from '@/app/(app)/settings/categories/schema';
 import { DatePickerCalendar } from '@/components/date-picker-calendar';
 import { cn } from '@/lib/cn';
 import { isValidISODate, todayInBogota } from '@/lib/dates';
-import type { CategoryRow, IncomeWithCategory } from '@/modules/finance/types';
+import type { IncomeWithCategory } from '@/modules/finance/types';
 
 import { createIncomeAction, updateIncomeAction } from '../actions';
 import { getIncomeFrequencyLabel } from '../presentation';

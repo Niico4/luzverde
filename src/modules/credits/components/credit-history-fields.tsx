@@ -87,12 +87,13 @@ export const CreditHistoryFields = ({
         </div>
 
         <Switch
+          aria-label="Registrar pagos anteriores"
           isSelected={showHistory}
           onChange={handleHistoryChange}
           isDisabled={isSubmitting}
           className="shrink-0"
         >
-          <Switch.Content aria-label="Registrar pagos anteriores">
+          <Switch.Content>
             <Switch.Control>
               <Switch.Thumb />
             </Switch.Control>

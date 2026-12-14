@@ -1,5 +1,26 @@
 import { expect, type Page } from '@playwright/test';
 
+export async function chooseOption(page: Page, label: RegExp, option: string) {
+  await page.getByRole('button', { name: label }).click();
+  await page.getByRole('option', { name: option, exact: true }).click();
+}
+
+export async function fillDate(page: Page, label: string, date: string) {
+  const [year, month, day] = date.split('-');
+  if (!year || !month || !day) throw new Error(`Fecha ISO inválida: ${date}`);
+  for (const [segment, value] of [
+    ['año', year],
+    ['mes', month],
+    ['día', day],
+  ] as const) {
+    const field = page.getByRole('spinbutton', {
+      name: new RegExp(`^${segment}, ${label}`),
+    });
+    await field.pressSequentially(value);
+    await expect(field).toHaveAttribute('aria-valuenow', String(Number(value)));
+  }
+}
+
 export function uniqueEmail(prefix: string): string {
   const stamp = Date.now().toString(36);
   const random = Math.random().toString(36).slice(2, 8);
@@ -85,8 +106,5 @@ export async function registerUser(page: Page, prefix = 'e2e') {
 export async function signOut(page: Page) {
   await page.goto('/settings');
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
-  await page
-    .getByRole('button', { name: 'Confirmar cierre de sesión' })
-    .click();
   await expect(page).toHaveURL(/\/login/, { timeout: 20_000 });
 }

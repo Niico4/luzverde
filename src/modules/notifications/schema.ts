@@ -4,7 +4,7 @@ import { Constants, type Database } from '@/lib/supabase/database.types';
 
 export const notificationIdSchema = z.guid();
 
-export const toggleNotificationSchema = z.object({
+export const notificationPreferencesSchema = z.object({
   emailEnabled: z.boolean(),
 });
 
@@ -13,6 +13,7 @@ export const notificationRowSchema = z.object({
   user_id: z.guid(),
   installment_id: z.guid().nullable(),
   simple_account_id: z.guid().nullable(),
+  due_revision: z.number().int().positive(),
 
   notification_type: z.enum(Constants.public.Enums.notification_type),
 
@@ -24,7 +25,6 @@ export const notificationRowSchema = z.object({
   read_at: z.string().nullable(),
 
   email_sent_at: z.string().nullable(),
-
   email_error: z.string().nullable(),
 
   created_at: z.string(),
@@ -54,3 +54,40 @@ export const notificationHistorySchema = z.object({
   total: z.number().int().nonnegative(),
   unread: z.number().int().nonnegative(),
 });
+
+export type NotificationPreferencesInput = z.input<
+  typeof notificationPreferencesSchema
+>;
+
+export type NotificationPreferencesOutput = z.output<
+  typeof notificationPreferencesSchema
+>;
+
+export type NotificationRow = z.output<typeof notificationRowSchema>;
+
+export type NotificationWithAmount = z.output<
+  typeof notificationWithAmountSchema
+>;
+
+export type NotificationHistory = z.output<typeof notificationHistorySchema>;
+
+export type NotificationGroup = NotificationHistory['groups'][number];
+
+export type NotificationType = NotificationRow['notification_type'];
+
+export const emailAuthorizationSchema = z.discriminatedUnion('status', [
+  z.object({
+    status: z.literal('authorized'),
+    notificationIds: z.array(notificationIdSchema),
+  }),
+  z.object({
+    status: z.literal('skipped'),
+    reason: z.enum([
+      'preferences_disabled',
+      'recipient_changed',
+      'email_unconfirmed',
+      'no_current_notifications',
+    ]),
+  }),
+  z.object({ status: z.literal('lease_lost') }),
+]);

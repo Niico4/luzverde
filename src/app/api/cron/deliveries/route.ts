@@ -44,7 +44,7 @@ export const POST = async (request: Request) => {
 
     return NextResponse.json({
       ok: true,
-      hasDeliveryFailures: email.failed > 0,
+      hasDeliveryFailures: email.failed > 0 || email.uncertain > 0,
       email,
     });
   } catch (error) {

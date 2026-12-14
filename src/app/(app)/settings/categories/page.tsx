@@ -1,32 +1,42 @@
-import { IconArrowLeft } from "@tabler/icons-react";
-import type { Metadata } from "next";
-import Link from "next/link";
-import { requireUser } from "@/modules/auth/session";
-import { CategoryManager } from "@/modules/categories/category-manager";
-import { getAllCategories } from "@/modules/categories/queries";
+import { Typography } from '@heroui/react';
+import { IconArrowLeft } from '@tabler/icons-react';
+import type { Metadata } from 'next';
+import Link from 'next/link';
 
-export const metadata: Metadata = { title: "Categorías" };
+import { requireUser } from '@/modules/auth/session';
+
+import { CategoryManager } from './_components/category-manager';
+import { getAllCategories } from './queries';
+
+export const metadata: Metadata = {
+  title: 'Categorías',
+};
 
 export default async function CategoriesPage() {
   await requireUser();
+
   const categories = await getAllCategories();
 
   return (
-    <div className="pb-6">
-      <div className="pt-2">
+    <div className="@container flex min-w-0 flex-col gap-6 pb-6">
+      <header className="min-w-0 space-y-4">
         <Link
           href="/settings"
-          className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-ink-soft"
+          className="typography--body-sm inline-flex min-h-10 items-center gap-2 rounded-lg font-medium text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:transition-colors"
         >
-          <IconArrowLeft size={17} /> Ajustes
+          <IconArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
+          Ajustes
         </Link>
-      </div>
-      <div className="mt-4 mb-6">
-        <h1 className="text-[26px] font-bold tracking-[-0.02em]">Categorías</h1>
-        <p className="mt-1 text-sm text-ink-soft">
-          Clasifica créditos, cuentas e ingresos a tu manera.
-        </p>
-      </div>
+
+        <div className="space-y-1">
+          <Typography type="h1">Categorías</Typography>
+
+          <p className="typography--body-sm text-muted">
+            Organiza tus créditos, cuentas e ingresos a tu manera.
+          </p>
+        </div>
+      </header>
+
       <CategoryManager categories={categories} />
     </div>
   );

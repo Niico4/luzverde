@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 
 import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
 import { money } from '@/lib/money';
-import { AccountForm } from '@/modules/accounts/account-form';
+import { AccountForm } from '@/modules/accounts/components/account-form';
 import { requireUser } from '@/modules/auth/session';
 import { getAccountDetail } from '@/modules/finance/queries';
 

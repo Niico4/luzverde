@@ -82,12 +82,15 @@ export async function getNotificationPreferences() {
 
   const result = await supabase
     .from('notification_preferences')
-    .select('*')
+    .select('email_enabled')
     .maybeSingle();
 
-  return (
-    readResult(result, 'cargar las preferencias de notificación') ?? {
-      email_enabled: true,
-    }
+  const preferences = readResult(
+    result,
+    'cargar las preferencias de notificación',
   );
+
+  return {
+    email_enabled: preferences?.email_enabled ?? false,
+  };
 }

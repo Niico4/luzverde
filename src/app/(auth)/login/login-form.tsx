@@ -33,7 +33,7 @@ export const LoginForm = ({ providers }: LoginFormProps) => {
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors, isReady, isSubmitting },
   } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
@@ -82,6 +82,7 @@ export const LoginForm = ({ providers }: LoginFormProps) => {
 
       <Form
         className="flex w-full flex-col gap-4"
+        method="post"
         validationBehavior="aria"
         onSubmit={handleSubmit(onSubmit)}
       >
@@ -131,6 +132,7 @@ export const LoginForm = ({ providers }: LoginFormProps) => {
           type="submit"
           variant="primary"
           size="lg"
+          isDisabled={!isReady}
           isPending={isSubmitting}
           className="rounded-xl"
         >

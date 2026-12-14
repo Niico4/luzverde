@@ -387,9 +387,6 @@ test('settings and the account menu share one attempt and require verification a
     await page
       .getByRole('button', { name: 'Cerrar sesión', exact: true })
       .click();
-    await page
-      .getByRole('button', { name: 'Confirmar cierre de sesión' })
-      .press('Enter');
   };
   try {
     await closeFromSettings();

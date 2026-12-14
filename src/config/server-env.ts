@@ -113,3 +113,36 @@ export const getSmtpEnv = () => {
         : undefined,
   };
 };
+
+const linearConfigSchema = z.object({
+  apiKey: z.string().trim().min(1),
+  teamId: z.uuid(),
+  projectId: z.uuid(),
+  triageStateId: z.uuid(),
+  feedbackLabelId: z.uuid(),
+  bugLabelId: z.uuid(),
+  featureLabelId: z.uuid(),
+});
+
+export type LinearFeedbackConfig = z.infer<typeof linearConfigSchema>;
+
+export const isLinearFeedbackEnabled = () =>
+  process.env.LINEAR_FEEDBACK_ENABLED === 'true';
+
+export const getLinearFeedbackConfig = (): LinearFeedbackConfig => {
+  const parsed = linearConfigSchema.safeParse({
+    apiKey: process.env.LINEAR_API_KEY,
+    teamId: process.env.LINEAR_TEAM_ID,
+    projectId: process.env.LINEAR_PROJECT_ID,
+    triageStateId: process.env.LINEAR_TRIAGE_STATE_ID,
+    feedbackLabelId: process.env.LINEAR_FEEDBACK_LABEL_ID,
+    bugLabelId: process.env.LINEAR_BUG_LABEL_ID,
+    featureLabelId: process.env.LINEAR_FEATURE_LABEL_ID,
+  });
+
+  if (!parsed.success) {
+    throw new Error('INVALID_LINEAR_FEEDBACK_CONFIG');
+  }
+
+  return parsed.data;
+};

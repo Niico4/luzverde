@@ -40,7 +40,7 @@ export const CreateMenu = () => {
       <Button
         variant="ghost"
         aria-label="Anotar"
-        className="border-border bg-surface text-foreground data-[hovered=true]:bg-default size-11 min-w-0 shrink-0 gap-2 rounded-full border px-0 lg:w-auto lg:px-4"
+        className="size-11 min-w-0 shrink-0 gap-2 rounded-full border border-border bg-surface px-0 text-foreground data-[hovered=true]:bg-default lg:w-auto lg:px-4"
       >
         <IconPlus size={20} strokeWidth={1.75} aria-hidden="true" />
         <span className="hidden lg:inline">Anotar</span>
@@ -81,9 +81,9 @@ export const CreateMenu = () => {
                         <Link
                           href={href}
                           onNavigate={() => close()}
-                          className="group border-border hover:bg-background active:bg-default focus-visible:outline-focus flex items-center gap-3 rounded-xl border p-3 focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-colors"
+                          className="group flex items-center gap-3 rounded-xl border border-border p-3 hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-default motion-safe:transition-colors"
                         >
-                          <span className="bg-default text-muted flex size-11 shrink-0 items-center justify-center rounded-lg">
+                          <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-default text-muted">
                             <Icon
                               size={23}
                               strokeWidth={1.75}
@@ -92,11 +92,11 @@ export const CreateMenu = () => {
                           </span>
 
                           <span className="min-w-0 flex-1 space-y-1">
-                            <span className="typography--body-sm text-foreground block font-semibold">
+                            <span className="typography--body-sm block font-semibold text-foreground">
                               {label}
                             </span>
 
-                            <span className="typography--body-xs text-muted block">
+                            <span className="typography--body-xs block text-muted">
                               {description}
                             </span>
                           </span>
@@ -104,7 +104,7 @@ export const CreateMenu = () => {
                           <IconChevronRight
                             size={18}
                             aria-hidden="true"
-                            className="text-muted shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
+                            className="shrink-0 text-muted motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
                           />
                         </Link>
                       </li>

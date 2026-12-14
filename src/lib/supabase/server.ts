@@ -1,8 +1,10 @@
-import "server-only";
-import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
-import { getPublicEnv } from "@/config/public-env";
-import type { Database } from "./decimal-inputs";
+import 'server-only';
+import { createServerClient } from '@supabase/ssr';
+import { cookies } from 'next/headers';
+
+import { getPublicEnv } from '@/config/public-env';
+
+import type { Database } from './decimal-inputs';
 
 export async function createSupabaseServerClient(fetchOverride?: typeof fetch) {
   const cookieStore = await cookies();
