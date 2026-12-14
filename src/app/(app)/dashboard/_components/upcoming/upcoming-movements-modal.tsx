@@ -65,7 +65,7 @@ export const UpcomingMovementsModal = ({
               </p>
 
               {isUnconfirmed && (
-                <p className="typography--body-xs font-medium text-warning-soft-foreground">
+                <p className="typography--body-xs font-medium text-amber-600">
                   Podrían faltar algunos ingresos previstos.
                 </p>
               )}

@@ -1,0 +1,101 @@
+import { Chip, Typography } from '@heroui/react';
+import {
+  IconArrowLeft,
+  IconCircleCheck,
+  IconCreditCard,
+  IconPencil,
+} from '@tabler/icons-react';
+import Link from 'next/link';
+
+import { DeleteCreditDialog } from '@/modules/credits/components/delete-credit-dialog';
+import type { CreditWithCategory } from '@/modules/finance/types';
+
+interface CreditDetailHeaderProps {
+  credit: CreditWithCategory;
+  canEdit: boolean;
+  canDelete: boolean;
+}
+
+export const CreditDetailHeader = ({
+  credit,
+  canEdit,
+  canDelete,
+}: CreditDetailHeaderProps) => {
+  const isActive = credit.state === 'active';
+
+  const statusLabel =
+    credit.state === 'liquidated'
+      ? 'Liquidado'
+      : credit.state === 'completed'
+        ? 'Completado'
+        : 'Activo';
+
+  return (
+    <header className="flex min-w-0 flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link
+          href="/obligations?view=creditos"
+          className="typography--body-sm inline-flex min-h-10 items-center gap-2 rounded-lg font-medium text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:transition-colors"
+        >
+          <IconArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
+          Mis créditos
+        </Link>
+
+        {(canEdit || canDelete) && (
+          <div className="flex shrink-0 items-center gap-2">
+            {canEdit && (
+              <Link
+                href={`/credits/${credit.id}/edit`}
+                className="button button--outline button--md"
+              >
+                <IconPencil size={18} strokeWidth={1.75} aria-hidden="true" />
+                Editar
+              </Link>
+            )}
+
+            {canDelete && (
+              <DeleteCreditDialog id={credit.id} name={credit.title} />
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="flex min-w-0 items-start gap-3 @min-[640px]:items-center @min-[640px]:gap-4">
+        <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-border bg-surface text-accent @min-[640px]:size-14">
+          <IconCreditCard size={26} strokeWidth={1.75} aria-hidden="true" />
+        </div>
+
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Typography type="h1" className="wrap-break-word text-foreground">
+              {credit.title}
+            </Typography>
+
+            <Chip
+              color={isActive ? 'accent' : 'success'}
+              variant="soft"
+              size="sm"
+              className="min-h-6 shrink-0 gap-1 px-2.5"
+            >
+              {!isActive && (
+                <IconCircleCheck
+                  size={13}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+              )}
+
+              <Chip.Label className="font-medium">{statusLabel}</Chip.Label>
+            </Chip>
+          </div>
+
+          <p className="typography--body-sm wrap-break-word text-muted">
+            {credit.creditor_name || 'Sin entidad'}
+            {' · '}
+            {credit.category?.name ?? 'Sin categoría'}
+          </p>
+        </div>
+      </div>
+    </header>
+  );
+};

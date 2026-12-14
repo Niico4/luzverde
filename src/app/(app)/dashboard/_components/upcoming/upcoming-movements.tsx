@@ -8,6 +8,7 @@ import {
 import type { Route } from 'next';
 import Link from 'next/link';
 
+import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
 import { cn } from '@/lib/cn';
 import { daysBetween, formatDateCompact, parseISODate } from '@/lib/dates';
 import { formatCOP } from '@/lib/money';
@@ -18,7 +19,6 @@ import {
   type UpcomingMovementsData,
 } from '@/modules/finance/pending-movements';
 
-import { DashboardEmptyState } from '../dashboard-empty-state';
 import { MovementList } from '../movement-list';
 import { UpcomingMovementsModal } from './upcoming-movements-modal';
 
@@ -68,7 +68,7 @@ const UpcomingMovementsByDate = ({
               className={cn(
                 'typography--body-sm flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2 font-medium tabular-nums',
                 isTomorrow
-                  ? 'bg-warning-soft text-warning-soft-foreground'
+                  ? 'bg-amber-100 text-amber-600'
                   : 'bg-background text-foreground',
               )}
             >
@@ -112,7 +112,7 @@ const UpcomingMovementList = ({
                 className={cn(
                   'flex min-h-14 w-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl py-2',
                   isTomorrow
-                    ? 'bg-warning-soft text-warning-soft-foreground'
+                    ? 'bg-amber-100 text-amber-600'
                     : 'bg-background text-foreground',
                 )}
               >
@@ -147,9 +147,7 @@ const UpcomingMovementList = ({
                   <p
                     className={cn(
                       'typography--body-xs tabular-nums',
-                      isTomorrow
-                        ? 'font-medium text-warning-soft-foreground'
-                        : 'text-muted',
+                      isTomorrow ? 'font-medium text-amber-600' : 'text-muted',
                     )}
                   >
                     {isTomorrow ? 'Mañana' : `En ${days} días`}
@@ -209,7 +207,7 @@ export const UpcomingMovements = ({
           </p>
 
           {isUnconfirmed && entries.length > 0 && (
-            <p className="typography--body-xs font-medium text-warning-soft-foreground">
+            <p className="typography--body-xs font-medium text-amber-600">
               Podrían faltar ingresos previstos.
             </p>
           )}
@@ -223,8 +221,8 @@ export const UpcomingMovements = ({
       {entries.length > 0 ? (
         <UpcomingMovementList today={today} entries={preview} />
       ) : (
-        <DashboardEmptyState
-          variant="upcoming"
+        <IllustratedEmptyState
+          icon={IconCalendarClock}
           title={
             isUnconfirmed
               ? 'Sin movimientos para mostrar'

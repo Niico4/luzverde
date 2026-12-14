@@ -32,6 +32,12 @@ const MESSAGES: Record<string, string> = {
   CREDIT_HAS_NO_PENDING_BALANCE: 'Este crédito no tiene saldo pendiente.',
   INVALID_AMORTIZATION_PLAN:
     'El monto y la tasa no permiten generar esa cantidad de cuotas válidas.',
+  INVALID_KNOWN_CREDIT_AMOUNT:
+    'Revisa el importe: la cuota y el total comprometido deben estar dentro del límite monetario.',
+  INVALID_CREDIT_MODE_TERMS:
+    'Ingresa únicamente las condiciones correspondientes a la modalidad del crédito.',
+  CREDIT_MODE_IMMUTABLE:
+    'No puedes cambiar la modalidad de un crédito registrado.',
   SETTLEMENT_QUOTE_CHANGED:
     'El saldo cambió. Actualiza el crédito antes de confirmar la liquidación.',
   INSTALLMENT_NOT_FOUND: 'No encontramos esta cuota.',

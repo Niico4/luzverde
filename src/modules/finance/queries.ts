@@ -272,7 +272,7 @@ export type CreditDetail = {
   payments: PaymentWithAccount[];
   categoryOptions: CategoryRow[];
   settlementQuote: {
-    principal_remaining: string;
+    principal_remaining: string | null;
     contractual_remaining: string;
   };
 };

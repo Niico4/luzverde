@@ -52,7 +52,7 @@ export const OverdueModal = ({
               </Modal.Heading>
 
               <div className="space-y-2 rounded-2xl bg-danger-soft p-4">
-                <p className="typography--body-sm font-medium text-danger-soft-foreground">
+                <p className="typography--body-sm font-medium text-red-600">
                   {totalLabel}
                 </p>
 

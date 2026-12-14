@@ -59,14 +59,14 @@ isOneToOne: false
                   ]
                 },"credits": {
                   Row: {
-                    "amortization_type": Database["public"]['Enums']["amortization_type"],"category_id": string | null,"created_at": string,"creditor_name": string | null,"description": string | null,"first_due_date": string,"id": string,"installment_count": number,"interest_rate": number,"principal_amount": number,"rate_type": Database["public"]['Enums']["rate_type"],"request_id": string,"settled_at": string | null,"settlement_total": number | null,"start_date": string,"state": Database["public"]['Enums']["credit_state"],"title": string,"updated_at": string,"user_id": string
+                    "amortization_type": Database["public"]['Enums']["amortization_type"] | null,"category_id": string | null,"created_at": string,"creditor_name": string | null,"description": string | null,"first_due_date": string,"id": string,"installment_count": number,"interest_rate": number | null,"known_installment_amount": number | null,"mode": Database["public"]['Enums']["credit_mode"],"principal_amount": number | null,"rate_type": Database["public"]['Enums']["rate_type"] | null,"request_id": string,"settled_at": string | null,"settlement_total": number | null,"start_date": string,"state": Database["public"]['Enums']["credit_state"],"title": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amortization_type"?: Database["public"]['Enums']["amortization_type"],"category_id"?: string | null,"created_at"?: string,"creditor_name"?: string | null,"description"?: string | null,"first_due_date": string,"id"?: string,"installment_count": number,"interest_rate"?: number,"principal_amount": number,"rate_type"?: Database["public"]['Enums']["rate_type"],"request_id"?: string,"settled_at"?: string | null,"settlement_total"?: number | null,"start_date": string,"state"?: Database["public"]['Enums']["credit_state"],"title": string,"updated_at"?: string,"user_id": string
+                    "amortization_type"?: Database["public"]['Enums']["amortization_type"] | null,"category_id"?: string | null,"created_at"?: string,"creditor_name"?: string | null,"description"?: string | null,"first_due_date": string,"id"?: string,"installment_count": number,"interest_rate"?: number | null,"known_installment_amount"?: number | null,"mode"?: Database["public"]['Enums']["credit_mode"],"principal_amount"?: number | null,"rate_type"?: Database["public"]['Enums']["rate_type"] | null,"request_id"?: string,"settled_at"?: string | null,"settlement_total"?: number | null,"start_date": string,"state"?: Database["public"]['Enums']["credit_state"],"title": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "amortization_type"?: Database["public"]['Enums']["amortization_type"],"category_id"?: string | null,"created_at"?: string,"creditor_name"?: string | null,"description"?: string | null,"first_due_date"?: string,"id"?: string,"installment_count"?: number,"interest_rate"?: number,"principal_amount"?: number,"rate_type"?: Database["public"]['Enums']["rate_type"],"request_id"?: string,"settled_at"?: string | null,"settlement_total"?: number | null,"start_date"?: string,"state"?: Database["public"]['Enums']["credit_state"],"title"?: string,"updated_at"?: string,"user_id"?: string
+                    "amortization_type"?: Database["public"]['Enums']["amortization_type"] | null,"category_id"?: string | null,"created_at"?: string,"creditor_name"?: string | null,"description"?: string | null,"first_due_date"?: string,"id"?: string,"installment_count"?: number,"interest_rate"?: number | null,"known_installment_amount"?: number | null,"mode"?: Database["public"]['Enums']["credit_mode"],"principal_amount"?: number | null,"rate_type"?: Database["public"]['Enums']["rate_type"] | null,"request_id"?: string,"settled_at"?: string | null,"settlement_total"?: number | null,"start_date"?: string,"state"?: Database["public"]['Enums']["credit_state"],"title"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -189,14 +189,14 @@ isOneToOne: false
                   ]
                 },"installments": {
                   Row: {
-                    "created_at": string,"credit_id": string,"due_date": string,"id": string,"installment_number": number,"interest_amount": number,"paid_at": string | null,"paid_business_date": string | null,"principal_amount": number,"remaining_balance": number,"state": Database["public"]['Enums']["installment_state"],"total_amount": number,"updated_at": string,"user_id": string
+                    "created_at": string,"credit_id": string,"due_date": string,"id": string,"installment_number": number,"interest_amount": number | null,"paid_at": string | null,"paid_business_date": string | null,"principal_amount": number | null,"remaining_balance": number | null,"state": Database["public"]['Enums']["installment_state"],"total_amount": number,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"credit_id": string,"due_date": string,"id"?: string,"installment_number": number,"interest_amount": number,"paid_at"?: string | null,"paid_business_date"?: string | null,"principal_amount": number,"remaining_balance": number,"state"?: Database["public"]['Enums']["installment_state"],"total_amount": number,"updated_at"?: string,"user_id": string
+                    "created_at"?: string,"credit_id": string,"due_date": string,"id"?: string,"installment_number": number,"interest_amount"?: number | null,"paid_at"?: string | null,"paid_business_date"?: string | null,"principal_amount"?: number | null,"remaining_balance"?: number | null,"state"?: Database["public"]['Enums']["installment_state"],"total_amount": number,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"credit_id"?: string,"due_date"?: string,"id"?: string,"installment_number"?: number,"interest_amount"?: number,"paid_at"?: string | null,"paid_business_date"?: string | null,"principal_amount"?: number,"remaining_balance"?: number,"state"?: Database["public"]['Enums']["installment_state"],"total_amount"?: number,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"credit_id"?: string,"due_date"?: string,"id"?: string,"installment_number"?: number,"interest_amount"?: number | null,"paid_at"?: string | null,"paid_business_date"?: string | null,"principal_amount"?: number | null,"remaining_balance"?: number | null,"state"?: Database["public"]['Enums']["installment_state"],"total_amount"?: number,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -456,14 +456,14 @@ isOneToOne: false
           Views: {
             "credits_decimal": {
                   Row: {
-                    "amortization_type": Database["public"]['Enums']["amortization_type"],"category_id": string | null,"created_at": string,"creditor_name": string | null,"description": string | null,"first_due_date": string,"id": string,"installment_count": number,"interest_rate": string | null,"principal_amount": string | null,"rate_type": Database["public"]['Enums']["rate_type"],"request_id": string,"settled_at": string | null,"settlement_total": string | null,"start_date": string,"state": Database["public"]['Enums']["credit_state"],"title": string,"updated_at": string,"user_id": string
+                    "amortization_type": Database["public"]['Enums']["amortization_type"] | null,"category_id": string | null,"created_at": string,"creditor_name": string | null,"description": string | null,"first_due_date": string,"id": string,"installment_count": number,"interest_rate": string | null,"known_installment_amount": string | null,"mode": Database["public"]['Enums']["credit_mode"],"principal_amount": string | null,"rate_type": Database["public"]['Enums']["rate_type"] | null,"request_id": string,"settled_at": string | null,"settlement_total": string | null,"start_date": string,"state": Database["public"]['Enums']["credit_state"],"title": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                           "amortization_type"?: Database["public"]['Enums']["amortization_type"] | null,"category_id"?: string | null,"created_at"?: string | null,"creditor_name"?: string | null,"description"?: string | null,"first_due_date"?: string | null,"id"?: string | null,"installment_count"?: number | null,"interest_rate"?: never,"principal_amount"?: never,"rate_type"?: Database["public"]['Enums']["rate_type"] | null,"request_id"?: string | null,"settled_at"?: string | null,"settlement_total"?: never,"start_date"?: string | null,"state"?: Database["public"]['Enums']["credit_state"] | null,"title"?: string | null,"updated_at"?: string | null,"user_id"?: string | null
+                           "amortization_type"?: Database["public"]['Enums']["amortization_type"] | null,"category_id"?: string | null,"created_at"?: string | null,"creditor_name"?: string | null,"description"?: string | null,"first_due_date"?: string | null,"id"?: string | null,"installment_count"?: number | null,"interest_rate"?: never,"known_installment_amount"?: never,"mode"?: Database["public"]['Enums']["credit_mode"] | null,"principal_amount"?: never,"rate_type"?: Database["public"]['Enums']["rate_type"] | null,"request_id"?: string | null,"settled_at"?: string | null,"settlement_total"?: never,"start_date"?: string | null,"state"?: Database["public"]['Enums']["credit_state"] | null,"title"?: string | null,"updated_at"?: string | null,"user_id"?: string | null
                          }
                         Update: {
-                           "amortization_type"?: Database["public"]['Enums']["amortization_type"] | null,"category_id"?: string | null,"created_at"?: string | null,"creditor_name"?: string | null,"description"?: string | null,"first_due_date"?: string | null,"id"?: string | null,"installment_count"?: number | null,"interest_rate"?: never,"principal_amount"?: never,"rate_type"?: Database["public"]['Enums']["rate_type"] | null,"request_id"?: string | null,"settled_at"?: string | null,"settlement_total"?: never,"start_date"?: string | null,"state"?: Database["public"]['Enums']["credit_state"] | null,"title"?: string | null,"updated_at"?: string | null,"user_id"?: string | null
+                           "amortization_type"?: Database["public"]['Enums']["amortization_type"] | null,"category_id"?: string | null,"created_at"?: string | null,"creditor_name"?: string | null,"description"?: string | null,"first_due_date"?: string | null,"id"?: string | null,"installment_count"?: number | null,"interest_rate"?: never,"known_installment_amount"?: never,"mode"?: Database["public"]['Enums']["credit_mode"] | null,"principal_amount"?: never,"rate_type"?: Database["public"]['Enums']["rate_type"] | null,"request_id"?: string | null,"settled_at"?: string | null,"settlement_total"?: never,"start_date"?: string | null,"state"?: Database["public"]['Enums']["credit_state"] | null,"title"?: string | null,"updated_at"?: string | null,"user_id"?: string | null
                          }
                         Relationships: [
                     {
@@ -649,6 +649,11 @@ isOneToOne: false
               "due_date": string,"installment_number": number,"interest_amount": number,"principal_amount": number,"remaining_balance": number,"total_amount": number
             }[]
                            },
+"build_credit_schedule":
+{ Args: { "p_first_due_date": string,"p_installments": number,"p_known_installment_amount": number,"p_mode": Database["public"]['Enums']["credit_mode"],"p_principal": number,"p_rate_percent": number,"p_rate_type": Database["public"]['Enums']["rate_type"] }; Returns: {
+              "due_date": string,"installment_number": number,"interest_amount": number,"principal_amount": number,"remaining_balance": number,"total_amount": number
+            }[]
+                           },
 "claim_notification_deliveries":
 { Args: { "p_delivery_kind"?: string,"p_limit"?: number,"p_user_id"?: string }; Returns: {
               "accepted_at": string | null,
@@ -678,7 +683,7 @@ isOneToOne: false
 { Args: { "p_entity_scope": Database["public"]['Enums']["entity_scope"],"p_name": string }; Returns: string
                            },
 "create_credit":
-{ Args: { "p_category_id": string,"p_creditor_name": string,"p_description": string,"p_first_due_date": string,"p_historical_paid_installments"?: number,"p_historical_paid_on"?: string,"p_installment_count": number,"p_interest_rate": number,"p_principal": number,"p_rate_type": Database["public"]['Enums']["rate_type"],"p_request_id"?: string,"p_start_date": string,"p_title": string }; Returns: string
+{ Args: { "p_category_id": string,"p_creditor_name": string,"p_description": string,"p_first_due_date": string,"p_historical_paid_installments"?: number,"p_historical_paid_on"?: string,"p_installment_count": number,"p_interest_rate": number,"p_known_installment_amount"?: number,"p_mode"?: Database["public"]['Enums']["credit_mode"],"p_principal": number,"p_rate_type": Database["public"]['Enums']["rate_type"],"p_request_id"?: string,"p_start_date": string,"p_title": string }; Returns: string
                            },
 "create_income":
 { Args: { "p_amount": number,"p_category_id": string,"p_description": string,"p_frequency"?: Database["public"]['Enums']["recurring_frequency"],"p_is_recurring"?: boolean,"p_received"?: boolean,"p_request_id"?: string,"p_scheduled_date": string,"p_title": string }; Returns: string
@@ -763,7 +768,7 @@ isOneToOne: false
 { Args: { "p_account_id": string,"p_amount": number,"p_idempotency_key": string }; Returns: string
                            },
 "preview_credit_plan":
-{ Args: { "p_first_due_date": string,"p_installments": number,"p_principal": string,"p_rate_percent": string,"p_rate_type": Database["public"]['Enums']["rate_type"] }; Returns: {
+{ Args: { "p_first_due_date": string,"p_installments": number,"p_known_installment_amount"?: string,"p_mode"?: Database["public"]['Enums']["credit_mode"],"p_principal": string,"p_rate_percent": string,"p_rate_type": Database["public"]['Enums']["rate_type"] }; Returns: {
               "installment_amount": string,"interest": string,"total": string
             }[]
                            },
@@ -795,7 +800,7 @@ isOneToOne: false
 { Args: { "p_category_id": string,"p_name": string }; Returns: string
                            },
 "update_credit":
-{ Args: { "p_category_id": string,"p_credit_id": string,"p_creditor_name": string,"p_description": string,"p_first_due_date": string,"p_installment_count": number,"p_interest_rate": number,"p_principal": number,"p_rate_type": Database["public"]['Enums']["rate_type"],"p_start_date": string,"p_title": string }; Returns: string
+{ Args: { "p_category_id": string,"p_credit_id": string,"p_creditor_name": string,"p_description": string,"p_first_due_date": string,"p_installment_count": number,"p_interest_rate": number,"p_known_installment_amount"?: number,"p_mode"?: Database["public"]['Enums']["credit_mode"],"p_principal": number,"p_rate_type": Database["public"]['Enums']["rate_type"],"p_start_date": string,"p_title": string }; Returns: string
                            },
 "update_income":
 { Args: { "p_amount": number,"p_category_id": string,"p_confirm_received"?: boolean,"p_description": string,"p_frequency": Database["public"]['Enums']["recurring_frequency"],"p_income_id": string,"p_is_recurring": boolean,"p_scheduled_date": string,"p_title": string }; Returns: string
@@ -811,10 +816,13 @@ isOneToOne: false
                            },
 "valid_money":
 { Args: { "p_value": number }; Returns: boolean
+                           },
+"validate_credit_mode":
+{ Args: { "p_installments": number,"p_known_installment_amount": number,"p_mode": Database["public"]['Enums']["credit_mode"],"p_principal": number,"p_rate_percent": number,"p_rate_type": Database["public"]['Enums']["rate_type"] }; Returns: undefined
                            }
           }
           Enums: {
-            "amortization_type": "FIXED","credit_state": "active"|"completed"|"liquidated","entity_scope": "CREDIT"|"SIMPLE_ACCOUNT"|"INCOME","financial_event_type": "CREDIT_CREATED"|"CREDIT_UPDATED"|"CREDIT_DELETED"|"CREDIT_COMPLETED"|"CREDIT_SETTLED"|"INSTALLMENT_PAID"|"SIMPLE_ACCOUNT_CREATED"|"SIMPLE_ACCOUNT_UPDATED"|"SIMPLE_ACCOUNT_DELETED"|"SIMPLE_ACCOUNT_PAYMENT"|"SIMPLE_ACCOUNT_RESCHEDULED"|"INCOME_CREATED"|"INCOME_UPDATED"|"INCOME_DELETED"|"INCOME_RECEIVED"|"INCOME_GENERATED"|"STATUS_OVERDUE"|"NOTIFICATION_CREATED","income_state": "pending"|"received","installment_state": "pending"|"paid"|"paid_late"|"overdue"|"cancelled"|"settled","notification_type": "DUE_SOON"|"DUE_TODAY"|"OVERDUE_2_DAYS"|"OVERDUE_7_DAYS"|"PAYMENT_CONFIRMATION"|"SYSTEM","rate_type": "EA"|"PERIODIC","recurring_frequency": "WEEKLY"|"SEMIMONTHLY"|"MONTHLY","simple_account_state": "pending"|"overdue"|"rescheduled"|"paid","simple_account_type": "ACCOUNT_PAYABLE"|"ACCOUNT_RECEIVABLE"
+            "amortization_type": "FIXED","credit_mode": "CALCULATED"|"KNOWN","credit_state": "active"|"completed"|"liquidated","entity_scope": "CREDIT"|"SIMPLE_ACCOUNT"|"INCOME","financial_event_type": "CREDIT_CREATED"|"CREDIT_UPDATED"|"CREDIT_DELETED"|"CREDIT_COMPLETED"|"CREDIT_SETTLED"|"INSTALLMENT_PAID"|"SIMPLE_ACCOUNT_CREATED"|"SIMPLE_ACCOUNT_UPDATED"|"SIMPLE_ACCOUNT_DELETED"|"SIMPLE_ACCOUNT_PAYMENT"|"SIMPLE_ACCOUNT_RESCHEDULED"|"INCOME_CREATED"|"INCOME_UPDATED"|"INCOME_DELETED"|"INCOME_RECEIVED"|"INCOME_GENERATED"|"STATUS_OVERDUE"|"NOTIFICATION_CREATED","income_state": "pending"|"received","installment_state": "pending"|"paid"|"paid_late"|"overdue"|"cancelled"|"settled","notification_type": "DUE_SOON"|"DUE_TODAY"|"OVERDUE_2_DAYS"|"OVERDUE_7_DAYS"|"PAYMENT_CONFIRMATION"|"SYSTEM","rate_type": "EA"|"PERIODIC","recurring_frequency": "WEEKLY"|"SEMIMONTHLY"|"MONTHLY","simple_account_state": "pending"|"overdue"|"rescheduled"|"paid","simple_account_type": "ACCOUNT_PAYABLE"|"ACCOUNT_RECEIVABLE"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -934,7 +942,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "amortization_type": ["FIXED"],"credit_state": ["active", "completed", "liquidated"],"entity_scope": ["CREDIT", "SIMPLE_ACCOUNT", "INCOME"],"financial_event_type": ["CREDIT_CREATED", "CREDIT_UPDATED", "CREDIT_DELETED", "CREDIT_COMPLETED", "CREDIT_SETTLED", "INSTALLMENT_PAID", "SIMPLE_ACCOUNT_CREATED", "SIMPLE_ACCOUNT_UPDATED", "SIMPLE_ACCOUNT_DELETED", "SIMPLE_ACCOUNT_PAYMENT", "SIMPLE_ACCOUNT_RESCHEDULED", "INCOME_CREATED", "INCOME_UPDATED", "INCOME_DELETED", "INCOME_RECEIVED", "INCOME_GENERATED", "STATUS_OVERDUE", "NOTIFICATION_CREATED"],"income_state": ["pending", "received"],"installment_state": ["pending", "paid", "paid_late", "overdue", "cancelled", "settled"],"notification_type": ["DUE_SOON", "DUE_TODAY", "OVERDUE_2_DAYS", "OVERDUE_7_DAYS", "PAYMENT_CONFIRMATION", "SYSTEM"],"rate_type": ["EA", "PERIODIC"],"recurring_frequency": ["WEEKLY", "SEMIMONTHLY", "MONTHLY"],"simple_account_state": ["pending", "overdue", "rescheduled", "paid"],"simple_account_type": ["ACCOUNT_PAYABLE", "ACCOUNT_RECEIVABLE"]
+            "amortization_type": ["FIXED"],"credit_mode": ["CALCULATED", "KNOWN"],"credit_state": ["active", "completed", "liquidated"],"entity_scope": ["CREDIT", "SIMPLE_ACCOUNT", "INCOME"],"financial_event_type": ["CREDIT_CREATED", "CREDIT_UPDATED", "CREDIT_DELETED", "CREDIT_COMPLETED", "CREDIT_SETTLED", "INSTALLMENT_PAID", "SIMPLE_ACCOUNT_CREATED", "SIMPLE_ACCOUNT_UPDATED", "SIMPLE_ACCOUNT_DELETED", "SIMPLE_ACCOUNT_PAYMENT", "SIMPLE_ACCOUNT_RESCHEDULED", "INCOME_CREATED", "INCOME_UPDATED", "INCOME_DELETED", "INCOME_RECEIVED", "INCOME_GENERATED", "STATUS_OVERDUE", "NOTIFICATION_CREATED"],"income_state": ["pending", "received"],"installment_state": ["pending", "paid", "paid_late", "overdue", "cancelled", "settled"],"notification_type": ["DUE_SOON", "DUE_TODAY", "OVERDUE_2_DAYS", "OVERDUE_7_DAYS", "PAYMENT_CONFIRMATION", "SYSTEM"],"rate_type": ["EA", "PERIODIC"],"recurring_frequency": ["WEEKLY", "SEMIMONTHLY", "MONTHLY"],"simple_account_state": ["pending", "overdue", "rescheduled", "paid"],"simple_account_type": ["ACCOUNT_PAYABLE", "ACCOUNT_RECEIVABLE"]
           }
         }
 } as const

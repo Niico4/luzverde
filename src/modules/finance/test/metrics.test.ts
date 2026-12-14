@@ -25,6 +25,8 @@ function asCredit(partial: Partial<CreditWithCategory>): CreditWithCategory {
     title: 'Crédito moto',
     creditor_name: 'Banco',
     description: null,
+    mode: 'CALCULATED',
+    known_installment_amount: null,
     principal_amount: '1000000.00',
     interest_rate: '24.00',
     rate_type: 'EA',
@@ -246,6 +248,53 @@ const baseInput = {
 };
 
 describe('finance metrics', () => {
+  it('projects known installments using only their contractual amounts', () => {
+    const snapshot = {
+      ...baseInput,
+      today: '2026-12-10',
+      credits: [
+        asCredit({
+          mode: 'KNOWN',
+          known_installment_amount: '185000.49',
+          principal_amount: null,
+          interest_rate: null,
+          rate_type: null,
+          amortization_type: null,
+        }),
+      ],
+      accounts: [],
+      incomes: [],
+      payments: [],
+      installments: ['2026-12-09', '2026-12-11'].map((due_date, index) =>
+        asInstallment({
+          id: `known-${index}`,
+          installment_number: index + 1,
+          due_date,
+          principal_amount: null,
+          interest_amount: null,
+          remaining_balance: null,
+          total_amount: '185000.49',
+          state: 'pending',
+        }),
+      ),
+    };
+    const metrics = computeOverviewMetrics(snapshot, {
+      inflow: '0.00',
+      outflow: '0.00',
+    });
+
+    expect(metrics.overdueAmount).toBe('185000.49');
+    expect(metrics.payablePending).toBe('370000.98');
+    expect(metrics.monthOutflow).toBe('370000.98');
+    const { pendingMovements } = getInitialAgendaWindow(
+      { ...snapshot, metrics },
+      snapshot.today,
+    );
+    expect(
+      getFinancialProjection(pendingMovements, snapshot.today).payable,
+    ).toBe('185000.49');
+  });
+
   it.each([
     ['999999999999.99', '999999999999.98', '0.01'],
     ['999999999999.99', '999999999999.99', '0.00'],

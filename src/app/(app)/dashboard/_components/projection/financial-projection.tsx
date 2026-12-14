@@ -86,7 +86,7 @@ export const FinancialProjection = ({
             </p>
 
             {!showReceivable && (
-              <p className="typography--body-xs font-medium text-warning-soft-foreground">
+              <p className="typography--body-xs font-medium text-amber-600">
                 Sin confirmar
               </p>
             )}

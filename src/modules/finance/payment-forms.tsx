@@ -12,20 +12,16 @@ import { formatDateLong } from "@/lib/dates";
 import {
   formatAmountInput,
   formatCOP,
-  formatCOPDecimal,
   money,
   parseAmountInput,
 } from "@/lib/money";
 import { createRequestId } from "@/lib/use-action-form";
 import {
-  deleteAccountAction,
-  deleteCreditAction,
   payAccountAction,
-  payInstallmentAction,
   receiveIncomeAction,
   rescheduleAccountAction,
-  settleCreditAction,
 } from "@/modules/finance/actions";
+import { payInstallmentAction } from "../credits/actions";
 
 function useSubmitAction(action: (input: unknown) => Promise<ActionState>) {
   const [state, setState] = useState<ActionState>({ status: "idle" });
@@ -43,137 +39,6 @@ function useSubmitAction(action: (input: unknown) => Promise<ActionState>) {
   return { state, pending, run, reset: () => setState({ status: "idle" }) };
 }
 
-export function PayInstallmentSheet({
-  installment,
-}: {
-  installment: {
-    id: string;
-    installment_number: number;
-    installment_count: number;
-    total_amount: string;
-    due_date: string;
-    title: string;
-  };
-}) {
-  const [idempotencyKey] = useState(createRequestId);
-  const { state, pending, run } = useSubmitAction(payInstallmentAction);
-
-  return (
-    <Sheet
-      title="Registrar pago de cuota"
-      description="El pago se guarda de inmediato y no se puede editar."
-      trigger={
-        <Button size="sm" className="shrink-0">
-          Registrar pago
-        </Button>
-      }
-    >
-      <div className="rounded-3xl bg-surface-subtle p-4">
-        <p className="text-sm text-ink-soft">{installment.title}</p>
-        <p className="mt-1 text-sm font-medium text-ink">
-          Cuota {installment.installment_number} de {installment.installment_count}
-        </p>
-        <p className="mt-4 text-[30px] font-semibold tracking-[-0.02em] text-ink">
-          {formatCOP(installment.total_amount)}
-        </p>
-        <p className="mt-1 text-sm text-ink-soft">
-          Vence el {formatDateLong(installment.due_date)} · se registrará con la fecha de hoy.
-        </p>
-      </div>
-      <div className="mt-4 space-y-3">
-        <FormError message={state.status === "error" ? state.message : undefined} />
-        <FormSuccess message={state.status === "success" ? state.message : undefined} />
-        <div className="flex items-start gap-2 text-[13px] text-ink-soft">
-          <IconAlertTriangle size={17} className="mt-0.5 shrink-0 text-warning" />
-          Confirma solo si ya pagaste esta cuota al acreedor. LuzVerde guarda el registro; no
-          transfiere dinero.
-        </div>
-        <Button
-          className="w-full"
-          disabled={pending || state.status === "success"}
-          onClick={() => run({ installmentId: installment.id, idempotencyKey })}
-        >
-          {pending
-            ? "Registrando…"
-            : state.status === "success"
-              ? "Pago registrado"
-              : "Confirmar pago"}
-        </Button>
-      </div>
-    </Sheet>
-  );
-}
-
-export function SettleCreditSheet({
-  creditId,
-  title,
-  quote,
-  installmentCount,
-}: {
-  creditId: string;
-  title: string;
-  quote: { principal_remaining: string; contractual_remaining: string };
-  installmentCount: number;
-}) {
-  const [idempotencyKey] = useState(createRequestId);
-  const [amount, setAmount] = useState("");
-  const { state, pending, run } = useSubmitAction(settleCreditAction);
-
-  return (
-    <Sheet
-      title="Liquidar crédito"
-      description={`${title}: se registrará un único pago y se cerrará el crédito.`}
-      trigger={
-        <Button variant="outline" size="sm">
-          Liquidar
-        </Button>
-      }
-    >
-      <div className="rounded-3xl bg-brand-dark p-4 text-white">
-        <p className="text-sm">Capital pendiente: {formatCOPDecimal(quote.principal_remaining)}</p>
-        <p className="text-sm">
-          Total contractual: {formatCOPDecimal(quote.contractual_remaining)}
-        </p>
-        <p className="mt-1 text-sm text-white/70">{installmentCount} cuotas pendientes</p>
-      </div>
-      <div className="mt-4 space-y-3">
-        <FormError message={state.status === "error" ? state.message : undefined} />
-        <FormSuccess message={state.status === "success" ? state.message : undefined} />
-        <p className="text-[13px] text-ink-soft">
-          Registra el importe acordado con el acreedor. Las cuotas pendientes quedarán liquidadas y
-          se conservará su calendario original.
-        </p>
-        <Field label="Importe efectivamente pagado" htmlFor="settlement-amount">
-          <Input
-            id="settlement-amount"
-            inputMode="decimal"
-            value={amount}
-            onChange={(event) => setAmount(event.target.value)}
-          />
-        </Field>
-        <Button
-          className="w-full"
-          disabled={pending || state.status === "success"}
-          onClick={() =>
-            run({
-              creditId,
-              idempotencyKey,
-              amount,
-              principalRemaining: quote.principal_remaining,
-              contractualRemaining: quote.contractual_remaining,
-            })
-          }
-        >
-          {pending
-            ? "Liquidando…"
-            : state.status === "success"
-              ? "Crédito liquidado"
-              : "Confirmar liquidación"}
-        </Button>
-      </div>
-    </Sheet>
-  );
-}
 
 export function PayAccountSheet({
   account,
@@ -334,52 +199,6 @@ export function RescheduleSheet({ account }: { account: { id: string; due_date: 
               : "Reprogramar"}
         </Button>
       </form>
-    </Sheet>
-  );
-}
-
-export function DeleteRecordSheet({
-  kind,
-  id,
-  name,
-  label = "Eliminar",
-}: {
-  kind: "credit" | "account";
-  id: string;
-  name: string;
-  label?: string;
-}) {
-  const { state, pending, run } = useSubmitAction(
-    kind === "credit" ? () => deleteCreditAction(id) : () => deleteAccountAction(id),
-  );
-
-  return (
-    <Sheet
-      title={`Eliminar ${kind === "credit" ? "crédito" : "cuenta"}`}
-      description="Esta acción no se puede deshacer."
-      trigger={
-        <Button variant="ghost" size="sm" className="text-error hover:bg-danger/5">
-          {label}
-        </Button>
-      }
-    >
-      <div className="rounded-2xl bg-danger/5 p-4 text-sm text-error">
-        <p className="font-semibold">{name}</p>
-        <p className="mt-1">
-          Solo puedes eliminar registros sin pagos. Si ya tiene historial financiero, se conserva.
-        </p>
-      </div>
-      <div className="mt-4 space-y-3">
-        <FormError message={state.status === "error" ? state.message : undefined} />
-        <Button
-          variant="danger"
-          className="w-full"
-          disabled={pending}
-          onClick={() => run(undefined)}
-        >
-          {pending ? "Eliminando…" : "Sí, eliminar"}
-        </Button>
-      </div>
     </Sheet>
   );
 }

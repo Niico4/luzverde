@@ -118,6 +118,29 @@ select is((select n from extensions.dblink('finance_a',format(
   'select count(*) from public.payments where user_id = %L', :'owner')) as t(n bigint)),
   2::bigint,'only the winning account payment and effective settlement were recorded');
 
+select gen_random_uuid() as known_payment_key \gset
+select id as known_credit from extensions.dblink('finance_a',
+  $$select public.create_credit('Carrera conocida',null,null,null,null,null,null,2,
+    public.current_business_date(),public.current_business_date()+10,0,null,gen_random_uuid(),'KNOWN',50.49)$$)
+  as t(id uuid) \gset
+select id as known_installment from extensions.dblink('finance_a', format(
+  'select id from public.installments where credit_id = %L and installment_number = 1', :'known_credit'))
+  as t(id uuid) \gset
+select extensions.dblink_exec('finance_a','begin; set local role authenticated');
+select id as known_payment from extensions.dblink('finance_a', format(
+  'select public.pay_installment(%L,%L)', :'known_installment', :'known_payment_key'))
+  as t(id uuid) \gset
+select extensions.dblink_send_query('finance_b', format(
+  'select public.pay_installment(%L,%L)', :'known_installment', :'known_payment_key'));
+select ok(pg_temp.wait_for_finance_b_lock(),'a concurrent known installment retry waits for the winner');
+select extensions.dblink_exec('finance_a','commit');
+select is((select id from extensions.dblink_get_result('finance_b') as t(id uuid)),
+  :'known_payment'::uuid,'known installment retry returns the same payment');
+select * from extensions.dblink_get_result('finance_b') as t(id uuid);
+select is((select amount from extensions.dblink('finance_a',format(
+  'select sum(amount) from public.payments where installment_id=%L', :'known_installment')) as t(amount numeric)),
+  50.49::numeric,'known installment generates one exact outflow under contention');
+
 select id as series from extensions.dblink('finance_a',
   $$select public.create_income('Serie concurrente',null,null,100.25,
     public.current_business_date(),true,'WEEKLY')$$) as t(id uuid) \gset
