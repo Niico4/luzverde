@@ -115,7 +115,7 @@ export const CreditForm = ({ categories, credit }: CreditFormProps) => {
   });
 
   const cancelHref = (
-    credit ? `/credits/${credit.id}` : '/obligations?view=creditos'
+    credit ? `/credits/${credit.id}` : '/obligations?view=credits'
   ) as Route;
 
   const onSubmit = async (values: CreditOutput) => {

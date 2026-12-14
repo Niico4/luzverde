@@ -5,7 +5,11 @@ import { parseAmountInput } from '@/lib/money';
 
 export const isoDate = z
   .string()
-  .refine(isValidISODate, 'Ingresa una fecha válida.');
+  .min(1, 'Selecciona una fecha.')
+  .refine(
+    (value) => value === '' || isValidISODate(value),
+    'Ingresa una fecha válida.',
+  );
 
 export const amount = z.unknown().transform((value, ctx) => {
   const parsed = parseAmountInput(value);

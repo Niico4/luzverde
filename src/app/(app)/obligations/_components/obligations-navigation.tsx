@@ -6,19 +6,19 @@ import type { ReactNode } from 'react';
 
 const views = [
   {
-    key: 'todo',
+    key: 'all',
     label: 'Todo',
     href: '/obligations',
   },
   {
-    key: 'creditos',
+    key: 'credits',
     label: 'Créditos',
-    href: '/obligations?view=creditos',
+    href: '/obligations?view=credits',
   },
   {
-    key: 'cuentas',
+    key: 'accounts',
     label: 'Cuentas',
-    href: '/obligations?view=cuentas',
+    href: '/obligations?view=accounts',
   },
 ] as const;
 

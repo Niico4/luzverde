@@ -33,7 +33,7 @@ export default async function ObligationsPage({
   ]);
 
   const activeView: ObligationsView =
-    view === 'creditos' || view === 'cuentas' ? view : 'todo';
+    view === 'credits' || view === 'accounts' ? view : 'all';
 
   const { today, metrics, credits, installments, accounts } = snapshot;
 
@@ -48,7 +48,7 @@ export default async function ObligationsPage({
   ).toFixed(2);
 
   return (
-    <div className="obligations @container mx-auto flex min-w-0 flex-col gap-5 pb-6 [--danger-soft-foreground:#c92a38] [--warning-soft-foreground:#a15c00]">
+    <div className="obligations @container mx-auto flex min-w-0 flex-col gap-5 pb-6">
       <ObligationsHeader />
 
       <ObligationsSummary
@@ -60,7 +60,7 @@ export default async function ObligationsPage({
 
       <div className="@container flex min-w-0 flex-col rounded-2xl border border-border bg-surface p-3 @min-[640px]:p-4 @min-[960px]:p-5">
         <ObligationsTabs activeView={activeView}>
-          {activeView === 'todo' && (
+          {activeView === 'all' && (
             <ObligationsAgenda
               navigation={navigation}
               obligations={metrics.upcomingObligations}
@@ -68,7 +68,7 @@ export default async function ObligationsPage({
             />
           )}
 
-          {activeView === 'creditos' && (
+          {activeView === 'credits' && (
             <CreditsList
               navigation={navigation}
               credits={credits}
@@ -77,7 +77,7 @@ export default async function ObligationsPage({
             />
           )}
 
-          {activeView === 'cuentas' && (
+          {activeView === 'accounts' && (
             <AccountsList
               navigation={navigation}
               accounts={accounts}

@@ -1,22 +1,74 @@
 export const incomeStates = [
-  { key: "todos", label: "Todos" },
-  { key: "por-recibir", label: "Por recibir" },
-  { key: "recibidos", label: "Recibidos" },
-];
+  {
+    key: 'all',
+    label: 'Todos',
+  },
+  {
+    key: 'pending',
+    label: 'Por recibir',
+  },
+  {
+    key: 'received',
+    label: 'Recibidos',
+  },
+] as const;
+
 export const incomeTypes = [
-  { key: "todos", label: "Todos los tipos" },
-  { key: "unicos", label: "Únicos" },
-  { key: "recurrentes", label: "Recurrentes" },
-];
-export function incomeFilters({ view, tipo }: { view?: string; tipo?: string }) {
+  {
+    key: 'all',
+    label: 'Todo',
+  },
+  {
+    key: 'single',
+    label: 'Únicos',
+  },
+  {
+    key: 'recurring',
+    label: 'Recurrentes',
+  },
+] as const;
+
+export type IncomeStateFilter = (typeof incomeStates)[number]['key'];
+
+export type IncomeTypeFilter = (typeof incomeTypes)[number]['key'];
+
+export interface IncomeSearchParams {
+  state?: string;
+  type?: string;
+}
+
+export interface IncomeFilters {
+  state: IncomeStateFilter;
+  type: IncomeTypeFilter;
+}
+
+export const incomeFilters = ({
+  state,
+  type,
+}: IncomeSearchParams): IncomeFilters => {
   return {
-    state: incomeStates.find((item) => item.key === view)?.key ?? "todos",
-    type: incomeTypes.find((item) => item.key === (tipo ?? view))?.key ?? "todos",
+    state: incomeStates.find((item) => item.key === state)?.key ?? 'all',
+    type: incomeTypes.find((item) => item.key === type)?.key ?? 'all',
   };
-}
-export function incomeHref(state: string, type: string, id?: string) {
+};
+
+export const incomeHref = (
+  state: IncomeStateFilter,
+  type: IncomeTypeFilter,
+  id?: string,
+): string => {
   const params = new URLSearchParams();
-  if (state !== "todos") params.set("view", state);
-  if (type !== "todos") params.set("tipo", type);
-  return `/incomes${id ? `/${id}` : ""}${params.size ? `?${params}` : ""}`;
-}
+
+  if (type !== 'all') {
+    params.set('type', type);
+  }
+
+  if (state !== 'all') {
+    params.set('state', state);
+  }
+
+  const pathname = id ? `/incomes/${id}` : '/incomes';
+  const query = params.toString();
+
+  return query ? `${pathname}?${query}` : pathname;
+};

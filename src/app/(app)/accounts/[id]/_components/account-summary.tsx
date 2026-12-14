@@ -1,6 +1,6 @@
 import { Typography } from '@heroui/react';
 
-import { AccountProgress } from '@/components/finance/obligation-card';
+import { AccountProgress } from '@/components/account-progress';
 import { formatCOPDecimal } from '@/lib/money';
 
 interface AccountSummaryProps {

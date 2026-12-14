@@ -112,7 +112,7 @@ export async function deleteAccountAction(
 
   refreshFinancialViews();
 
-  redirect('/obligations?view=cuentas');
+  redirect('/obligations?view=accounts');
 }
 
 export async function payAccountAction(input: unknown): Promise<ActionState> {

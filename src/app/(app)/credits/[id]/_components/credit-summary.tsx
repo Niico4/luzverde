@@ -1,7 +1,7 @@
 import { Typography } from '@heroui/react';
 import { IconWallet } from '@tabler/icons-react';
 
-import { AccountProgress } from '@/components/finance/obligation-card';
+import { AccountProgress } from '@/components/account-progress';
 import { formatCOP } from '@/lib/money';
 
 interface CreditSummaryProps {

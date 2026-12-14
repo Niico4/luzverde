@@ -17,6 +17,7 @@ interface DetailHeaderActionsProps {
     title: string;
     description: ReactNode;
     confirmLabel: string;
+    confirmationLabel?: string;
   };
   deleteAction?: () => Promise<ActionState>;
 }
@@ -78,7 +79,12 @@ export const DetailHeaderActions = ({
                 textValue={deleteConfirmation?.confirmLabel}
                 variant="danger"
               >
-                <IconTrash size={18} strokeWidth={1.75} aria-hidden="true" />
+                <IconTrash
+                  size={18}
+                  strokeWidth={1.75}
+                  className="text-danger"
+                  aria-hidden="true"
+                />
 
                 <Label>{deleteConfirmation?.confirmLabel}</Label>
               </Dropdown.Item>
@@ -94,6 +100,7 @@ export const DetailHeaderActions = ({
           title={deleteConfirmation.title}
           description={deleteConfirmation.description}
           confirmLabel={deleteConfirmation.confirmLabel}
+          confirmationLabel={deleteConfirmation.confirmationLabel}
           deleteAction={deleteAction}
         />
       )}

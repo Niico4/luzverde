@@ -168,7 +168,7 @@ export const AccountForm = ({ categories, account }: AccountFormProps) => {
 
   const cancelHref = account
     ? `/accounts/${account.id}`
-    : '/obligations?view=cuentas';
+    : '/obligations?view=accounts';
 
   const onSubmit = async (values: AccountOutput) => {
     clearErrors('root.server');

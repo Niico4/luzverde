@@ -108,7 +108,7 @@ export async function deleteCreditAction(
 
   refreshFinancialViews();
 
-  redirect('/obligations?view=creditos');
+  redirect('/obligations?view=credits');
 }
 
 export async function payInstallmentAction(
