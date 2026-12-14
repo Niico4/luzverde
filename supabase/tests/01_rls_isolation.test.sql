@@ -15,14 +15,14 @@ values
     '00000000-0000-0000-0000-000000000000',
     'authenticated', 'authenticated', 'ana.pgtap@example.com',
     crypt('password123', gen_salt('bf')), now(), '{}',
-    '{"first_name":"Ana","last_name":"A"}', now(), now()
+    '{"legal":{"adult":true,"accepted":true,"authorized":true,"terms":"1","privacy":"1"},"first_name":"Ana","last_name":"A"}', now(), now()
   ),
   (
     'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
     '00000000-0000-0000-0000-000000000000',
     'authenticated', 'authenticated', 'beto.pgtap@example.com',
     crypt('password123', gen_salt('bf')), now(), '{}',
-    '{"first_name":"Beto","last_name":"B"}', now(), now()
+    '{"legal":{"adult":true,"accepted":true,"authorized":true,"terms":"1","privacy":"1"},"first_name":"Beto","last_name":"B"}', now(), now()
   );
 
 select is(

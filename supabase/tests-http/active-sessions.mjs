@@ -86,7 +86,19 @@ async function fixture(label) {
     password: `Sec01!${randomUUID()}`,
   };
   const created = await request('/auth/v1/admin/users', adminKey, {
-    body: { ...user, email_confirm: true },
+    body: {
+      ...user,
+      user_metadata: {
+        legal: {
+          adult: true,
+          accepted: true,
+          authorized: true,
+          terms: '1',
+          privacy: '1',
+        },
+      },
+      email_confirm: true,
+    },
   });
   assert.equal(created.status, 200);
   const { access_token } = await login(user);

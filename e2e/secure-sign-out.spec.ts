@@ -46,7 +46,7 @@ test('account menu replaces the private page and clears browser auth cookies', a
   expect(await authCookies()).toHaveLength(0);
   await page.goBack();
   await expect(
-    page.getByRole('button', { name: 'Iniciar sesión' }),
+    page.getByRole('button', { name: 'Iniciar sesión', exact: true }),
   ).toBeVisible();
   await expect(page.getByText('Saldo registrado', { exact: true })).toHaveCount(
     0,
@@ -105,7 +105,7 @@ test('login renders the informational warning only on request in mobile and desk
       page.getByRole('alert').filter({ hasText: warning }),
     ).toHaveCount(1);
     await expect(
-      page.getByRole('button', { name: 'Iniciar sesión' }),
+      page.getByRole('button', { name: 'Iniciar sesión', exact: true }),
     ).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
@@ -197,7 +197,10 @@ test('a navigation without a new document does not restore private content', asy
   await page.getByRole('menuitem', { name: 'Cerrar sesión' }).click();
   await noDocument;
   const recovery = page.getByRole('heading', { name: 'Saliendo de tu cuenta' });
-  const login = page.getByRole('button', { name: 'Iniciar sesión' });
+  const login = page.getByRole('button', {
+    name: 'Iniciar sesión',
+    exact: true,
+  });
   await expect(recovery.or(login).first()).toBeVisible();
   await expect(balance).toHaveCount(0);
   await expect(page.getByRole('banner')).toHaveCount(0);
@@ -212,7 +215,7 @@ test('a navigation without a new document does not restore private content', asy
   }
   await expect(page).toHaveURL(/\/login$/);
   await expect(
-    page.getByRole('button', { name: 'Iniciar sesión' }),
+    page.getByRole('button', { name: 'Iniciar sesión', exact: true }),
   ).toBeVisible();
   expect(actions).toBe(1);
 });
@@ -236,7 +239,9 @@ for (const delivery of ['normal', 'no document', 'body lost'] as const) {
       await other.goto('/login');
       await other.getByLabel('Correo electrónico', { exact: true }).fill(email);
       await other.getByLabel('Contraseña', { exact: true }).fill(password);
-      await other.getByRole('button', { name: 'Iniciar sesión' }).click();
+      await other
+        .getByRole('button', { name: 'Iniciar sesión', exact: true })
+        .click();
       await expect(other).toHaveURL(/\/dashboard$/);
     }
     const cookie = async () =>
@@ -304,7 +309,9 @@ for (const delivery of ['normal', 'no document', 'body lost'] as const) {
     await page.goto('/login');
     await page.getByLabel('Correo electrónico', { exact: true }).fill(email);
     await page.getByLabel('Contraseña', { exact: true }).fill(password);
-    await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+    await page
+      .getByRole('button', { name: 'Iniciar sesión', exact: true })
+      .click();
     await expect(page).toHaveURL(/\/dashboard$/);
     expect(await cookie()).toBeUndefined();
   });

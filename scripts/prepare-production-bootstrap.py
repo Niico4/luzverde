@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 
 
-AUDITED_HISTORY = "8f6e041672942f1c74f23e51df5c0944f6a8564861f9a74d0597714b63c6bc26"
+AUDITED_HISTORY = "7ab9fe6fdba2a18d0e8fb5197f3782c720bb3e47a33a3062cd003708ae4d9978"
 WRAPPED_SCHEDULERS = {
     "20261207001000_cron.sql": "luzverde-daily-maintenance",
     "20261210062155_schedule_email_deliveries.sql": "luzverde-email-deliveries",
@@ -47,7 +47,7 @@ def main() -> None:
     for name, sql in files.items():
         history.update(name.encode() + b"\0" + hashlib.sha256(sql).digest())
     if history.hexdigest() != AUDITED_HISTORY:
-        raise SystemExit("El historial no coincide con el bootstrap auditado (44 migraciones).")
+        raise SystemExit("El historial no coincide con el bootstrap auditado (45 migraciones).")
 
     for name, job in WRAPPED_SCHEDULERS.items():
         files[name] = wrap_scheduler(files[name].decode(), job).encode()

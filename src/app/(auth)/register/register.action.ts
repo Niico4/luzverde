@@ -9,6 +9,7 @@ import {
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { clearLogoutNotice } from '@/modules/auth/logout-notice';
 import { getOrigin } from '@/modules/auth/origin';
+import { acceptanceSchema } from '@/modules/legal/acceptance';
 
 import { registerSchema } from './register.schema';
 
@@ -21,7 +22,11 @@ const EMAIL_REGISTRATION_UNAVAILABLE =
 
 export const registerAction = async (
   input: unknown,
+  legalInput: unknown,
 ): Promise<RegisterActionState> => {
+  const legal = acceptanceSchema.safeParse(legalInput);
+  if (!legal.success)
+    return actionError('Confirma tu edad, los términos y la autorización.');
   const parsed = registerSchema.safeParse(input);
 
   if (!parsed.success) {
@@ -40,6 +45,7 @@ export const registerAction = async (
     options: {
       emailRedirectTo: `${origin}/auth/callback?next=/dashboard`,
       data: {
+        legal: legal.data,
         first_name: parsed.data.firstName,
         last_name: parsed.data.lastName,
       },

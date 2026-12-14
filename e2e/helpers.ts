@@ -32,6 +32,8 @@ export async function registerUser(page: Page, prefix = 'e2e') {
   const password = 'LuzVerde123';
 
   await page.goto('/register');
+  for (const box of await page.getByRole('checkbox').all()) await box.check();
+  await page.getByRole('button', { name: 'Aceptar y continuar' }).click();
   await page.getByLabel('Nombre', { exact: true }).fill('E2E');
   await page.getByLabel('Apellido').fill('Prueba');
   await page.getByLabel('Correo electrónico', { exact: true }).fill(email);

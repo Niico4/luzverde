@@ -1528,6 +1528,16 @@ export type Database = {
       };
     };
     Functions: {
+      accept_current_documents: {
+        Args: {
+          p_accepted: boolean;
+          p_adult: boolean;
+          p_authorized: boolean;
+          p_privacy: string;
+          p_terms: string;
+        };
+        Returns: undefined;
+      };
       add_months: {
         Args: { p_date: string; p_months: number };
         Returns: string;
@@ -1750,6 +1760,10 @@ export type Database = {
       };
       get_finance_snapshot: { Args: Record<PropertyKey, never>; Returns: Json };
       get_income_snapshot: { Args: Record<PropertyKey, never>; Returns: Json };
+      has_current_acceptance: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
       mark_all_notifications_read: {
         Args: Record<PropertyKey, never>;
         Returns: number;
@@ -1792,6 +1806,10 @@ export type Database = {
           p_idempotency_key: string;
         };
         Returns: string;
+      };
+      prepare_google_registration: {
+        Args: { p_subject: string; p_version: string };
+        Returns: undefined;
       };
       preview_credit_plan: {
         Args: {

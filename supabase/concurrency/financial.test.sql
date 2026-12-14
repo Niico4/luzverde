@@ -16,7 +16,7 @@ select gen_random_uuid() as owner, gen_random_uuid() as account_key,
   gen_random_uuid() as session_id \gset
 select extensions.dblink_exec('finance_a', format(
   'insert into auth.users (id,email,raw_user_meta_data) values (%L,%L,%L)',
-  :'owner', :'owner' || '@concurrency.example', '{}'));
+  :'owner', :'owner' || '@concurrency.example', '{"legal":{"adult":true,"accepted":true,"authorized":true,"terms":"1","privacy":"1"}}'));
 select extensions.dblink_exec('finance_a', format(
   'insert into auth.sessions (id,user_id) values (%L,%L)', :'session_id', :'owner'));
 select json_build_object('sub',:'owner','session_id',:'session_id','role','authenticated')::text as claims \gset
@@ -217,7 +217,7 @@ select id from extensions.dblink('finance_a',
 select gen_random_uuid() as other_owner, gen_random_uuid() as other_session \gset
 select extensions.dblink_exec('finance_b','reset role');
 select extensions.dblink_exec('finance_b', format(
-  $$insert into auth.users (id,email,raw_user_meta_data) values (%L,%L,'{}');
+  $$insert into auth.users (id,email,raw_user_meta_data) values (%L,%L,'{"legal":{"adult":true,"accepted":true,"authorized":true,"terms":"1","privacy":"1"}}');
     insert into auth.sessions (id,user_id) values (%L,%L)$$,
   :'other_owner', :'other_owner' || '@concurrency.example', :'other_session', :'other_owner'));
 select extensions.dblink_exec('finance_a','begin; set local role authenticated');

@@ -2,7 +2,7 @@ begin;
 select no_plan();
 select gen_random_uuid() as owner \gset
 insert into auth.users(id,email,raw_user_meta_data,email_confirmed_at)
-values(:'owner','queue-'||:'owner'||'@example.test','{}',now());
+values(:'owner','queue-'||:'owner'||'@example.test','{"legal":{"adult":true,"accepted":true,"authorized":true,"terms":"1","privacy":"1"}}',now());
 update public.notification_deliveries set available_at='infinity';
 update public.notification_preferences set email_enabled=true where user_id=:'owner';
 insert into auth.sessions (id,user_id) values (gen_random_uuid(),:'owner') returning id as session_id \gset

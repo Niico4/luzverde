@@ -61,7 +61,7 @@ select is(public.next_occurrence(date '2028-02-29', 'SEMIMONTHLY'), date '2028-0
 select gen_random_uuid() as owner, gen_random_uuid() as stranger, gen_random_uuid() as account_key,
   gen_random_uuid() as pay_key, gen_random_uuid() as due_key, gen_random_uuid() as income_key \gset
 insert into auth.users (id,email,raw_user_meta_data) values
-  (:'owner', :'owner' || '@pgtap.example', '{}'), (:'stranger', :'stranger' || '@pgtap.example', '{}');
+  (:'owner', :'owner' || '@pgtap.example', '{"legal":{"adult":true,"accepted":true,"authorized":true,"terms":"1","privacy":"1"}}'), (:'stranger', :'stranger' || '@pgtap.example', '{"legal":{"adult":true,"accepted":true,"authorized":true,"terms":"1","privacy":"1"}}');
 insert into auth.sessions (id,user_id) values (gen_random_uuid(),:'owner') returning id as owner_session \gset
 insert into auth.sessions (id,user_id) values (gen_random_uuid(),:'stranger') returning id as stranger_session \gset
 set local role authenticated;
