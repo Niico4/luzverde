@@ -5,7 +5,7 @@ import {
   creditSchema,
   incomeSchema,
   payAccountSchema,
-} from '../schema';
+} from '../validation';
 
 const baseCredit = {
   title: 'Crédito',
@@ -29,8 +29,11 @@ describe('financial schemas accept client-resolver and raw form values', () => {
     };
     for (const input of ['0.125', '0,125', 0.125]) {
       expect(
-        creditSchema.parse({ ...terms, interestRate: input }).interestRate,
-      ).toBe('0.125000');
+        creditSchema.parse({ ...terms, interestRate: input }),
+      ).toMatchObject({
+        mode: 'CALCULATED',
+        interestRate: '0.125000',
+      });
     }
     for (const input of ['1.234,56', '0.0000001', 1000, Infinity]) {
       expect(
@@ -71,8 +74,11 @@ describe('financial schemas accept client-resolver and raw form values', () => {
 
     expect(result.success).toBe(true);
     if (result.success) {
-      expect(result.data.principal).toBe('1200000.00');
-      expect(result.data.interestRate).toBe('24.000000');
+      expect(result.data).toMatchObject({
+        mode: 'CALCULATED',
+        principal: '1200000.00',
+        interestRate: '24.000000',
+      });
       expect(result.data.installmentCount).toBe(12);
     }
   });
@@ -87,7 +93,32 @@ describe('financial schemas accept client-resolver and raw form values', () => {
     });
 
     expect(result.success).toBe(true);
-    if (result.success) expect(result.data.principal).toBe('1200000.00');
+    if (result.success)
+      expect(result.data).toMatchObject({ principal: '1200000.00' });
+  });
+
+  it('accepts exact known installments without fabricating principal or interest', () => {
+    const terms = {
+      ...baseCredit,
+      mode: 'KNOWN',
+      knownInstallmentAmount: '185000,01',
+      installmentCount: '24',
+      historicalPaidInstallments: '4',
+      historicalPaidOn: '2027-05-01',
+    };
+    const parsed = creditSchema.parse(terms);
+    expect(parsed).toMatchObject({
+      mode: 'KNOWN',
+      knownInstallmentAmount: '185000.01',
+    });
+    expect(parsed).not.toHaveProperty('principal');
+    expect(parsed).not.toHaveProperty('interestRate');
+    for (const invalid of ['0', '0.001', '999999999999.99']) {
+      expect(
+        creditSchema.safeParse({ ...terms, knownInstallmentAmount: invalid })
+          .success,
+      ).toBe(false);
+    }
   });
 
   it('rejects a grouped amount instead of inferring its meaning', () => {

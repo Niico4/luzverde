@@ -103,7 +103,10 @@
 
 4. Todas las cuotas de un crédito deben generarse al momento de crear el crédito.
 
-5. Las cuotas del crédito deben generarse usando un modelo de amortización de cuota fija.
+5. Hay dos modalidades mensuales. `CALCULATED` genera un plan de amortización
+   de cuota fija a partir de capital y tasa. `KNOWN` genera cuotas del mismo
+   importe informado, sin deducir capital, tasa ni interés. La modalidad
+   no cambia al editar el crédito.
 
 6. Si la tasa del crédito es anual, debe convertirse a la tasa del periodo correspondiente antes de calcular las cuotas.
 
@@ -111,16 +114,20 @@
    - Número de cuota.
    - Fecha de vencimiento.
    - Valor de la cuota.
-   - Componente de capital.
-   - Componente de interés.
-   - Saldo restante.
+   - Componentes de capital e interés y saldo de capital restante,
+     solo para cuotas calculadas. Para cuotas conocidas los tres son `NULL`.
    - Estado.
 
-8. Las cuotas deben mantener consistencia entre capital, interés, valor de cuota y saldo restante.
+8. Las cuotas calculadas deben mantener consistencia entre capital, interés,
+   valor de cuota y saldo de capital. Las cuotas conocidas mantienen el
+   importe acordado en cada vencimiento y el total se valida antes de guardar.
 
-9. El saldo restante de un crédito debe disminuir progresivamente hasta llegar a cero en la última cuota.
+9. El saldo de capital calculado debe disminuir hasta la última cuota. El
+   saldo contractual de cualquiera de las dos modalidades es la suma de las
+   cuotas pendientes y vencidas.
 
-10. El saldo final de un crédito debe ser exactamente cero después de la última cuota.
+10. Después de la última cuota el saldo contractual es cero. En un plan
+    calculado el saldo de capital también debe terminar exactamente en cero.
 
 11. El redondeo debe controlarse a nivel de cuota.
 
@@ -145,6 +152,10 @@ con hasta seis decimales y sin agrupación de miles.
 19. Cuando una cuota vencida se paga tarde, su estado cambia a `paid late`.
 
 20. La fecha real de pago siempre debe registrarse.
+
+Para créditos importados, las cuotas históricas se reconstruyen con el
+importe del plan y una sola fecha indicada. No representan comprobantes
+individuales ni un historial con las fechas reales de cada pago.
 
 21. La fecha de vencimiento de la cuota debe permanecer inmutable.
 
@@ -172,7 +183,7 @@ con hasta seis decimales y sin agrupación de miles.
 
 33. La liquidación anticipada debe registrar el evento financiero necesario para cerrar el saldo pendiente.
 
-Distingue capital pendiente, total contractual e importe pagado confirmado.
+Distingue capital pendiente (si se conoce), total contractual e importe pagado confirmado.
 Solo el último se registra como egreso, en un movimiento único. Las cuotas
 pendientes o vencidas quedan `settled` y conservan su calendario, sin
 asignarles pagos ni fechas de pago individuales.
@@ -436,9 +447,10 @@ componentes del cálculo se leen en la misma instantánea.
 
 ### Credit Validation
 
-1. El monto del crédito debe ser válido.
+1. El capital inicial de un crédito calculado debe ser válido. Para cuotas
+   conocidas se valida el importe de la cuota y el total comprometido.
 
-2. La tasa de interés del crédito debe ser válida.
+2. Solo el crédito calculado requiere una tasa de interés válida.
 
 3. El número de cuotas del crédito debe ser válido.
 
@@ -446,7 +458,7 @@ componentes del cálculo se leen en la misma instantánea.
 
 5. El cálculo de cuotas debe completarse correctamente antes de crear el crédito.
 
-6. Un crédito no puede crearse si su plan de amortización no puede generarse de forma consistente.
+6. Un crédito no puede crearse si el plan de su modalidad no puede generarse de forma consistente.
 
 7. El pago de una cuota debe ser igual al valor de la cuota.
 

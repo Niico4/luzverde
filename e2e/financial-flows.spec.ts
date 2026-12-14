@@ -35,7 +35,7 @@ test("creates a credit, pays its installments and closes it", async ({ page }) =
   await expect(page).toHaveURL(/\/credits\/[0-9a-f-]+/, { timeout: 20_000 });
   expect(submissions).toHaveLength(1);
   await expect(page.getByRole("heading", { name: "Crédito E2E" })).toBeVisible();
-  await expect(page.getByText("Total pendiente según el plan")).toBeVisible();
+  await expect(page.getByText("Saldo pendiente según el plan")).toBeVisible();
 
   for (let installment = 0; installment < 2; installment += 1) {
     await page.reload();
@@ -144,7 +144,9 @@ test("settles a credit for the actual confirmed amount without paying each insta
   await expect(dialog.getByText(/Total contractual:/)).toContainText("$100.000,00");
   await dialog.getByLabel("Importe efectivamente pagado").fill("90000");
   await dialog.getByRole("button", { name: "Confirmar liquidación" }).click();
-  await expect(page.getByText("Liquidada", { exact: true })).toHaveCount(2);
+  await expect(
+    page.getByText("Liquidada", { exact: true }).filter({ visible: true }),
+  ).toHaveCount(2);
   await page.reload();
   await expect(page.getByText(/Liquidado por \$90\.000/)).toBeVisible();
   await expect(page.getByText("Pago de cuota", { exact: true })).toHaveCount(0);

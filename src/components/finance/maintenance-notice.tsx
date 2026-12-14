@@ -33,7 +33,7 @@ export const MaintenanceNotice = ({
       status="warning"
       className="rounded-2xl border border-border bg-surface p-4"
     >
-      <Alert.Indicator className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning-soft-foreground">
+      <Alert.Indicator className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-600">
         <IconAlertTriangle size={22} strokeWidth={1.75} aria-hidden="true" />
       </Alert.Indicator>
 

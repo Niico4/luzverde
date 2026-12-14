@@ -4,17 +4,18 @@ import {
   IconArrowDownLeft,
   IconArrowLeft,
   IconArrowUpRight,
+  IconChartBar,
 } from '@tabler/icons-react';
 import Link from 'next/link';
 
 import { MaintenanceNotice } from '@/components/finance/maintenance-notice';
-import { DistributionBars } from '@/components/finance/obligation-card';
+import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
 import { cn } from '@/lib/cn';
 import { formatDateLong } from '@/lib/dates';
 import { formatCOP, money } from '@/lib/money';
 import { getFinanceOverview } from '@/modules/finance/queries';
 
-import { DashboardEmptyState } from '../_components/dashboard-empty-state';
+import { DistributionBars } from './_components/distribution-bars';
 
 export const metadata = {
   title: 'Panorama financiero',
@@ -90,7 +91,7 @@ const MetricBreakdown = ({
             </span>
 
             {balance === null && (
-              <span className="typography--body-xs block font-medium text-warning-soft-foreground">
+              <span className="typography--body-xs block font-medium text-amber-600">
                 Sin confirmar
               </span>
             )}
@@ -124,7 +125,7 @@ const MetricBreakdown = ({
                 </span>
 
                 {amount === null && (
-                  <span className="typography--body-xs block font-medium text-warning-soft-foreground">
+                  <span className="typography--body-xs block font-medium text-amber-600">
                     Sin confirmar
                   </span>
                 )}
@@ -257,7 +258,7 @@ export default async function MetricsPage() {
               <dt
                 className={cn(
                   'typography--body-sm flex items-center gap-2 font-medium',
-                  isOverdue ? 'text-danger-soft-foreground' : 'text-muted',
+                  isOverdue ? 'text-red-600' : 'text-muted',
                 )}
               >
                 <Icon
@@ -299,8 +300,8 @@ export default async function MetricsPage() {
         {metrics.distribution.length > 0 ? (
           <DistributionBars items={metrics.distribution} />
         ) : (
-          <DashboardEmptyState
-            variant="projection"
+          <IllustratedEmptyState
+            icon={IconChartBar}
             title="Sin datos de distribución"
             description="Todavía no hay importes para mostrar por categoría."
           />

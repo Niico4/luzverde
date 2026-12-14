@@ -2,7 +2,7 @@
 
 import { createBrowserClient } from "@supabase/ssr";
 import { getPublicEnv } from "@/config/public-env";
-import type { Database } from "./database.types";
+import type { Database } from "./decimal-inputs";
 
 let client: ReturnType<typeof createBrowserClient<Database>> | null = null;
 

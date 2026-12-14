@@ -1,9 +1,14 @@
 'use client';
 
 import { Button, Modal, Typography } from '@heroui/react';
-import { IconAlertCircle, IconArrowRight } from '@tabler/icons-react';
+import {
+  IconAlertCircle,
+  IconArrowRight,
+  IconCalendarCheck,
+} from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 
+import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
 import { formatDateLong } from '@/lib/dates';
 import { useSignOut } from '@/modules/auth/auth-session-provider';
 import {
@@ -13,7 +18,6 @@ import {
 } from '@/modules/finance/agenda-contracts';
 import type { MaintenanceStatus } from '@/modules/finance/maintenance-contracts';
 
-import { DashboardEmptyState } from '../dashboard-empty-state';
 import { MovementList } from '../movement-list';
 import { WeeklyCalendar } from './weekly-calendar';
 
@@ -389,7 +393,7 @@ export const WeeklyAgenda = ({
         ) : (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-xl bg-danger-soft p-3 text-danger-soft-foreground"
+            className="flex items-start gap-2 rounded-xl bg-danger-soft p-3 text-red-600"
           >
             <IconAlertCircle
               size={18}
@@ -460,7 +464,7 @@ export const WeeklyAgenda = ({
             </div>
 
             {isDisplayedUnconfirmed && movementCount > 0 && (
-              <p className="typography--body-xs font-medium text-warning-soft-foreground">
+              <p className="typography--body-xs font-medium text-amber-600">
                 Podrían faltar algunos ingresos previstos.
               </p>
             )}
@@ -470,8 +474,8 @@ export const WeeklyAgenda = ({
             (movementCount > 0 ? (
               <MovementList entries={previewEntries} />
             ) : (
-              <DashboardEmptyState
-                variant="agenda"
+              <IllustratedEmptyState
+                icon={IconCalendarCheck}
                 title={
                   isDisplayedUnconfirmed
                     ? 'Sin movimientos para mostrar'
@@ -528,7 +532,7 @@ export const WeeklyAgenda = ({
                         </p>
 
                         {isDisplayedUnconfirmed && (
-                          <p className="typography--body-xs font-medium text-warning-soft-foreground">
+                          <p className="typography--body-xs font-medium text-amber-600">
                             Podrían faltar algunos ingresos previstos.
                           </p>
                         )}
@@ -557,7 +561,7 @@ export const WeeklyAgenda = ({
           <div className="mt-3 space-y-3">
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-xl bg-danger-soft p-3 text-danger-soft-foreground"
+              className="flex items-start gap-2 rounded-xl bg-danger-soft p-3 text-red-600"
             >
               <IconAlertCircle
                 size={18}

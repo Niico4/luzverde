@@ -49,7 +49,7 @@ export const MovementList = ({ entries, prefetch }: MovementListProps) => {
                   </p>
 
                   {entry.overdue && (
-                    <p className="typography--body-xs flex items-start gap-1 font-medium text-danger-soft-foreground tabular-nums">
+                    <p className="typography--body-xs flex items-start gap-1 font-medium text-red-600 tabular-nums">
                       <IconAlertCircle
                         size={13}
                         strokeWidth={1.75}

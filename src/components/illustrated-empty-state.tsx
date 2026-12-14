@@ -1,33 +1,24 @@
 import { Typography } from '@heroui/react';
-import {
-  IconCalendarCheck,
-  IconCalendarClock,
-  IconChartBar,
-} from '@tabler/icons-react';
+import { type Icon, IconCalendarCheck } from '@tabler/icons-react';
+import type { ReactNode } from 'react';
 
 import { cn } from '@/lib/cn';
 
-const illustrations = {
-  agenda: IconCalendarCheck,
-  upcoming: IconCalendarClock,
-  projection: IconChartBar,
-} as const;
-
-interface DashboardEmptyStateProps {
+interface IllustratedEmptyStateProps {
   title: string;
   description: string;
-  variant?: keyof typeof illustrations;
+  icon?: Icon;
+  action?: ReactNode;
   className?: string;
 }
 
-export const DashboardEmptyState = ({
+export const IllustratedEmptyState = ({
   title,
   description,
-  variant = 'agenda',
+  icon: IllustrationIcon = IconCalendarCheck,
+  action,
   className,
-}: DashboardEmptyStateProps) => {
-  const Icon = illustrations[variant];
-
+}: IllustratedEmptyStateProps) => {
   return (
     <div
       className={cn(
@@ -52,11 +43,11 @@ export const DashboardEmptyState = ({
 
         {/* Main illustration */}
         <span className="relative flex size-14 items-center justify-center rounded-2xl border border-border bg-surface text-accent">
-          <Icon size={29} strokeWidth={1.65} />
+          <IllustrationIcon size={29} strokeWidth={1.65} />
         </span>
 
         {/* Decorative details */}
-        <span className="bg-brand-luz-green absolute top-4 right-4 size-2 rounded-full" />
+        <span className="absolute top-4 right-4 size-2 rounded-full bg-accent/15" />
 
         <span className="absolute bottom-7 left-3 size-1.5 rounded-full bg-accent/30" />
 
@@ -86,6 +77,12 @@ export const DashboardEmptyState = ({
           {description}
         </Typography>
       </div>
+
+      {action && (
+        <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+          {action}
+        </div>
+      )}
     </div>
   );
 };

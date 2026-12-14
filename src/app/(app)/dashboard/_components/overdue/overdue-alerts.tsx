@@ -50,7 +50,7 @@ const OverdueList = ({ today, entries }: OverdueListProps) => {
                     {entry.description} · Venció el {formatDateLong(entry.date)}
                   </p>
 
-                  <span className="typography--body-xs inline-flex items-center gap-1.5 font-medium text-danger-soft-foreground tabular-nums">
+                  <span className="typography--body-xs inline-flex items-center gap-1.5 font-medium text-red-600 tabular-nums">
                     <IconAlertCircle
                       size={14}
                       strokeWidth={1.75}
@@ -119,7 +119,7 @@ const OverdueGroup = ({ today, entries, type }: OverdueGroupProps) => {
       <div className="min-w-0 flex-1 space-y-1">
         <h3
           id={id}
-          className="typography--body-xs font-medium text-danger-soft-foreground tabular-nums"
+          className="typography--body-xs font-medium text-red-600 tabular-nums"
         >
           {title}
         </h3>
@@ -173,7 +173,7 @@ export const OverdueAlerts = ({ today, entries }: OverdueListProps) => {
         )}
       >
         <header className="flex min-w-0 items-center gap-3 p-4">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-danger-soft text-danger-soft-foreground">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-danger-soft text-red-600">
             <IconAlertCircle size={23} strokeWidth={1.75} aria-hidden="true" />
           </span>
 

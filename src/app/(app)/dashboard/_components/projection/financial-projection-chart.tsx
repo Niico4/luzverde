@@ -1,16 +1,19 @@
 'use client';
 
 import { Typography } from '@heroui/react';
-import { IconAlertTriangle, IconInfoCircle } from '@tabler/icons-react';
+import {
+  IconAlertTriangle,
+  IconChartBar,
+  IconInfoCircle,
+} from '@tabler/icons-react';
 import { useState } from 'react';
 
+import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
 import { cn } from '@/lib/cn';
 import { formatDateCompact, parseISODate } from '@/lib/dates';
 import { formatCOP, money } from '@/lib/money';
 import type { MaintenanceStatus } from '@/modules/finance/maintenance-contracts';
 import type { FinancialProjectionData } from '@/modules/finance/pending-movements';
-
-import { DashboardEmptyState } from '../dashboard-empty-state';
 
 type Week = FinancialProjectionData['weeks'][number];
 
@@ -152,8 +155,8 @@ export const FinancialProjectionChart = ({
 
   if (maximum.isZero()) {
     return (
-      <DashboardEmptyState
-        variant="projection"
+      <IllustratedEmptyState
+        icon={IconChartBar}
         title={
           showReceivable ? 'Sin movimientos previstos' : 'Sin pagos previstos'
         }
@@ -351,7 +354,7 @@ export const FinancialProjectionChart = ({
           </dl>
 
           {selectedHasMorePayments && (
-            <p className="typography--body-xs flex items-start gap-1.5 font-medium text-warning-soft-foreground">
+            <p className="typography--body-xs flex items-start gap-1.5 font-medium text-amber-600">
               <IconAlertTriangle
                 size={15}
                 strokeWidth={1.75}
@@ -368,7 +371,7 @@ export const FinancialProjectionChart = ({
         className={cn(
           'flex items-start gap-2.5',
           observation.needsAttention
-            ? 'rounded-xl bg-warning-soft p-3'
+            ? 'rounded-xl bg-amber-100 p-3'
             : 'px-1 py-2',
         )}
       >
@@ -378,9 +381,7 @@ export const FinancialProjectionChart = ({
           aria-hidden="true"
           className={cn(
             'mt-0.5 shrink-0',
-            observation.needsAttention
-              ? 'text-warning-soft-foreground'
-              : 'text-muted',
+            observation.needsAttention ? 'text-amber-600' : 'text-muted',
           )}
         />
 
@@ -389,9 +390,7 @@ export const FinancialProjectionChart = ({
             type="body-sm"
             weight="medium"
             className={
-              observation.needsAttention
-                ? 'text-warning-soft-foreground'
-                : 'text-foreground'
+              observation.needsAttention ? 'text-amber-600' : 'text-foreground'
             }
           >
             {observation.title}

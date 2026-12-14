@@ -1,294 +1,291 @@
-"use client";
+'use client';
 
-import { IconCalculator, IconInfoCircle } from "@tabler/icons-react";
-import { useEffect, useRef, useState } from "react";
-import { Field, FormError } from "@/components/ui/field";
-import { Input, Select, Textarea } from "@/components/ui/input";
-import { SubmitButton } from "@/components/ui/submit-button";
-import { addMonthsCalendar, formatDateLong, todayInBogota } from "@/lib/dates";
-import { formatCOP } from "@/lib/money";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import { createRequestId, useActionForm } from "@/lib/use-action-form";
-import { createCreditAction, updateCreditAction } from "@/modules/finance/actions";
-import { creditSchema, creditTermsSchema } from "@/modules/finance/schema";
-import type { CategoryRow, CreditWithCategory } from "@/modules/finance/types";
+import {
+  Button,
+  I18nProvider,
+  Spinner,
+  Typography,
+  toast,
+} from '@heroui/react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { IconAlertCircle, IconCheck, IconPlus } from '@tabler/icons-react';
+import type { Route } from 'next';
+import Link from 'next/link';
+import { unstable_rethrow } from 'next/navigation';
+import { useRef } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 
-export function CreditForm({
-  categories,
-  credit,
-}: {
+import { isValidISODate, todayInBogota } from '@/lib/dates';
+import type { CategoryRow, CreditWithCategory } from '@/modules/finance/types';
+
+import { createCreditAction, updateCreditAction } from './actions';
+import { CreditGeneralFields } from './components/credit-general-fields';
+import { CreditHistoryFields } from './components/credit-history-fields';
+import { CreditModeSelector } from './components/credit-mode-selector';
+import { CreditPlanSummary } from './components/credit-plan-summary';
+import { CreditTermsFields } from './components/credit-terms-fields';
+import { useCreditPreview } from './hooks/use-credit-preview';
+import { type CreditInput, type CreditOutput, creditSchema } from './schema';
+
+interface CreditFormProps {
   categories: CategoryRow[];
   credit?: CreditWithCategory;
-}) {
+}
+
+export const CreditForm = ({ categories, credit }: CreditFormProps) => {
   const today = todayInBogota();
-  const requestIdRef = useRef<string | null>(null);
   const editing = Boolean(credit);
 
-  const { form, state, submit, pending } = useActionForm(
-    creditSchema,
-    async (values) => {
-      requestIdRef.current ??= createRequestId();
-      if (editing && credit) {
-        return updateCreditAction({ ...values, id: credit.id, requestId: requestIdRef.current });
-      }
-      return createCreditAction({ ...values, requestId: requestIdRef.current });
+  const requestIdRef = useRef<string | null>(null);
+
+  const form = useForm<CreditInput, unknown, CreditOutput>({
+    resolver: zodResolver(creditSchema),
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
+    defaultValues: {
+      title: credit?.title ?? '',
+      creditorName: credit?.creditor_name ?? '',
+      description: credit?.description ?? '',
+      categoryId: credit?.category_id ?? '',
+      mode: credit?.mode ?? 'KNOWN',
+      principal: credit?.principal_amount ?? '',
+      interestRate: credit?.interest_rate ?? '',
+      knownInstallmentAmount: credit?.known_installment_amount ?? '',
+      ...(credit?.rate_type ? { rateType: credit.rate_type } : {}),
+      installmentCount: credit ? String(credit.installment_count) : '',
+      startDate: credit?.start_date ?? '',
+      firstDueDate: credit?.first_due_date ?? '',
+      historicalPaidInstallments: '0',
+      historicalPaidOn: '',
     },
-    {
-      title: credit?.title ?? "",
-      creditorName: credit?.creditor_name ?? "",
-      description: credit?.description ?? "",
-      categoryId: credit?.category_id ?? "",
-      principal: credit ? String(credit.principal_amount) : "",
-      interestRate: credit ? String(credit.interest_rate) : "",
-      rateType: credit?.rate_type ?? "EA",
-      installmentCount: String(credit?.installment_count ?? 12),
-      startDate: credit?.start_date ?? today,
-      firstDueDate: credit?.first_due_date ?? addMonthsCalendar(today, 1),
-      historicalPaidInstallments: "0",
-      historicalPaidOn: "",
-    },
-  );
+  });
 
   const {
-    register,
-    watch,
-    formState: { errors },
+    control,
+    handleSubmit,
+    setError,
+    clearErrors,
+    formState: { errors, isSubmitting },
   } = form;
 
-  const principalValue = String(watch("principal") ?? "");
-  const rateValue = String(watch("interestRate") ?? "");
-  const rateType = watch("rateType") ?? "EA";
-  const countValue = String(watch("installmentCount") ?? "");
-  const firstDueDate = String(watch("firstDueDate") ?? "");
-  const historical = Number(watch("historicalPaidInstallments") ?? 0);
-
-  const previewKey = JSON.stringify([
-    principalValue,
-    rateValue,
+  const [
+    selectedMode,
+    principal,
+    interestRate,
     rateType,
-    countValue,
+    knownInstallmentAmount,
+    installmentCount,
+    startDate,
     firstDueDate,
-  ]);
-  const [plan, setPlan] = useState<{
-    key: string;
-    installmentAmount: string;
-    total: string;
-    interest: string;
-  } | null>(null);
-  const preview = plan?.key === previewKey ? plan : null;
-  useEffect(() => {
-    const terms = creditTermsSchema.safeParse({
-      principal: principalValue,
-      interestRate: rateValue,
-      rateType,
-      installmentCount: countValue,
-      firstDueDate,
-    });
-    if (!terms.success) return;
-    const abort = new AbortController();
-    const timer = window.setTimeout(async () => {
-      const { data: rows } = await createSupabaseBrowserClient()
-        .rpc("preview_credit_plan", {
-          p_principal: terms.data.principal,
-          p_rate_percent: terms.data.interestRate,
-          p_rate_type: terms.data.rateType,
-          p_installments: terms.data.installmentCount,
-          p_first_due_date: terms.data.firstDueDate,
-        })
-        .abortSignal(abort.signal)
-        .single();
-      if (!rows || abort.signal.aborted) return;
-      setPlan({
-        key: previewKey,
-        installmentAmount: rows.installment_amount,
-        total: rows.total,
-        interest: rows.interest,
-      });
-    }, 250);
-    return () => {
-      window.clearTimeout(timer);
-      abort.abort();
+    historicalPaidInstallments,
+  ] = useWatch({
+    control,
+    name: [
+      'mode',
+      'principal',
+      'interestRate',
+      'rateType',
+      'knownInstallmentAmount',
+      'installmentCount',
+      'startDate',
+      'firstDueDate',
+      'historicalPaidInstallments',
+    ],
+  });
+
+  const mode = selectedMode ?? 'KNOWN';
+
+  const historical = Number(historicalPaidInstallments ?? 0);
+
+  const hasValidSchedule =
+    Boolean(startDate) &&
+    Boolean(firstDueDate) &&
+    isValidISODate(startDate ?? '') &&
+    isValidISODate(firstDueDate ?? '') &&
+    (firstDueDate ?? '') > (startDate ?? '');
+
+  const preview = useCreditPreview({
+    mode,
+    principal,
+    interestRate,
+    rateType,
+    knownInstallmentAmount,
+    installmentCount,
+    firstDueDate: hasValidSchedule ? (firstDueDate ?? '') : '',
+  });
+
+  const cancelHref = (
+    credit ? `/credits/${credit.id}` : '/obligations?view=creditos'
+  ) as Route;
+
+  const onSubmit = async (values: CreditOutput) => {
+    clearErrors('root.server');
+
+    requestIdRef.current ??= crypto.randomUUID();
+
+    const payload = {
+      ...values,
+      requestId: requestIdRef.current,
     };
-  }, [previewKey, principalValue, rateValue, rateType, countValue, firstDueDate]);
+
+    try {
+      const result = credit
+        ? await updateCreditAction({
+            ...payload,
+            id: credit.id,
+          })
+        : await createCreditAction(payload);
+
+      if (result.status === 'error') {
+        const message = result.message ?? 'No pudimos guardar el crédito.';
+
+        setError('root.server', { message });
+
+        toast.danger(message);
+      }
+    } catch (error) {
+      unstable_rethrow(error);
+
+      const message =
+        'No pudimos confirmar el resultado de la operación. Verifica el crédito antes de volver a intentarlo.';
+
+      setError('root.server', { message });
+
+      toast.danger(message);
+    }
+  };
 
   return (
-    <form onSubmit={submit} className="space-y-5" noValidate>
-      <FormError message={state.status === "error" ? state.message : undefined} />
+    <I18nProvider locale="es-CO">
+      <form
+        onSubmit={(event) => {
+          const activeElement = document.activeElement;
 
-      <div className="form-section">
-        <h2 className="text-[15px] font-semibold text-ink">Datos del crédito</h2>
-        <Field label="Nombre" htmlFor="title" error={errors.title?.message}>
-          <Input id="title" placeholder="Ej. Crédito de la moto" {...register("title")} />
-        </Field>
-        <Field
-          label="Entidad o acreedor"
-          htmlFor="creditorName"
-          optional
-          error={errors.creditorName?.message}
-        >
-          <Input id="creditorName" placeholder="Ej. Bancolombia" {...register("creditorName")} />
-        </Field>
-        <Field label="Categoría" htmlFor="categoryId" error={errors.categoryId?.message}>
-          <Select id="categoryId" {...register("categoryId")}>
-            <option value="">Sin categoría</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field
-          label="Descripción"
-          htmlFor="description"
-          optional
-          error={errors.description?.message}
-        >
-          <Textarea id="description" rows={2} {...register("description")} />
-        </Field>
-      </div>
-
-      <div className="form-section">
-        <h2 className="text-[15px] font-semibold text-ink">Monto y condiciones</h2>
-        <Field
-          label="Monto del crédito"
-          htmlFor="principal"
-          hint="Escribe el valor en pesos sin separar los miles, por ejemplo 1500000,50."
-          error={errors.principal?.message}
-        >
-          <Input
-            id="principal"
-            inputMode="decimal"
-            placeholder="1500000"
-            {...register("principal")}
-          />
-        </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field
-            label="Tasa de interés"
-            htmlFor="interestRate"
-            hint="Porcentaje, hasta 6 decimales."
-            error={errors.interestRate?.message}
-          >
-            <Input
-              id="interestRate"
-              inputMode="decimal"
-              placeholder="24"
-              {...register("interestRate")}
-            />
-          </Field>
-          <Field
-            label="Tipo de tasa"
-            htmlFor="rateType"
-            hint="Usa el tipo que figura en tu contrato: anual o mensual."
-          >
-            <Select id="rateType" {...register("rateType")}>
-              <option value="EA">Efectiva anual (EA)</option>
-              <option value="PERIODIC">Periódica mensual</option>
-            </Select>
-          </Field>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <Field
-            label="Número de cuotas"
-            htmlFor="installmentCount"
-            error={errors.installmentCount?.message}
-          >
-            <Input
-              id="installmentCount"
-              inputMode="numeric"
-              placeholder="12"
-              {...register("installmentCount")}
-            />
-          </Field>
-          <Field label="Fecha de inicio" htmlFor="startDate" error={errors.startDate?.message}>
-            <Input id="startDate" type="date" {...register("startDate")} />
-          </Field>
-        </div>
-        <Field
-          label="Primer vencimiento"
-          htmlFor="firstDueDate"
-          hint={
-            preview
-              ? `La última cuota vence el ${formatDateLong(addMonthsCalendar(firstDueDate, Number(countValue) - 1))}.`
-              : undefined
+          // Confirma los campos numéricos de cantidades
+          // antes de que React Hook Form valide sus valores.
+          if (
+            activeElement instanceof HTMLInputElement &&
+            activeElement.hasAttribute('data-credit-number')
+          ) {
+            activeElement.blur();
           }
-          error={errors.firstDueDate?.message}
-        >
-          <Input id="firstDueDate" type="date" {...register("firstDueDate")} />
-        </Field>
-      </div>
 
-      {preview ? (
-        <div className="rounded-3xl bg-brand-dark p-4 text-white">
-          <div className="flex items-center gap-2 text-xs font-medium text-white/70">
-            <IconCalculator size={16} /> Estimación con cuota fija
-          </div>
-          <p className="mt-2 text-[28px] font-semibold tracking-[-0.02em]">
-            {formatCOP(preview.installmentAmount)}
-          </p>
-          <p className="text-sm text-white/70">valor aproximado de cada cuota</p>
-          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/15 pt-3 text-sm">
-            <div>
-              <p className="text-white/60">Interés total</p>
-              <p className="font-medium">{formatCOP(preview.interest)}</p>
-            </div>
-            <div>
-              <p className="text-white/60">Total a pagar</p>
-              <p className="font-medium">{formatCOP(preview.total)}</p>
-            </div>
-          </div>
-        </div>
-      ) : null}
-
-      {!editing ? (
-        <div className="form-section">
-          <div className="flex items-start gap-2">
-            <IconInfoCircle size={18} className="mt-0.5 shrink-0 text-ink-faint" />
-            <div>
-              <h2 className="text-[15px] font-semibold text-ink">¿Ya llevas pagos?</h2>
-              <p className="text-[13px] text-ink-soft">
-                Registra cuántas cuotas ya pagaste para que tu historial y saldo empiecen al día.
-              </p>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Field
-              label="Cuotas ya pagadas"
-              htmlFor="historicalPaidInstallments"
-              error={errors.historicalPaidInstallments?.message}
-            >
-              <Input
-                id="historicalPaidInstallments"
-                inputMode="numeric"
-                placeholder="0"
-                {...register("historicalPaidInstallments")}
-              />
-            </Field>
-            {historical > 0 ? (
-              <Field
-                label="Último pago"
-                htmlFor="historicalPaidOn"
-                error={errors.historicalPaidOn?.message}
-              >
-                <Input
-                  id="historicalPaidOn"
-                  type="date"
-                  max={today}
-                  {...register("historicalPaidOn")}
-                />
-              </Field>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
-
-      <SubmitButton
-        pending={pending}
-        pendingLabel={editing ? "Guardando cambios…" : "Crear crédito"}
+          void handleSubmit(onSubmit)(event);
+        }}
+        noValidate
+        className="@container min-w-0 space-y-4"
       >
-        {editing ? "Guardar cambios" : "Crear crédito"}
-      </SubmitButton>
-    </form>
+        {errors.root?.server?.message && (
+          <div
+            role="alert"
+            className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4"
+          >
+            <IconAlertCircle
+              size={20}
+              strokeWidth={1.75}
+              className="mt-0.5 shrink-0 text-red-600"
+              aria-hidden="true"
+            />
+
+            <div className="min-w-0 space-y-1">
+              <Typography
+                type="body-sm"
+                weight="semibold"
+                className="text-red-600"
+              >
+                No pudimos guardar el crédito
+              </Typography>
+
+              <Typography
+                type="body-sm"
+                className="wrap-break-word text-red-600"
+              >
+                {errors.root.server.message}
+              </Typography>
+            </div>
+          </div>
+        )}
+
+        <div className="grid min-w-0 items-start gap-4 @min-[860px]:grid-cols-[minmax(0,1fr)_320px] @min-[1100px]:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="flex min-w-0 flex-col gap-4">
+            <Controller
+              name="mode"
+              control={control}
+              render={({ field, fieldState }) => (
+                <CreditModeSelector
+                  name={field.name}
+                  value={mode}
+                  onChange={(value) => {
+                    clearErrors([
+                      'principal',
+                      'interestRate',
+                      'rateType',
+                      'knownInstallmentAmount',
+                    ]);
+
+                    field.onChange(value);
+                  }}
+                  onBlur={field.onBlur}
+                  editing={editing}
+                  disabled={isSubmitting}
+                  error={fieldState.error?.message}
+                />
+              )}
+            />
+
+            <CreditGeneralFields form={form} categories={categories} />
+
+            <CreditTermsFields form={form} mode={mode} today={today} />
+
+            {!editing && <CreditHistoryFields form={form} today={today} />}
+          </div>
+
+          <aside className="flex min-w-0 flex-col gap-3 @min-[860px]:sticky @min-[860px]:top-24">
+            <CreditPlanSummary
+              mode={mode}
+              preview={preview.state}
+              installmentCount={String(installmentCount ?? '')}
+              firstDueDate={firstDueDate ?? ''}
+              historicalPaidInstallments={historical}
+              onRetry={preview.retry}
+            />
+
+            <div className="grid min-w-0 gap-2">
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                fullWidth
+                isPending={isSubmitting}
+                isDisabled={isSubmitting}
+              >
+                {isSubmitting ? (
+                  <Spinner size="sm" color="current" aria-hidden="true" />
+                ) : editing ? (
+                  <IconCheck size={18} strokeWidth={1.75} aria-hidden="true" />
+                ) : (
+                  <IconPlus size={18} strokeWidth={1.75} aria-hidden="true" />
+                )}
+
+                {isSubmitting
+                  ? 'Guardando crédito…'
+                  : editing
+                    ? 'Guardar cambios'
+                    : 'Crear crédito'}
+              </Button>
+
+              {!isSubmitting && (
+                <Link
+                  href={cancelHref}
+                  className="button button--ghost button--lg w-full"
+                >
+                  Cancelar
+                </Link>
+              )}
+            </div>
+          </aside>
+        </div>
+      </form>
+    </I18nProvider>
   );
-}
+};
