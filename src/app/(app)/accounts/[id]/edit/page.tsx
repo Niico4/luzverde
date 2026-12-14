@@ -1,58 +1,90 @@
-import { IconArrowLeft } from "@tabler/icons-react";
-import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound } from "next/navigation";
-import { AccountForm } from "@/modules/accounts/account-form";
-import { requireUser } from "@/modules/auth/session";
-import { getAccountDetail } from "@/modules/finance/queries";
+import { Typography } from '@heroui/react';
+import { IconArrowLeft, IconLock } from '@tabler/icons-react';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
 
-export const metadata: Metadata = { title: "Editar cuenta simple" };
+import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
+import { money } from '@/lib/money';
+import { AccountForm } from '@/modules/accounts/account-form';
+import { requireUser } from '@/modules/auth/session';
+import { getAccountDetail } from '@/modules/finance/queries';
 
-export default async function EditAccountPage({ params }: { params: Promise<{ id: string }> }) {
+export const metadata: Metadata = {
+  title: 'Editar cuenta',
+};
+
+interface EditAccountPageProps {
+  params: Promise<{
+    id: string;
+  }>;
+}
+
+export default async function EditAccountPage({
+  params,
+}: EditAccountPageProps) {
   await requireUser();
+
   const { id } = await params;
   const detail = await getAccountDetail(id);
+
   if (!detail) notFound();
 
-  const blocked =
-    detail.payments.length > 0 || detail.reschedules.length > 0 || detail.account.state === "paid";
+  const { account, payments, reschedules, categoryOptions } = detail;
 
-  if (blocked) {
-    return (
-      <div className="pt-2">
-        <Link
-          href={`/accounts/${id}`}
-          className="inline-flex items-center gap-1 text-sm text-ink-soft"
-        >
-          <IconArrowLeft size={17} /> Volver a la cuenta
-        </Link>
-        <div className="mt-6 rounded-3xl border border-line bg-surface p-5">
-          <h1 className="text-xl font-bold">No se puede editar esta cuenta</h1>
-          <p className="mt-2 text-sm text-ink-soft">
-            Ya tiene pagos o reprogramaciones registradas. Para cambiar la fecha usa Reprogramar.
-          </p>
-        </div>
-      </div>
-    );
-  }
+  const receivable = account.type === 'ACCOUNT_RECEIVABLE';
+
+  const isOpen =
+    account.state !== 'paid' && money(account.remaining_balance).gt(0);
+
+  const hasPayments = payments.length > 0;
+  const hasReschedules = reschedules.length > 0;
+
+  const canEdit = isOpen && !hasPayments && !hasReschedules;
+
+  const blockedReason = !isOpen
+    ? 'Esta cuenta está cerrada. Sus datos se conservan como parte de tu historial financiero.'
+    : hasPayments
+      ? `Esta cuenta ya tiene ${receivable ? 'cobros' : 'pagos'} registrados. Para conservar tu historial financiero, no es posible modificar sus condiciones originales.`
+      : 'Esta cuenta ya tiene reprogramaciones registradas. Si necesitas cambiar su vencimiento, utiliza la opción Reprogramar.';
 
   return (
-    <div className="pb-6">
-      <div className="pt-2">
+    <div className="flex min-w-0 flex-col gap-5 pb-6">
+      <header className="space-y-4">
         <Link
           href={`/accounts/${id}`}
-          className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-ink-soft"
+          className="typography--body-sm inline-flex min-h-10 items-center gap-2 rounded-lg font-medium text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:transition-colors"
         >
-          <IconArrowLeft size={17} /> Volver
+          <IconArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
+          Volver a la cuenta
         </Link>
-      </div>
-      <div className="mt-4 mb-6">
-        <h1 className="text-[26px] font-bold tracking-[-0.02em]">Editar cuenta</h1>
-        <p className="mt-1 text-sm text-ink-soft">
-          Puedes ajustar los datos mientras no haya pagos registrados.
-        </p>
-      </div>
-      <AccountForm categories={detail.categoryOptions} account={detail.account} />
+
+        <div className="space-y-1.5">
+          <Typography type="h1">Editar cuenta</Typography>
+
+          <Typography type="body-sm" color="muted">
+            Actualiza la información y las condiciones de tu cuenta{' '}
+            {receivable ? 'por cobrar' : 'por pagar'}.
+          </Typography>
+        </div>
+      </header>
+
+      {canEdit ? (
+        <AccountForm categories={categoryOptions} account={account} />
+      ) : (
+        <section className="rounded-2xl border border-border bg-surface p-6 sm:p-10">
+          <IllustratedEmptyState
+            icon={IconLock}
+            title="Esta cuenta no se puede editar"
+            description={blockedReason}
+            action={
+              <Link href={`/accounts/${id}`} className="button button--primary">
+                Volver a la cuenta
+              </Link>
+            }
+          />
+        </section>
+      )}
     </div>
   );
 }

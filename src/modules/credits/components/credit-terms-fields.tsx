@@ -18,6 +18,9 @@ import { IconInfoCircle } from '@tabler/icons-react';
 import { useState } from 'react';
 import { Controller, useWatch } from 'react-hook-form';
 
+import { DatePickerCalendar } from '@/components/date-picker-calendar';
+
+import { FieldHelp } from '../../../components/field-help';
 import {
   type CreditFormInstance,
   INTEGER_FORMAT,
@@ -27,7 +30,6 @@ import {
   toNumber,
   toNumberInput,
 } from '../credit-form-utils';
-import { CreditCalendar, FieldHelp } from './credit-form-support';
 import type { CreditMode } from './credit-mode-selector';
 
 const INSTALLMENT_OPTIONS = [3, 6, 9, 12, 18, 24, 36, 48, 60, 72, 84, 120];
@@ -425,7 +427,7 @@ export const CreditTermsFields = ({
                 <FieldError>{fieldState.error?.message}</FieldError>
 
                 <DatePicker.Popover>
-                  <CreditCalendar label={label} />
+                  <DatePickerCalendar label={label} />
                 </DatePicker.Popover>
               </DatePicker>
             )}

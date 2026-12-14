@@ -14,6 +14,9 @@ import { IconInfoCircle } from '@tabler/icons-react';
 import { useState } from 'react';
 import { Controller, useWatch } from 'react-hook-form';
 
+import { DatePickerCalendar } from '@/components/date-picker-calendar';
+
+import { FieldHelp } from '../../../components/field-help';
 import {
   type CreditFormInstance,
   INTEGER_FORMAT,
@@ -23,7 +26,6 @@ import {
   toNumber,
   toNumberInput,
 } from '../credit-form-utils';
-import { CreditCalendar, FieldHelp } from './credit-form-support';
 
 interface CreditHistoryFieldsProps {
   form: CreditFormInstance;
@@ -205,7 +207,7 @@ export const CreditHistoryFields = ({
                     <FieldError>{fieldState.error?.message}</FieldError>
 
                     <DatePicker.Popover>
-                      <CreditCalendar label="Fecha del último pago" />
+                      <DatePickerCalendar label="Fecha del último pago" />
                     </DatePicker.Popover>
                   </DatePicker>
                 )}
