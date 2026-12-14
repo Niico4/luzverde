@@ -26,12 +26,11 @@ export const OverdueModal = ({
       <Button
         variant="ghost"
         aria-label={`${actionLabel}: ${title}`}
-        className="group text-danger-soft-foreground data-[hovered=true]:bg-danger/10 data-[pressed=true]:bg-danger/15 min-h-11 w-auto gap-1.5 px-2 text-sm font-medium"
+        className="group size-11 min-w-0 shrink-0 rounded-full border border-border bg-surface p-0 text-muted data-[hovered=true]:bg-default data-[hovered=true]:text-foreground"
       >
-        {actionLabel}
-
         <IconChevronRight
-          size={16}
+          size={19}
+          strokeWidth={1.75}
           aria-hidden="true"
           className="motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
         />
@@ -44,20 +43,20 @@ export const OverdueModal = ({
           size="lg"
           className="max-sm:p-0"
         >
-          <Modal.Dialog className="max-h-[85dvh] gap-3 overflow-hidden max-sm:mt-auto max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-t-3xl max-sm:rounded-b-none max-sm:px-4 max-sm:pt-5 max-sm:pb-4">
+          <Modal.Dialog className="max-h-[85dvh] gap-4 overflow-hidden max-sm:mt-auto max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-t-3xl max-sm:rounded-b-none max-sm:px-4 max-sm:pt-5 max-sm:pb-4">
             <Modal.CloseTrigger aria-label="Cerrar" className="size-11" />
 
-            <Modal.Header className="shrink-0 gap-3 sm:gap-4">
+            <Modal.Header className="shrink-0 gap-4">
               <Modal.Heading className="typography--h2 pr-12">
                 {title}
               </Modal.Heading>
 
-              <div className="bg-danger-soft space-y-1 rounded-xl p-3 sm:p-4">
-                <p className="typography--body-sm text-danger-soft-foreground font-medium">
+              <div className="space-y-2 rounded-2xl bg-danger-soft p-4">
+                <p className="typography--body-sm font-medium text-red-600">
                   {totalLabel}
                 </p>
 
-                <p className="text-foreground text-2xl font-semibold tracking-tight wrap-anywhere tabular-nums sm:text-3xl">
+                <p className="text-2xl font-semibold tracking-tight wrap-anywhere text-foreground tabular-nums sm:text-3xl">
                   {total}
                 </p>
               </div>

@@ -1,39 +1,48 @@
+import { Typography } from '@heroui/react';
 import { IconArrowLeft } from '@tabler/icons-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
-import { ProfileForm } from '@/app/(app)/settings/profile/profile-form';
-import { ProviderButtons } from '@/modules/auth/oauth/provider-buttons';
-import { enabledProviders } from '@/modules/auth/oauth/providers';
 import { requireUser } from '@/modules/auth/session';
 
-export const metadata: Metadata = { title: 'Perfil' };
+import { ProfileAccess } from './_components/profile-access';
+import { ProfileForm } from './_components/profile-form';
+
+export const metadata: Metadata = {
+  title: 'Perfil',
+};
 
 export default async function ProfilePage() {
   const user = await requireUser();
+
   return (
-    <div className="pb-6">
-      <div className="pt-2">
+    <div className="@container flex min-w-0 flex-col gap-6 pb-6">
+      <header className="min-w-0 space-y-4">
         <Link
           href="/settings"
-          className="text-ink-soft inline-flex min-h-11 items-center gap-1 text-sm font-medium"
+          className="typography--body-sm inline-flex min-h-10 items-center gap-2 rounded-lg font-medium text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:transition-colors"
         >
-          <IconArrowLeft size={17} /> Ajustes
+          <IconArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
+          Ajustes
         </Link>
-      </div>
-      <div className="mt-4 mb-6">
-        <h1 className="text-[26px] font-bold tracking-[-0.02em]">Tu perfil</h1>
-        <p className="text-ink-soft mt-1 text-sm">
-          Así te saludamos dentro de LuzVerde.
-        </p>
-      </div>
+
+        <div className="space-y-1">
+          <Typography type="h1">Tu perfil</Typography>
+
+          <p className="typography--body-sm text-muted">
+            Administra tu información personal y tus métodos de acceso.
+          </p>
+        </div>
+      </header>
+
       <ProfileForm
         firstName={user.firstName}
         lastName={user.lastName}
         avatarUrl={user.avatarUrl ?? ''}
         email={user.email}
       />
-      <ProviderButtons providers={enabledProviders()} linked={user.providers} />
+
+      <ProfileAccess linked={user.providers} />
     </div>
   );
 }

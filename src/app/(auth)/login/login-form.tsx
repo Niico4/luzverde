@@ -33,7 +33,7 @@ export const LoginForm = ({ providers }: LoginFormProps) => {
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors, isReady, isSubmitting },
   } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
@@ -82,6 +82,7 @@ export const LoginForm = ({ providers }: LoginFormProps) => {
 
       <Form
         className="flex w-full flex-col gap-4"
+        method="post"
         validationBehavior="aria"
         onSubmit={handleSubmit(onSubmit)}
       >
@@ -119,7 +120,7 @@ export const LoginForm = ({ providers }: LoginFormProps) => {
           labelAction={
             <Link
               href="/forgot-password"
-              className="typography--body-sm text-accent font-medium hover:underline"
+              className="typography--body-sm font-medium text-accent hover:underline"
             >
               ¿La olvidaste?
             </Link>
@@ -131,6 +132,7 @@ export const LoginForm = ({ providers }: LoginFormProps) => {
           type="submit"
           variant="primary"
           size="lg"
+          isDisabled={!isReady}
           isPending={isSubmitting}
           className="rounded-xl"
         >
@@ -149,7 +151,7 @@ export const LoginForm = ({ providers }: LoginFormProps) => {
           <div className="flex items-center gap-4">
             <Separator className="flex-1" />
 
-            <span className="typography--body-xs text-muted shrink-0">
+            <span className="typography--body-xs shrink-0 text-muted">
               o bien
             </span>
 
@@ -160,11 +162,11 @@ export const LoginForm = ({ providers }: LoginFormProps) => {
         </div>
       )}
 
-      <p className="typography--body-sm text-muted text-center">
+      <p className="typography--body-sm text-center text-muted">
         ¿Aún no tienes cuenta?{' '}
         <Link
           href="/register"
-          className="text-accent font-semibold hover:underline"
+          className="font-semibold text-accent hover:underline"
         >
           Crear cuenta
         </Link>

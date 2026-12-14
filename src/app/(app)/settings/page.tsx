@@ -1,116 +1,30 @@
-import {
-  IconBell,
-  IconCategory,
-  IconChevronRight,
-  IconLogout,
-  IconUser,
-} from "@tabler/icons-react";
-import type { Metadata } from "next";
-import Link from "next/link";
-import { Card, SectionHeader } from "@/components/ui/card";
-import { Sheet } from "@/components/ui/sheet";
-import { SubmitButton } from "@/components/ui/submit-button";
-import { signOutAction } from "@/modules/auth/actions";
-import { requireUser } from "@/modules/auth/session";
-import { NotificationPreferencesForm } from "@/modules/notifications/preferences-form";
-import {
-  getNotificationPreferences,
-} from "@/modules/notifications/queries";
+import type { Metadata } from 'next';
 
-export const metadata: Metadata = { title: "Ajustes" };
+import { requireUser } from '@/modules/auth/session';
+import { getNotificationPreferences } from '@/modules/notifications/queries';
 
-function initials(first: string, last: string) {
-  const value = `${first.charAt(0)}${last.charAt(0)}`.trim();
-  return value || "LV";
-}
+import { SettingsAccount } from './_components/settings-account';
+import { SettingsHeader } from './_components/settings-header';
+import { SettingsPreferences } from './_components/settings-preferences';
+import { SettingsSupport } from './_components/settings-support';
+
+export const metadata: Metadata = {
+  title: 'Ajustes',
+};
 
 export default async function SettingsPage() {
   const user = await requireUser();
   const preferences = await getNotificationPreferences();
 
   return (
-    <div className="pb-6">
-      <header className="mb-5 pt-2">
-        <h1 className="text-[26px] font-bold tracking-[-0.02em]">Ajustes</h1>
-        <p className="mt-1 text-sm text-ink-soft">Tu cuenta, recordatorios y organización.</p>
-      </header>
+    <div className="@container flex min-w-0 flex-col gap-6 pb-6">
+      <SettingsHeader />
 
-      <Card className="flex items-center gap-3">
-        <span className="flex size-12 items-center justify-center rounded-2xl bg-brand-dark text-lg font-semibold text-white">
-          {initials(user.firstName, user.lastName)}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-semibold">{user.fullName}</p>
-          <p className="truncate text-[13px] text-ink-soft">{user.email}</p>
-        </div>
-        <Link
-          href="/settings/profile"
-          className="inline-flex size-11 items-center justify-center rounded-full text-ink-soft hover:bg-surface-subtle"
-          aria-label="Editar perfil"
-        >
-          <IconUser size={20} />
-        </Link>
-      </Card>
+      <SettingsAccount user={user} />
 
-      <section className="mt-6">
-        <SectionHeader title="Organización" />
-        <div className="space-y-2">
-          <Link
-            href="/settings/categories"
-            className="flex items-center gap-3 border-b border-line py-3"
-          >
-            <span className="flex size-9 items-center justify-center rounded-xl bg-mint-soft text-brand-dark">
-              <IconCategory size={18} />
-            </span>
-            <div className="flex-1">
-              <p className="text-[14px] font-medium">Categorías</p>
-              <p className="text-[12px] text-ink-soft">Crea, oculta y organiza tus categorías.</p>
-            </div>
-            <IconChevronRight size={18} className="text-ink-faint" />
-          </Link>
-          <Link href="/notifications" className="flex items-center gap-3 border-b border-line py-3">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-[#eef3ff] text-[#3a5f9d]">
-              <IconBell size={18} />
-            </span>
-            <div className="flex-1">
-              <p className="text-[14px] font-medium">Notificaciones</p>
-              <p className="text-[12px] text-ink-soft">Revisa tus recordatorios recientes.</p>
-            </div>
-            <IconChevronRight size={18} className="text-ink-faint" />
-          </Link>
-        </div>
-      </section>
+      <SettingsPreferences emailEnabled={preferences.email_enabled} />
 
-      <section className="mt-6">
-        <SectionHeader title="Recordatorios" />
-        <Card className="space-y-4">
-          <NotificationPreferencesForm
-            emailEnabled={preferences.email_enabled}
-          />
-        </Card>
-      </section>
-
-      <section className="mt-6">
-        <SectionHeader title="Cuenta" />
-        <div className="space-y-2">
-          <Sheet
-            title="¿Cerrar sesión?"
-            trigger={
-              <button
-                type="button"
-                className="flex w-full items-center gap-3 rounded-2xl border border-line bg-surface p-4 text-left"
-              >
-                <IconLogout size={19} className="text-error" />
-                <span className="flex-1 text-[14px] font-medium text-error">Cerrar sesión</span>
-              </button>
-            }
-          >
-            <form action={signOutAction}>
-              <SubmitButton>Confirmar cierre de sesión</SubmitButton>
-            </form>
-          </Sheet>
-        </div>
-      </section>
+      <SettingsSupport />
     </div>
   );
 }

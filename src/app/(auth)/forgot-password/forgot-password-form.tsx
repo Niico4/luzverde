@@ -135,7 +135,7 @@ export const ForgotPasswordForm = () => {
         <div className="flex justify-center">
           <Link
             href="/login"
-            className="typography--body-sm text-accent inline-flex items-center gap-2 font-medium hover:underline"
+            className="typography--body-sm inline-flex items-center gap-2 font-medium text-accent hover:underline"
           >
             <IconArrowLeft size={16} stroke={1.5} aria-hidden="true" />
             Volver a iniciar sesión

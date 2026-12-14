@@ -26,7 +26,7 @@ interface OverdueGroupProps extends OverdueListProps {
 
 const OverdueList = ({ today, entries }: OverdueListProps) => {
   return (
-    <ul className="divide-border divide-y">
+    <ul className="@container divide-y divide-border">
       {entries.map((entry) => {
         const days = daysBetween(entry.date, today);
 
@@ -38,33 +38,34 @@ const OverdueList = ({ today, entries }: OverdueListProps) => {
             <Link
               href={entry.href as Route}
               prefetch={false}
-              className="group hover:bg-default active:bg-default flex min-h-12 items-center gap-3 rounded-lg px-2 py-3 motion-safe:transition-colors"
+              className="group flex min-h-16 items-center gap-3 rounded-xl px-2 py-3 hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-default motion-safe:transition-colors"
             >
-              <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                <div className="min-w-0 flex-[1_1_10rem] space-y-1">
-                  <p className="typography--body-sm text-foreground font-semibold wrap-break-word">
+              <div className="grid min-w-0 flex-1 grid-cols-1 items-center gap-x-3 gap-y-2 @min-[480px]:grid-cols-[minmax(0,1fr)_auto]">
+                <div className="min-w-0 space-y-1">
+                  <p className="typography--body-sm font-medium wrap-break-word text-foreground">
                     {entry.title}
                   </p>
 
-                  <p className="typography--body-xs text-muted">
+                  <p className="typography--body-xs wrap-break-word text-muted tabular-nums">
                     {entry.description} · Venció el {formatDateLong(entry.date)}
                   </p>
 
-                  <span className="typography--body-xs bg-danger-soft text-danger-soft-foreground inline-flex w-fit items-center gap-1 rounded-md px-2 py-1 font-medium">
+                  <span className="typography--body-xs inline-flex items-center gap-1.5 font-medium text-red-600 tabular-nums">
                     <IconAlertCircle
-                      size={13}
+                      size={14}
                       strokeWidth={1.75}
+                      className="shrink-0"
                       aria-hidden="true"
                     />
                     {days} {days === 1 ? 'día' : 'días'} de atraso
                   </span>
                 </div>
 
-                <span className="text-foreground inline-flex max-w-full min-w-0 items-center gap-1.5 text-sm font-semibold tabular-nums">
+                <span className="typography--body-sm inline-flex max-w-full min-w-0 items-center gap-1.5 font-semibold text-foreground tabular-nums @min-[480px]:max-w-40 @min-[480px]:justify-end @min-[480px]:text-right">
                   <DirectionIcon
                     size={15}
                     strokeWidth={1.75}
-                    className="shrink-0"
+                    className="shrink-0 text-muted"
                     aria-hidden="true"
                   />
 
@@ -75,9 +76,10 @@ const OverdueList = ({ today, entries }: OverdueListProps) => {
               </div>
 
               <IconChevronRight
-                size={15}
+                size={16}
+                strokeWidth={1.75}
                 aria-hidden="true"
-                className="text-muted shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
+                className="shrink-0 text-muted motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
               />
             </Link>
           </li>
@@ -112,23 +114,20 @@ const OverdueGroup = ({ today, entries, type }: OverdueGroupProps) => {
   return (
     <section
       aria-labelledby={id}
-      className="bg-danger-soft flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg p-4"
+      className="flex min-w-0 flex-wrap items-center justify-between gap-3 p-4"
     >
-      <div className="flex min-w-0 flex-[1_1_12rem] items-center gap-3">
-        <span className="bg-surface text-danger-soft-foreground flex size-10 shrink-0 items-center justify-center rounded-lg">
-          <IconAlertCircle size={22} strokeWidth={1.75} aria-hidden="true" />
-        </span>
+      <div className="min-w-0 flex-1 space-y-1">
+        <h3
+          id={id}
+          className="typography--body-xs font-medium text-red-600 tabular-nums"
+        >
+          {title}
+        </h3>
 
-        <div className="min-w-0 space-y-1">
-          <Typography type="h3" id={id} className="text-danger-soft-foreground">
-            {title}
-          </Typography>
-
-          <p className="text-foreground text-xl font-semibold tracking-tight wrap-anywhere tabular-nums">
-            <span className="sr-only">{totalLabel}: </span>
-            {total}
-          </p>
-        </div>
+        <p className="text-xl font-semibold tracking-tight wrap-anywhere text-foreground tabular-nums">
+          <span className="sr-only">{totalLabel}: </span>
+          {total}
+        </p>
       </div>
 
       <div className="ml-auto shrink-0">
@@ -154,29 +153,63 @@ export const OverdueAlerts = ({ today, entries }: OverdueListProps) => {
     (entry) => entry.overdue && entry.type === 'Cobro',
   );
 
-  if (!payments.length && !collections.length) return null;
+  const count = payments.length + collections.length;
+
+  if (!count) return null;
 
   const hasBoth = payments.length > 0 && collections.length > 0;
 
   return (
-    <section aria-labelledby="overdue-heading" className="@container space-y-3">
-      <Typography type="h2" id="overdue-heading">
-        Requiere tu atención
-      </Typography>
-
+    <section
+      aria-labelledby="overdue-heading"
+      className="@container min-w-0 rounded-2xl border border-border bg-surface"
+    >
       <div
         className={cn(
-          'grid min-w-0 gap-3',
-          hasBoth && '@min-[600px]:grid-cols-2',
+          'grid min-w-0',
+          hasBoth
+            ? '@min-[960px]:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]'
+            : '@min-[600px]:grid-cols-2',
         )}
       >
-        {payments.length > 0 && (
-          <OverdueGroup today={today} entries={payments} type="Pago" />
-        )}
+        <header className="flex min-w-0 items-center gap-3 p-4">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-danger-soft text-red-600">
+            <IconAlertCircle size={23} strokeWidth={1.75} aria-hidden="true" />
+          </span>
 
-        {collections.length > 0 && (
-          <OverdueGroup today={today} entries={collections} type="Cobro" />
-        )}
+          <div className="min-w-0 space-y-1">
+            <Typography
+              type="h2"
+              id="overdue-heading"
+              className="font-semibold"
+            >
+              Requiere tu atención
+            </Typography>
+
+            <p className="typography--body-xs text-muted tabular-nums">
+              {count === 1
+                ? '1 compromiso vencido'
+                : `${count} compromisos vencidos`}
+            </p>
+          </div>
+        </header>
+
+        <div
+          className={cn(
+            'grid min-w-0 border-t border-border',
+            hasBoth
+              ? 'divide-y divide-border @min-[600px]:grid-cols-2 @min-[600px]:divide-x @min-[600px]:divide-y-0 @min-[960px]:border-t-0 @min-[960px]:border-l'
+              : '@min-[600px]:border-t-0 @min-[600px]:border-l',
+          )}
+        >
+          {payments.length > 0 && (
+            <OverdueGroup today={today} entries={payments} type="Pago" />
+          )}
+
+          {collections.length > 0 && (
+            <OverdueGroup today={today} entries={collections} type="Cobro" />
+          )}
+        </div>
       </div>
     </section>
   );

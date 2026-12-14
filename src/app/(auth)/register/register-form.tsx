@@ -15,10 +15,14 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { IconMail } from '@tabler/icons-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { cn } from '@/lib/cn';
+import type { OAuthProvider } from '@/modules/auth/oauth/oauth.schema';
+import { ProviderButtons } from '@/modules/auth/oauth/provider-buttons';
+import type { Acceptance } from '@/modules/legal/acceptance';
+import { ConsentForm } from '@/modules/legal/consent-form';
 
 import { AUTH_INPUT_GROUP_CLASS_NAME } from '../auth.constants';
 import { EmailConfirmation } from '../components/email-confirmation';
@@ -32,10 +36,11 @@ import {
 import { resendConfirmationAction } from './resend-confirmation.action';
 
 interface RegisterFormProps {
-  providers?: ReactNode;
+  providers: readonly OAuthProvider[];
 }
 
 export const RegisterForm = ({ providers }: RegisterFormProps) => {
+  const [legal, setLegal] = useState<Acceptance | null>(null);
   const router = useRouter();
 
   const [confirmationEmail, setConfirmationEmail] = useState<string | null>(
@@ -59,7 +64,7 @@ export const RegisterForm = ({ providers }: RegisterFormProps) => {
   });
 
   const onSubmit = async (values: RegisterOutput) => {
-    const request = registerAction(values)
+    const request = registerAction(values, legal)
       .catch(() => {
         throw new Error(
           'No pudimos completar la solicitud. Inténtalo nuevamente.',
@@ -96,6 +101,7 @@ export const RegisterForm = ({ providers }: RegisterFormProps) => {
     setConfirmationEmail(values.email);
   };
 
+  if (!legal) return <ConsentForm onAccept={setLegal} />;
   return (
     <>
       <div className={cn('space-y-6', confirmationEmail && 'hidden')}>
@@ -143,7 +149,7 @@ export const RegisterForm = ({ providers }: RegisterFormProps) => {
             >
               <Label>
                 Apellido{' '}
-                <span className="typography--body-xs text-muted font-normal">
+                <span className="typography--body-xs font-normal text-muted">
                   (opcional)
                 </span>
               </Label>
@@ -225,27 +231,27 @@ export const RegisterForm = ({ providers }: RegisterFormProps) => {
           </Button>
         </Form>
 
-        {providers && (
+        {providers.length > 0 && (
           <div className="space-y-4">
             <div className="flex items-center gap-4">
               <Separator className="flex-1" />
 
-              <span className="typography--body-xs text-muted shrink-0">
+              <span className="typography--body-xs shrink-0 text-muted">
                 o bien
               </span>
 
               <Separator className="flex-1" />
             </div>
 
-            {providers}
+            <ProviderButtons providers={providers} registration={legal} />
           </div>
         )}
 
-        <p className="typography--body-sm text-muted text-center">
+        <p className="typography--body-sm text-center text-muted">
           ¿Ya tienes cuenta?{' '}
           <Link
             href="/login"
-            className="text-accent font-semibold hover:underline"
+            className="font-semibold text-accent hover:underline"
           >
             Inicia sesión
           </Link>

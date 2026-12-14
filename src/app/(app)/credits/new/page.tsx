@@ -1,32 +1,42 @@
-import { IconArrowLeft } from "@tabler/icons-react";
-import type { Metadata } from "next";
-import Link from "next/link";
-import { requireUser } from "@/modules/auth/session";
-import { getCategoryOptions } from "@/modules/categories/queries";
-import { CreditForm } from "@/modules/credits/credit-form";
+import { Typography } from '@heroui/react';
+import { IconArrowLeft } from '@tabler/icons-react';
+import type { Metadata } from 'next';
+import Link from 'next/link';
 
-export const metadata: Metadata = { title: "Nuevo crédito" };
+import { requireUser } from '@/modules/auth/session';
+import { CreditForm } from '@/modules/credits/components/credit-form';
+
+import { getCategoryOptions } from '../../settings/categories/queries';
+
+export const metadata: Metadata = {
+  title: 'Nuevo crédito',
+};
 
 export default async function NewCreditPage() {
   await requireUser();
-  const categories = await getCategoryOptions("CREDIT");
+
+  const categories = await getCategoryOptions('CREDIT');
 
   return (
-    <div className="pb-6">
-      <div className="pt-2">
+    <div className="flex min-w-0 flex-col gap-5 pb-6">
+      <header className="space-y-4">
         <Link
-          href="/obligations"
-          className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-ink-soft"
+          href="/obligations?view=credits"
+          className="typography--body-sm inline-flex min-h-10 items-center gap-2 rounded-lg font-medium text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:transition-colors"
         >
-          <IconArrowLeft size={17} /> Volver
+          <IconArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
+          Mis créditos
         </Link>
-      </div>
-      <div className="mt-4 mb-6">
-        <h1 className="text-[26px] font-bold tracking-[-0.02em]">Nuevo crédito</h1>
-        <p className="mt-1 text-sm text-ink-soft">
-          Ingresa las condiciones y te mostraremos el plan de cuotas.
-        </p>
-      </div>
+
+        <div className="space-y-1.5">
+          <Typography type="h1">Nuevo crédito</Typography>
+
+          <Typography type="body-sm" color="muted">
+            Organiza tus cuotas y anticipa tus próximos pagos.
+          </Typography>
+        </div>
+      </header>
+
       <CreditForm categories={categories} />
     </div>
   );

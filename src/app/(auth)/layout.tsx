@@ -1,4 +1,5 @@
 import { BrandMark } from '@/components/layout/nav/brand-mark';
+import { LegalLinks } from '@/components/legal-links';
 import { cn } from '@/lib/cn';
 
 import styles from './auth-layout.module.css';
@@ -10,9 +11,9 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="bg-surface grid min-h-dvh lg:grid-cols-[46%_minmax(0,1fr)]">
+    <div className="grid min-h-dvh bg-surface lg:grid-cols-[46%_minmax(0,1fr)]">
       <aside className="hidden min-w-0 p-4 lg:flex">
-        <div className="bg-accent text-accent-foreground relative flex flex-1 flex-col justify-center overflow-hidden rounded-3xl rounded-tl-none bg-linear-to-br from-black/20 to-transparent px-8 py-24 xl:px-14">
+        <div className="relative flex flex-1 flex-col justify-center overflow-hidden rounded-3xl rounded-tl-none bg-accent bg-linear-to-br from-black/20 to-transparent px-8 py-24 text-accent-foreground xl:px-14">
           <header className={styles.brandNotch}>
             <BrandMark appearance="wordmark" size="md" />
           </header>
@@ -25,7 +26,7 @@ export default function AuthLayout({
                 lo que viene.
               </p>
 
-              <p className="typography--body text-accent-foreground/85 max-w-md">
+              <p className="typography--body max-w-md text-accent-foreground/85">
                 Organiza lo que debes pagar, cobrar y recibir, sin tener que
                 recordarlo todo.
               </p>
@@ -36,7 +37,7 @@ export default function AuthLayout({
         </div>
       </aside>
 
-      <main className="bg-accent lg:bg-surface flex min-w-0 flex-col bg-linear-to-br from-black/20 to-transparent p-3 lg:justify-center lg:bg-none lg:px-12 lg:py-12 xl:px-16">
+      <main className="flex min-w-0 flex-col bg-accent bg-linear-to-br from-black/20 to-transparent p-3 lg:justify-center lg:bg-surface lg:bg-none lg:px-12 lg:py-12 xl:px-16">
         <header className={cn(styles.mobileTop, 'shrink-0 lg:hidden')}>
           <div className={styles.mobileBrand}>
             <BrandMark appearance="wordmark" variant="white" size="sm" />
@@ -46,10 +47,15 @@ export default function AuthLayout({
         <div
           className={cn(
             styles.mobileSurface,
-            'bg-surface flex flex-1 flex-col px-6 py-8 lg:flex-none lg:p-0',
+            'flex flex-1 flex-col bg-surface px-6 py-8 lg:flex-none lg:p-0',
           )}
         >
-          <div className="mx-auto my-auto w-full max-w-105">{children}</div>
+          <div className="mx-auto my-auto w-full max-w-105">
+            {children}
+            <footer className="mt-6 border-t border-border pt-4">
+              <LegalLinks />
+            </footer>
+          </div>
         </div>
       </main>
     </div>

@@ -15,14 +15,14 @@ values
     '00000000-0000-0000-0000-000000000000',
     'authenticated', 'authenticated', 'ana.pgtap@example.com',
     crypt('password123', gen_salt('bf')), now(), '{}',
-    '{"first_name":"Ana","last_name":"A"}', now(), now()
+    '{"legal":{"adult":true,"accepted":true,"authorized":true,"terms":"1","privacy":"1"},"first_name":"Ana","last_name":"A"}', now(), now()
   ),
   (
     'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
     '00000000-0000-0000-0000-000000000000',
     'authenticated', 'authenticated', 'beto.pgtap@example.com',
     crypt('password123', gen_salt('bf')), now(), '{}',
-    '{"first_name":"Beto","last_name":"B"}', now(), now()
+    '{"legal":{"adult":true,"accepted":true,"authorized":true,"terms":"1","privacy":"1"},"first_name":"Beto","last_name":"B"}', now(), now()
   );
 
 select is(
@@ -41,8 +41,14 @@ select is(
 -- ---------------------------------------------------------------------------
 -- Ana creates one record of each kind through the public RPCs.
 -- ---------------------------------------------------------------------------
+insert into auth.sessions (id, user_id)
+select gen_random_uuid(), id from auth.users where id in (
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+);
+select id as ana_session from auth.sessions where user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' \gset
+select id as beto_session from auth.sessions where user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' \gset
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","role":"authenticated"}';
+select set_config('request.jwt.claims', json_build_object('sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','session_id',:'ana_session','role','authenticated')::text,true);
 
 select lives_ok(
   $$select public.create_credit(
@@ -72,13 +78,15 @@ select is((select count(*) from public.credits), 1::bigint, 'Ana reads her own c
 select is((select count(*) from public.simple_accounts), 1::bigint, 'Ana reads her own account');
 select is((select count(*) from public.incomes), 1::bigint, 'Ana reads her own income');
 select id as ana_credit from public.credits \gset
+reset role;
+select set_config('test.ana_installment', (select id from public.installments where credit_id=:'ana_credit' order by installment_number limit 1)::text, true);
 
 -- ---------------------------------------------------------------------------
 -- Beto must not see or mutate Ana's data.
 -- ---------------------------------------------------------------------------
 reset role;
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","role":"authenticated"}';
+select set_config('request.jwt.claims', json_build_object('sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','session_id',:'beto_session','role','authenticated')::text,true);
 
 select is((select count(*) from public.credits), 0::bigint, 'Beto cannot read Ana credits');
 select is((select count(*) from public.simple_accounts), 0::bigint, 'Beto cannot read Ana accounts');
@@ -92,7 +100,7 @@ select is(
 
 select throws_ok(
   $$select public.pay_installment(
-      (select id from public.installments limit 1), gen_random_uuid()
+      current_setting('test.ana_installment')::uuid, gen_random_uuid()
     )$$,
   'P0001',
   'INSTALLMENT_NOT_FOUND',
@@ -107,7 +115,7 @@ select throws_ok(
 );
 
 reset role;
-set local request.jwt.claims = '{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","role":"authenticated"}';
+select set_config('request.jwt.claims', json_build_object('sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','session_id',:'ana_session','role','authenticated')::text,true);
 
 select is(
   (select count(*) from public.credits where title = 'Crédito de Ana'),

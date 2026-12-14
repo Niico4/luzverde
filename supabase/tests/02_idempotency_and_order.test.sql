@@ -11,11 +11,12 @@ values (
   '00000000-0000-0000-0000-000000000000',
   'authenticated', 'authenticated', 'carla.pgtap@example.com',
   crypt('password123', gen_salt('bf')), now(), '{}',
-  '{"first_name":"Carla"}', now(), now()
+  '{"legal":{"adult":true,"accepted":true,"authorized":true,"terms":"1","privacy":"1"},"first_name":"Carla"}', now(), now()
 );
 
+insert into auth.sessions (id,user_id) values (gen_random_uuid(),'cccccccc-cccc-4ccc-8ccc-cccccccccccc') returning id as session_id \gset
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","role":"authenticated"}';
+select set_config('request.jwt.claims',json_build_object('sub','cccccccc-cccc-4ccc-8ccc-cccccccccccc','session_id',:'session_id','role','authenticated')::text,true);
 
 select public.create_credit(
   'Crédito cronológico', 'Banco', null, null, 300000, 0, 'PERIODIC', 3,

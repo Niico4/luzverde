@@ -2,21 +2,23 @@ import { Typography } from '@heroui/react';
 import {
   IconArrowDownLeft,
   IconArrowUpRight,
+  IconCalendarClock,
   IconChevronRight,
 } from '@tabler/icons-react';
 import type { Route } from 'next';
 import Link from 'next/link';
 
+import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
 import { cn } from '@/lib/cn';
 import { daysBetween, formatDateCompact, parseISODate } from '@/lib/dates';
 import { formatCOP } from '@/lib/money';
 import type { AgendaEntry } from '@/modules/finance/agenda-contracts';
+import type { MaintenanceStatus } from '@/modules/finance/maintenance-contracts';
 import {
   UPCOMING_DAYS,
   type UpcomingMovementsData,
 } from '@/modules/finance/pending-movements';
 
-import { DashboardEmptyState } from '../dashboard-empty-state';
 import { MovementList } from '../movement-list';
 import { UpcomingMovementsModal } from './upcoming-movements-modal';
 
@@ -30,6 +32,7 @@ const month = new Intl.DateTimeFormat('es-CO', {
 interface UpcomingMovementsProps {
   today: string;
   movements: UpcomingMovementsData;
+  maintenanceStatus: MaintenanceStatus;
 }
 
 interface UpcomingMovementListProps {
@@ -63,15 +66,15 @@ const UpcomingMovementsByDate = ({
           <section key={date}>
             <h3
               className={cn(
-                'typography--h3 flex flex-wrap items-center justify-between gap-2 rounded-md px-3 py-2',
+                'typography--body-sm flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2 font-medium tabular-nums',
                 isTomorrow
-                  ? 'bg-warning-soft text-warning-soft-foreground'
-                  : 'bg-default text-default-foreground',
+                  ? 'bg-amber-100 text-amber-600'
+                  : 'bg-background text-foreground',
               )}
             >
               <span>{isTomorrow ? 'Mañana' : `En ${days} días`}</span>
 
-              <time dateTime={date} className="typography--body-xs font-medium">
+              <time dateTime={date} className="typography--body-xs">
                 {formatDateCompact(date)}
               </time>
             </h3>
@@ -89,7 +92,7 @@ const UpcomingMovementList = ({
   entries,
 }: UpcomingMovementListProps) => {
   return (
-    <ul className="divide-border divide-y">
+    <ul className="@container divide-y divide-border">
       {entries.map((entry) => {
         const days = daysBetween(today, entry.date);
         const isTomorrow = days === 1;
@@ -98,25 +101,22 @@ const UpcomingMovementList = ({
           entry.type === 'Pago' ? IconArrowUpRight : IconArrowDownLeft;
 
         return (
-          <li
-            key={`${entry.type}-${entry.id}`}
-            className="py-1.5 first:pt-0 last:pb-0"
-          >
+          <li key={`${entry.type}-${entry.id}`}>
             <Link
               href={entry.href as Route}
               prefetch={false}
-              className="group hover:bg-default active:bg-default focus-visible:outline-focus flex min-h-12 items-center gap-3 rounded-lg px-2.5 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-colors"
+              className="group flex min-h-16 items-center gap-3 rounded-xl px-2 py-3 hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-default motion-safe:transition-colors"
             >
               <time
                 dateTime={entry.date}
                 className={cn(
-                  'flex min-h-12 w-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-md py-1',
+                  'flex min-h-14 w-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl py-2',
                   isTomorrow
-                    ? 'bg-warning-soft text-warning-soft-foreground'
-                    : 'bg-default text-default-foreground',
+                    ? 'bg-amber-100 text-amber-600'
+                    : 'bg-background text-foreground',
                 )}
               >
-                <span className="text-lg leading-none font-semibold tabular-nums">
+                <span className="typography--h2 font-semibold tabular-nums">
                   {Number(entry.date.slice(-2))}
                 </span>
 
@@ -125,49 +125,44 @@ const UpcomingMovementList = ({
                 </span>
               </time>
 
-              <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                <div className="min-w-0 flex-[1_1_9rem] space-y-1">
-                  <Typography
-                    type="body-xs"
-                    className={
-                      isTomorrow
-                        ? 'text-warning-soft-foreground font-medium'
-                        : 'text-muted'
-                    }
+              <div className="grid min-w-0 flex-1 grid-cols-1 items-center gap-x-3 gap-y-1.5 @min-[480px]:grid-cols-[minmax(0,1fr)_auto]">
+                <div className="min-w-0 space-y-1">
+                  <p className="typography--body-sm font-medium wrap-break-word text-foreground">
+                    {entry.title}
+                  </p>
+
+                  <p className="typography--body-xs flex items-start gap-1 text-muted tabular-nums">
+                    <DirectionIcon
+                      size={14}
+                      strokeWidth={1.75}
+                      className="mt-0.5 shrink-0"
+                      aria-hidden="true"
+                    />
+
+                    <span className="min-w-0 wrap-break-word">
+                      {entry.type} · {entry.description}
+                    </span>
+                  </p>
+
+                  <p
+                    className={cn(
+                      'typography--body-xs tabular-nums',
+                      isTomorrow ? 'font-medium text-amber-600' : 'text-muted',
+                    )}
                   >
                     {isTomorrow ? 'Mañana' : `En ${days} días`}
-                  </Typography>
-
-                  <Typography
-                    type="body-sm"
-                    weight="semibold"
-                    className="wrap-break-word"
-                  >
-                    {entry.title}
-                  </Typography>
-
-                  <Typography type="body-xs" color="muted">
-                    {entry.type} · {entry.description}
-                  </Typography>
+                  </p>
                 </div>
 
-                <span className="text-foreground inline-flex max-w-full min-w-0 items-center gap-1.5 text-sm font-semibold tabular-nums">
-                  <DirectionIcon
-                    size={15}
-                    strokeWidth={1.75}
-                    className="shrink-0"
-                    aria-hidden="true"
-                  />
-
-                  <span className="min-w-0 wrap-anywhere">
-                    {formatCOP(entry.amount)}
-                  </span>
+                <span className="typography--body-sm max-w-full min-w-0 font-semibold wrap-anywhere text-foreground tabular-nums @min-[480px]:max-w-40 @min-[480px]:text-right">
+                  {formatCOP(entry.amount)}
                 </span>
               </div>
 
               <IconChevronRight
-                size={15}
-                className="text-muted shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
+                size={16}
+                strokeWidth={1.75}
+                className="shrink-0 text-muted motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
                 aria-hidden="true"
               />
             </Link>
@@ -181,8 +176,11 @@ const UpcomingMovementList = ({
 export const UpcomingMovements = ({
   today,
   movements,
+  maintenanceStatus,
 }: UpcomingMovementsProps) => {
   const { start, end, entries } = movements;
+
+  const isUnconfirmed = maintenanceStatus === 'unconfirmed';
 
   const hasMore = entries.length > PREVIEW_LIMIT;
   const preview = hasMore ? entries.slice(0, PREVIEW_LIMIT) : entries;
@@ -192,31 +190,59 @@ export const UpcomingMovements = ({
   return (
     <section
       aria-labelledby="upcoming-movements"
-      className="flex min-w-0 flex-1 flex-col"
+      className="flex min-w-0 flex-col gap-4"
     >
-      <header className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <Typography type="h2" id="upcoming-movements">
-          Próximos {UPCOMING_DAYS} días
-        </Typography>
+      <header className="flex min-w-0 items-center justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <Typography
+            type="h2"
+            id="upcoming-movements"
+            className="font-semibold tabular-nums"
+          >
+            Próximos {UPCOMING_DAYS} días
+          </Typography>
 
-        <Typography type="body-sm" color="muted">
-          {period}
-        </Typography>
+          <p className="typography--body-xs text-muted tabular-nums">
+            {period}
+          </p>
+
+          {isUnconfirmed && entries.length > 0 && (
+            <p className="typography--body-xs font-medium text-amber-600">
+              Podrían faltar ingresos previstos.
+            </p>
+          )}
+        </div>
+
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-background text-muted">
+          <IconCalendarClock size={22} strokeWidth={1.75} aria-hidden="true" />
+        </span>
       </header>
 
       {entries.length > 0 ? (
         <UpcomingMovementList today={today} entries={preview} />
       ) : (
-        <DashboardEmptyState
-          className="flex-1"
-          title="Nada pendiente por ahora"
-          description="No tienes compromisos previstos para los próximos siete días."
+        <IllustratedEmptyState
+          icon={IconCalendarClock}
+          title={
+            isUnconfirmed
+              ? 'Sin movimientos para mostrar'
+              : 'Nada pendiente por ahora'
+          }
+          description={
+            isUnconfirmed
+              ? 'Podrían faltar ingresos previstos. No pudimos confirmar la actualización.'
+              : 'No tienes compromisos previstos para los próximos siete días.'
+          }
         />
       )}
 
       {hasMore && (
-        <div className="mt-auto">
-          <UpcomingMovementsModal count={entries.length} period={period}>
+        <div className="mt-auto border-t border-border pt-2">
+          <UpcomingMovementsModal
+            count={entries.length}
+            period={period}
+            maintenanceStatus={maintenanceStatus}
+          >
             <UpcomingMovementsByDate today={today} entries={entries} />
           </UpcomingMovementsModal>
         </div>

@@ -1,21 +1,41 @@
-import "server-only";
+import 'server-only';
 
-import { cache } from "react";
+import { unstable_rethrow } from 'next/navigation';
+import { cache } from 'react';
 
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { throwIfDataAuthorizationError } from '@/lib/supabase/authorization-error';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
 
-export const ensureFreshFinancialState = cache(async () => {
-  try {
-    const supabase = await createSupabaseServerClient();
+import type { MaintenanceStatus } from './maintenance-contracts';
 
-    const { error } = await supabase.rpc("refresh_my_financial_state");
+export const ensureFreshFinancialState = cache(
+  async (): Promise<MaintenanceStatus> => {
+    try {
+      const supabase = await createSupabaseServerClient();
 
-    if (error) {
-      console.error("No se pudo actualizar el estado financiero.", {
-        code: error.code,
-      });
+      const { error, status } = await supabase.rpc(
+        'refresh_my_financial_state',
+      );
+
+      throwIfDataAuthorizationError(error, status);
+
+      if (error) {
+        console.error(
+          'No se pudo confirmar la actualización del estado financiero.',
+          { code: error.code },
+        );
+
+        return 'unconfirmed';
+      }
+
+      return 'succeeded';
+    } catch (error) {
+      unstable_rethrow(error);
+      throwIfDataAuthorizationError(error);
+
+      console.error('Fallo inesperado durante el mantenimiento financiero.');
+
+      return 'unconfirmed';
     }
-  } catch {
-    console.error("Fallo inesperado durante el mantenimiento financiero.");
-  }
-});
+  },
+);

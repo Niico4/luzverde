@@ -8,12 +8,14 @@ import Link from 'next/link';
 
 import { formatDateCompact } from '@/lib/dates';
 import { formatCOP } from '@/lib/money';
+import type { MaintenanceStatus } from '@/modules/finance/maintenance-contracts';
 import type { FinancialProjectionData } from '@/modules/finance/pending-movements';
 
 import { FinancialProjectionChart } from './financial-projection-chart';
 
 interface FinancialProjectionProps {
   projection: FinancialProjectionData;
+  maintenanceStatus: MaintenanceStatus;
 }
 
 const formatPeriod = (start: string, end: string) => {
@@ -27,66 +29,88 @@ const formatPeriod = (start: string, end: string) => {
 
 export const FinancialProjection = ({
   projection,
+  maintenanceStatus,
 }: FinancialProjectionProps) => {
   const { start, end, payable, receivable, weeks } = projection;
+
+  const showReceivable = maintenanceStatus === 'succeeded';
 
   return (
     <section
       aria-labelledby="financial-projection"
-      className="flex min-w-0 flex-1 flex-col"
+      className="flex min-w-0 flex-1 flex-col gap-4"
     >
-      <header>
-        <Typography type="h2" id="financial-projection">
+      <header className="space-y-1">
+        <Typography
+          type="h2"
+          id="financial-projection"
+          className="font-semibold"
+        >
           Próximas 4 semanas
         </Typography>
 
-        <Typography type="body-sm" color="muted" className="mt-1">
+        <p className="typography--body-xs text-muted tabular-nums">
           {formatPeriod(start, end)} · Pendientes en COP
-        </Typography>
+        </p>
       </header>
 
-      <dl className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-4">
-        <div className="min-w-0">
-          <dt className="typography--body-sm text-muted flex items-center gap-1.5 font-medium">
-            <IconArrowUpRight size={17} strokeWidth={1.75} aria-hidden="true" />
+      <dl className="grid grid-cols-2 gap-3">
+        <div className="min-w-0 space-y-2">
+          <dt className="typography--body-sm flex items-center gap-1.5 font-medium text-muted">
+            <IconArrowUpRight size={18} strokeWidth={1.75} aria-hidden="true" />
             Por pagar
           </dt>
 
-          <dd className="text-foreground mt-1 text-2xl font-semibold tracking-tight wrap-anywhere tabular-nums">
+          <dd className="text-xl font-semibold tracking-tight wrap-anywhere text-foreground tabular-nums @min-[420px]:text-2xl">
             {formatCOP(payable)}
           </dd>
         </div>
 
-        <div className="min-w-0">
-          <dt className="typography--body-sm text-muted flex items-center gap-1.5 font-medium">
+        <div className="min-w-0 space-y-2 border-l border-border pl-3">
+          <dt className="typography--body-sm flex items-center gap-1.5 font-medium text-muted">
             <IconArrowDownLeft
-              size={17}
+              size={18}
               strokeWidth={1.75}
-              className="text-accent"
               aria-hidden="true"
             />
             Por recibir
           </dt>
 
-          <dd className="text-foreground mt-1 text-2xl font-semibold tracking-tight wrap-anywhere tabular-nums">
-            {formatCOP(receivable)}
+          <dd className="space-y-1">
+            <p className="text-xl font-semibold tracking-tight wrap-anywhere text-foreground tabular-nums @min-[420px]:text-2xl">
+              {showReceivable ? (
+                formatCOP(receivable)
+              ) : (
+                <span aria-hidden="true">—</span>
+              )}
+            </p>
+
+            {!showReceivable && (
+              <p className="typography--body-xs font-medium text-amber-600">
+                Sin confirmar
+              </p>
+            )}
           </dd>
         </div>
       </dl>
 
-      <div className="mt-5 flex flex-1 flex-col">
-        <FinancialProjectionChart weeks={weeks} />
+      <div className="flex min-w-0 flex-1 flex-col pt-2">
+        <FinancialProjectionChart
+          weeks={weeks}
+          maintenanceStatus={maintenanceStatus}
+        />
       </div>
 
-      <div className="border-border mt-4 border-t pt-2">
+      <div className="mt-auto border-t border-border pt-2">
         <Link
           href="/dashboard/metrics"
           prefetch={false}
-          className="group text-accent hover:bg-accent-soft active:bg-accent/15 focus-visible:outline-focus flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-colors"
+          className="group flex min-h-11 items-center justify-between gap-3 rounded-xl px-2 py-2 text-sm font-medium text-accent hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-default motion-safe:transition-colors"
         >
           Ver panorama financiero
           <IconArrowRight
             size={18}
+            strokeWidth={1.75}
             aria-hidden="true"
             className="shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
           />

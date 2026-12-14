@@ -61,9 +61,11 @@ select is(public.next_occurrence(date '2028-02-29', 'SEMIMONTHLY'), date '2028-0
 select gen_random_uuid() as owner, gen_random_uuid() as stranger, gen_random_uuid() as account_key,
   gen_random_uuid() as pay_key, gen_random_uuid() as due_key, gen_random_uuid() as income_key \gset
 insert into auth.users (id,email,raw_user_meta_data) values
-  (:'owner', :'owner' || '@pgtap.example', '{}'), (:'stranger', :'stranger' || '@pgtap.example', '{}');
+  (:'owner', :'owner' || '@pgtap.example', '{"legal":{"adult":true,"accepted":true,"authorized":true,"terms":"1","privacy":"1"}}'), (:'stranger', :'stranger' || '@pgtap.example', '{"legal":{"adult":true,"accepted":true,"authorized":true,"terms":"1","privacy":"1"}}');
+insert into auth.sessions (id,user_id) values (gen_random_uuid(),:'owner') returning id as owner_session \gset
+insert into auth.sessions (id,user_id) values (gen_random_uuid(),:'stranger') returning id as stranger_session \gset
 set local role authenticated;
-select set_config('request.jwt.claim.sub', :'owner', true);
+select set_config('request.jwt.claims',json_build_object('sub',:'owner','session_id',:'owner_session','role','authenticated')::text,true);
 
 select public.create_simple_account('Cobro', null, null, null, 'ACCOUNT_RECEIVABLE',100,
   public.current_business_date() + 10, 20, public.current_business_date() - 1, :'account_key') as account \gset
@@ -131,6 +133,11 @@ select id as february from public.incomes where parent_recurring_id = :'monthly'
 select public.update_income(:'february','Fecha editada',null,null,100,'2028-07-20',true,'MONTHLY',false);
 reset role;
 select public.generate_recurring_incomes('2028-03-31',0,:'owner');
+select is((select array[root.recurrence_anchor, child.generated_period, child.scheduled_date]
+  from public.incomes root join public.incomes child on child.parent_recurring_id=root.id
+  where root.id=:'monthly' and child.id=:'february'),
+  array[date '2028-01-31',date '2028-02-29',date '2028-07-20'],
+  'rescheduled occurrence keeps its ID, contractual period and original series anchor');
 select is((select array_agg(generated_period order by generated_period) from public.incomes
   where parent_recurring_id = :'monthly'), array[date '2028-02-29',date '2028-03-31'],
   'February and later edits do not shift the March anchor');
@@ -165,10 +172,10 @@ select is((select details->>'received_business_date' from public.financial_event
   where entity_id = :'weekly' and event_type = 'INCOME_DELETED'),
   (public.current_business_date()-7)::text,'cash deletion preserves the original movement date in the audit trail');
 
-select set_config('request.jwt.claim.sub', :'stranger', true);
+select set_config('request.jwt.claims',json_build_object('sub',:'stranger','session_id',:'stranger_session','role','authenticated')::text,true);
 select is(jsonb_array_length(public.get_finance_snapshot()->'payments'),0,
   'snapshot is filtered by caller RLS');
-select set_config('request.jwt.claim.sub', :'owner', true);
+select set_config('request.jwt.claims',json_build_object('sub',:'owner','session_id',:'owner_session','role','authenticated')::text,true);
 select is(jsonb_array_length(public.get_finance_snapshot()->'payments'),2,
   'snapshot includes both historical and present cash movements once');
 select is(jsonb_typeof(public.get_finance_snapshot()->'payments'->0->'amount'),'string',
@@ -205,6 +212,43 @@ select is((select sum((item->>'amount')::numeric)
   from jsonb_array_elements(public.get_finance_snapshot()->'incomes') item
   where item->>'title' like 'Batch income %'),10.01::numeric,
   'snapshot does not lose cents past the 1000-row PostgREST limit');
+
+select public.create_income('Ingreso histórico amplio', null, null, 999999999999.99,
+  public.current_business_date()-365, false, null, true) as old_income \gset
+select public.create_income('Dentro de proyección, fuera de agenda', null, null, .01,
+  public.current_business_date()+28) as projection_income \gset
+select public.create_category('Compromisos antiguos', 'SIMPLE_ACCOUNT') as old_category \gset
+select public.create_simple_account('Obligación antigua',null,null,:'old_category','ACCOUNT_PAYABLE',
+  101.25,public.current_business_date()-180,1.25,public.current_business_date()-190) as old_account \gset
+select public.create_credit('Completado',null,null,null,100.01,0,'PERIODIC',1,
+  public.current_business_date()-90,public.current_business_date()-60,1,
+  public.current_business_date()-1) as completed \gset
+select public.create_credit('Liquidado',null,null,null,100,0,'PERIODIC',2,
+  public.current_business_date()-90,public.current_business_date()-60) as liquidated \gset
+select public.settle_credit(:'liquidated',gen_random_uuid(),90,'100','100') as settlement \gset
+
+select public.get_finance_overview_snapshot() as overview \gset
+select is((:'overview'::jsonb->'registered'->>'inflow')::numeric,1000000000170.24::numeric,
+  'overview adds historical income and collections with exact cents');
+select is(:'overview'::jsonb->'registered'->>'outflow','191.26',
+  'overview sums old account payment, completed installment and actual liquidation');
+select ok(not exists(select from jsonb_array_elements(:'overview'::jsonb->'incomes') i where i->>'id'=:'old_income'),
+  'old income contributes to the total without traveling in the calendar');
+select ok(exists(select from jsonb_array_elements(:'overview'::jsonb->'incomes') i where i->>'id'=:'income'),
+  'edited scheduled date does not displace a receipt from its effective week');
+select ok(exists(select from jsonb_array_elements(:'overview'::jsonb->'incomes') i where i->>'id'=:'projection_income'),
+  'projection still has its 28th day outside the five displayed weeks');
+select is((select a->'category'->>'name' from jsonb_array_elements(:'overview'::jsonb->'accounts') a
+  where a->>'id'=:'old_account'),'Compromisos antiguos','old open obligations retain their category');
+select is((select p->>'credit_id' from jsonb_array_elements(:'overview'::jsonb->'payments') p
+  where p->>'credit_title'='Completado'), :'completed', 'agenda retains the completed credit link through its installment');
+select is((select p->>'amount' from jsonb_array_elements(:'overview'::jsonb->'payments') p
+  where p->>'id'=:'settlement'),'90.00','agenda keeps the actual settlement amount');
+
+select set_config('request.jwt.claims',json_build_object('sub',:'stranger','session_id',:'stranger_session','role','authenticated')::text,true);
+select is(public.get_finance_overview_snapshot()->'registered',
+  '{"inflow":"0","outflow":"0"}'::jsonb,'empty account sees zero exact totals, without another user''s history');
+select is(public.get_finance_overview_snapshot()->'accounts','[]'::jsonb,'overview commitments are isolated by RLS');
 
 select * from finish();
 rollback;

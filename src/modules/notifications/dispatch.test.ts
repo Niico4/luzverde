@@ -5,25 +5,23 @@ import { dispatchEmail } from './dispatch';
 const {
   sendEmail,
   isEmailConfigured,
-  getUserById,
+  getOrigin,
   claimDeliveries,
   beginDelivery,
   finishDelivery,
-  getPreferences,
 } = vi.hoisted(() => ({
   sendEmail: vi.fn(),
   isEmailConfigured: vi.fn(),
-  getUserById: vi.fn(),
+  getOrigin: vi.fn(),
   claimDeliveries: vi.fn(),
   beginDelivery: vi.fn(),
   finishDelivery: vi.fn(),
-  getPreferences: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
 
 vi.mock('../auth/origin', () => ({
-  getOrigin: () => 'https://luzverde.test',
+  getOrigin,
 }));
 
 vi.mock('../emails/email.service', () => ({
@@ -47,7 +45,7 @@ const rpc = vi.fn((name: string) => {
     case 'claim_notification_deliveries':
       return { throwOnError: claimDeliveries };
 
-    case 'begin_email_delivery':
+    case 'authorize_email_delivery':
       return { throwOnError: beginDelivery };
 
     case 'finish_notification_delivery':
@@ -58,28 +56,7 @@ const rpc = vi.fn((name: string) => {
   }
 });
 
-const from = vi.fn((table: string) => {
-  if (table !== 'notification_preferences') {
-    throw new Error(`Unexpected table: ${table}`);
-  }
-
-  return {
-    select: vi.fn().mockReturnThis(),
-    eq: vi.fn().mockReturnThis(),
-    maybeSingle: vi.fn().mockReturnThis(),
-    throwOnError: getPreferences,
-  };
-});
-
-const db = {
-  rpc,
-  from,
-  auth: {
-    admin: {
-      getUserById,
-    },
-  },
-} as unknown as Parameters<typeof dispatchEmail>[0];
+const db = { rpc } as unknown as Parameters<typeof dispatchEmail>[0];
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -89,24 +66,11 @@ beforeEach(() => {
   claimDeliveries.mockResolvedValue({ data: [] });
   claimDeliveries.mockResolvedValueOnce({ data: [job] });
 
-  beginDelivery.mockResolvedValue({ data: true });
+  getOrigin.mockReturnValue('https://luzverde.test');
+  beginDelivery.mockResolvedValue({
+    data: { status: 'authorized', notificationIds: [] },
+  });
   finishDelivery.mockResolvedValue({ data: null });
-
-  getUserById.mockResolvedValue({
-    data: {
-      user: {
-        email: job.destination,
-        email_confirmed_at: '2026-12-10T00:00:00Z',
-      },
-    },
-    error: null,
-  });
-
-  getPreferences.mockResolvedValue({
-    data: {
-      email_enabled: true,
-    },
-  });
 
   sendEmail.mockResolvedValue({ kind: 'accepted' });
 });
@@ -132,6 +96,7 @@ describe('dispatchEmail configuration', () => {
       processed: 0,
       accepted: 0,
       skipped: 0,
+      leaseLost: 0,
       failed: 0,
       uncertain: 0,
     });
@@ -162,6 +127,7 @@ describe('dispatchEmail welcome emails', () => {
       processed: 1,
       accepted: 1,
       skipped: 0,
+      leaseLost: 0,
       failed: 0,
       uncertain: 0,
     });
@@ -175,17 +141,10 @@ describe('dispatchEmail welcome emails', () => {
     });
   });
 
-  it('does not consult notification preferences for welcome emails', async () => {
-    await dispatchEmail(db);
-
-    expect(from).not.toHaveBeenCalled();
-    expect(sendEmail).toHaveBeenCalledTimes(1);
-  });
-
   it('authorizes the delivery using its current lease', async () => {
     await dispatchEmail(db);
 
-    expect(rpc).toHaveBeenCalledWith('begin_email_delivery', {
+    expect(rpc).toHaveBeenCalledWith('authorize_email_delivery', {
       p_id: job.id,
       p_lease: job.lease,
     });
@@ -215,84 +174,24 @@ describe('dispatchEmail welcome emails', () => {
     });
   });
 
-  it('skips the delivery when the destination has changed', async () => {
-    getUserById.mockResolvedValue({
-      data: {
-        user: {
-          email: 'another@example.com',
-          email_confirmed_at: '2026-12-10T00:00:00Z',
-        },
-      },
-      error: null,
-    });
-
-    await expect(dispatchEmail(db)).resolves.toMatchObject({
-      processed: 1,
-      skipped: 1,
-    });
-
-    expect(beginDelivery).not.toHaveBeenCalled();
-    expect(sendEmail).not.toHaveBeenCalled();
-
-    expect(rpc).toHaveBeenCalledWith('finish_notification_delivery', {
-      p_id: job.id,
-      p_lease: job.lease,
-      p_accepted: false,
-      p_retry: false,
-      p_uncertain: false,
-      p_error: 'Dirección modificada',
-    });
-  });
-
-  it('skips the delivery when the email is not confirmed', async () => {
-    getUserById.mockResolvedValue({
-      data: {
-        user: {
-          email: job.destination,
-          email_confirmed_at: null,
-        },
-      },
-      error: null,
-    });
-
-    await expect(dispatchEmail(db)).resolves.toMatchObject({
-      processed: 1,
-      skipped: 1,
-    });
-
-    expect(beginDelivery).not.toHaveBeenCalled();
-    expect(sendEmail).not.toHaveBeenCalled();
-
-    expect(rpc).toHaveBeenCalledWith(
-      'finish_notification_delivery',
-      expect.objectContaining({
-        p_retry: false,
-        p_uncertain: false,
-        p_error: 'Correo electrónico no confirmado',
-      }),
-    );
-  });
-
-  it('skips the delivery when the user no longer exists', async () => {
-    getUserById.mockResolvedValue({
-      data: { user: null },
-      error: null,
-    });
-
-    await expect(dispatchEmail(db)).resolves.toMatchObject({
-      skipped: 1,
-    });
-
-    expect(beginDelivery).not.toHaveBeenCalled();
-    expect(sendEmail).not.toHaveBeenCalled();
-  });
+  it.each(['recipient_changed', 'email_unconfirmed'])(
+    'does not send a welcome email skipped by SQL: %s',
+    async (reason) => {
+      beginDelivery.mockResolvedValue({ data: { status: 'skipped', reason } });
+      await expect(dispatchEmail(db)).resolves.toMatchObject({ skipped: 1 });
+      expect(sendEmail).not.toHaveBeenCalled();
+      expect(finishDelivery).not.toHaveBeenCalled();
+    },
+  );
 });
 
-describe('dispatchEmail notification preferences', () => {
+describe('dispatchEmail reminders', () => {
+  const id = '550e8400-e29b-41d4-a716-446655440003';
   const notification = {
     ...job,
     delivery_kind: 'notification',
-    notification_ids: ['notification-1', 'notification-2'],
+    event_type: 'DUE_TODAY',
+    notification_ids: [id, '550e8400-e29b-41d4-a716-446655440004'],
     business_day: '2026-12-10',
   };
 
@@ -301,55 +200,32 @@ describe('dispatchEmail notification preferences', () => {
     claimDeliveries.mockResolvedValue({ data: [notification] });
   });
 
-  it('sends reminders when email notifications are enabled', async () => {
-    await expect(dispatchEmail(db)).resolves.toMatchObject({
-      accepted: 1,
+  it('renders HTML and text for only the authorized members', async () => {
+    beginDelivery.mockResolvedValue({
+      data: { status: 'authorized', notificationIds: [id] },
     });
-
-    expect(from).toHaveBeenCalledWith('notification_preferences');
-
-    expect(sendEmail).toHaveBeenCalledWith({
+    await expect(dispatchEmail(db)).resolves.toMatchObject({ accepted: 1 });
+    expect(sendEmail).toHaveBeenCalledExactlyOnceWith({
       to: job.destination,
-      subject: 'Recordatorios de LuzVerde',
-      text: expect.stringContaining('2 aviso(s)'),
-      html: undefined,
+      subject: 'LuzVerde · Vencimientos de hoy',
+      text: expect.stringContaining('1 aviso para revisar'),
+      html: expect.stringContaining('https://luzverde.test/notifications'),
       deliveryId: job.id,
     });
   });
 
-  it('skips reminders when email notifications are disabled', async () => {
-    getPreferences.mockResolvedValue({
-      data: {
-        email_enabled: false,
-      },
-    });
-
-    await expect(dispatchEmail(db)).resolves.toMatchObject({
-      skipped: 1,
-    });
-
-    expect(beginDelivery).not.toHaveBeenCalled();
-    expect(sendEmail).not.toHaveBeenCalled();
-
-    expect(rpc).toHaveBeenCalledWith(
-      'finish_notification_delivery',
-      expect.objectContaining({
-        p_retry: false,
-        p_uncertain: false,
-        p_error: 'Recordatorios por correo desactivados',
-      }),
-    );
-  });
-
-  it('skips reminders when preferences do not exist', async () => {
-    getPreferences.mockResolvedValue({ data: null });
-
-    await expect(dispatchEmail(db)).resolves.toMatchObject({
-      skipped: 1,
-    });
-
-    expect(sendEmail).not.toHaveBeenCalled();
-  });
+  it.each(['preferences_disabled', 'no_current_notifications'])(
+    'does not send or retry a skipped delivery: %s',
+    async (reason) => {
+      beginDelivery.mockResolvedValue({ data: { status: 'skipped', reason } });
+      await expect(dispatchEmail(db)).resolves.toMatchObject({
+        skipped: 1,
+        failed: 0,
+      });
+      expect(sendEmail).not.toHaveBeenCalled();
+      expect(finishDelivery).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe('dispatchEmail delivery outcomes', () => {
@@ -432,7 +308,9 @@ describe('dispatchEmail delivery outcomes', () => {
   });
 
   it('allows retries for failures before delivery authorization', async () => {
-    getUserById.mockRejectedValue(new Error('Database unavailable'));
+    getOrigin.mockImplementation(() => {
+      throw new Error('Origin not configured');
+    });
 
     await expect(dispatchEmail(db)).resolves.toMatchObject({
       failed: 1,
@@ -448,7 +326,7 @@ describe('dispatchEmail delivery outcomes', () => {
         p_accepted: false,
         p_retry: true,
         p_uncertain: false,
-        p_error: 'Error inesperado al preparar la entrega',
+        p_error: 'Origen de correo no disponible',
       }),
     );
   });
@@ -469,9 +347,9 @@ describe('dispatchEmail lease protection', () => {
   });
 
   it('does not send when delivery authorization is rejected', async () => {
-    beginDelivery.mockResolvedValue({ data: false });
+    beginDelivery.mockResolvedValue({ data: { status: 'lease_lost' } });
 
-    await expect(dispatchEmail(db)).rejects.toBeInstanceOf(AggregateError);
+    await expect(dispatchEmail(db)).resolves.toMatchObject({ leaseLost: 1 });
 
     expect(sendEmail).not.toHaveBeenCalled();
     expect(finishDelivery).not.toHaveBeenCalled();
@@ -558,6 +436,7 @@ describe('dispatchEmail batching', () => {
       processed: 6,
       accepted: 4,
       skipped: 0,
+      leaseLost: 0,
       failed: 1,
       uncertain: 1,
     });

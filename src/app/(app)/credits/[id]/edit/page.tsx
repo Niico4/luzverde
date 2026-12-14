@@ -1,62 +1,79 @@
-import { IconArrowLeft } from "@tabler/icons-react";
-import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound } from "next/navigation";
-import { requireUser } from "@/modules/auth/session";
-import { CreditForm } from "@/modules/credits/credit-form";
-import { getCreditDetail } from "@/modules/finance/queries";
+import { Typography } from '@heroui/react';
+import { IconArrowLeft, IconLock } from '@tabler/icons-react';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
 
-export const metadata: Metadata = { title: "Editar crédito" };
+import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
+import { requireUser } from '@/modules/auth/session';
+import { CreditForm } from '@/modules/credits/components/credit-form';
+import { getCreditDetail } from '@/modules/finance/queries';
 
-export default async function EditCreditPage({ params }: { params: Promise<{ id: string }> }) {
+export const metadata: Metadata = {
+  title: 'Editar crédito',
+};
+
+interface EditCreditPageProps {
+  params: Promise<{ id: string }>;
+}
+
+export default async function EditCreditPage({ params }: EditCreditPageProps) {
   await requireUser();
+
   const { id } = await params;
   const detail = await getCreditDetail(id);
+
   if (!detail) notFound();
 
-  const hasPayments =
-    detail.payments.length > 0 ||
-    detail.installments.some(
-      (installment) => installment.state === "paid" || installment.state === "paid_late",
-    );
+  const { credit, installments, payments, categoryOptions } = detail;
 
-  if (detail.credit.state !== "active" || hasPayments) {
-    return (
-      <div className="pt-2">
-        <Link
-          href={`/credits/${id}`}
-          className="inline-flex items-center gap-1 text-sm text-ink-soft"
-        >
-          <IconArrowLeft size={17} /> Volver al crédito
-        </Link>
-        <div className="mt-6 rounded-3xl border border-line bg-surface p-5">
-          <h1 className="text-xl font-bold">No se puede editar este crédito</h1>
-          <p className="mt-2 text-sm text-ink-soft">
-            Ya tiene pagos registrados o está cerrado. Los cambios afectarían tu historial
-            financiero.
-          </p>
-        </div>
-      </div>
-    );
-  }
+  const hasPayments =
+    payments.length > 0 ||
+    installments.some(({ state }) => state === 'paid' || state === 'paid_late');
+
+  const isActive = credit.state === 'active';
+  const canEdit = isActive && !hasPayments;
 
   return (
-    <div className="pb-6">
-      <div className="pt-2">
+    <div className="flex min-w-0 flex-col gap-5 pb-6">
+      <header className="space-y-4">
         <Link
           href={`/credits/${id}`}
-          className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-ink-soft"
+          className="typography--body-sm inline-flex min-h-10 items-center gap-2 rounded-lg font-medium text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:transition-colors"
         >
-          <IconArrowLeft size={17} /> Volver
+          <IconArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
+          Volver al crédito
         </Link>
-      </div>
-      <div className="mt-4 mb-6">
-        <h1 className="text-[26px] font-bold tracking-[-0.02em]">Editar crédito</h1>
-        <p className="mt-1 text-sm text-ink-soft">
-          Solo puedes cambiar las condiciones mientras no existan pagos.
-        </p>
-      </div>
-      <CreditForm categories={detail.categoryOptions} credit={detail.credit} />
+
+        <div className="space-y-1.5">
+          <Typography type="h1">Editar crédito</Typography>
+
+          <Typography type="body-sm" color="muted">
+            Actualiza la información y las condiciones de tu crédito.
+          </Typography>
+        </div>
+      </header>
+
+      {canEdit ? (
+        <CreditForm categories={categoryOptions} credit={credit} />
+      ) : (
+        <section className="rounded-2xl border border-border bg-surface p-6 sm:p-10">
+          <IllustratedEmptyState
+            icon={IconLock}
+            title="Este crédito no se puede editar"
+            description={
+              !isActive
+                ? 'El crédito ya no está activo. Sus datos se conservan como parte de tu historial financiero.'
+                : 'Ya tienes pagos registrados. Para conservar tu historial financiero, no es posible modificar las condiciones del crédito.'
+            }
+            action={
+              <Link href={`/credits/${id}`} className="button button--primary">
+                Volver al crédito
+              </Link>
+            }
+          />
+        </section>
+      )}
     </div>
   );
 }

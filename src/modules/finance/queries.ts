@@ -1,16 +1,19 @@
 import 'server-only';
 
+import { getCategoryOptions } from '@/app/(app)/settings/categories/queries';
+import type { CategoryWithHidden } from '@/app/(app)/settings/categories/schema';
 import { endOfMonth, startOfMonth } from '@/lib/dates';
 import { readResult } from '@/lib/supabase/read-result';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { getCategoryOptions } from '@/modules/categories/queries';
 
-import type { AgendaWeek } from './agenda-contracts';
+import type { AgendaWeekResponse } from './agenda-contracts';
 import { ensureFreshFinancialState } from './maintenance';
+import type { MaintenanceStatus } from './maintenance-contracts';
 import {
   buildIncomeItems,
   buildObligations,
   computeFinanceMetrics,
+  computeOverviewMetrics,
   type FinanceMetrics,
   sumReceivedIncomes,
 } from './metrics';
@@ -18,6 +21,7 @@ import {
   accountRowSchema,
   categoryRefSchema,
   creditRowSchema,
+  financeOverviewSchema,
   financeSnapshotSchema,
   incomeRowSchema,
   incomeSnapshotSchema,
@@ -29,7 +33,6 @@ import {
 import type {
   AccountWithCategory,
   CategoryRef,
-  CategoryRow,
   CreditWithCategory,
   IncomeWithCategory,
   InstallmentRow,
@@ -46,10 +49,14 @@ async function loadCategories(
   supabase: ServerClient,
 ): Promise<Map<string, CategoryRef>> {
   const result = await supabase.from('categories').select(CATEGORY_FIELDS);
+
   const categories = categoryRefSchema
     .array()
     .parse(readResult(result, 'cargar las categorías'));
-  return new Map(categories.map((category) => [category.id, category]));
+
+  return new Map(
+    categories.map((category: CategoryRef) => [category.id, category]),
+  );
 }
 
 function withCategory<T extends { category_id: string | null }>(
@@ -65,6 +72,7 @@ function withCategory<T extends { category_id: string | null }>(
 }
 
 export type FinanceSnapshot = {
+  maintenanceStatus: MaintenanceStatus;
   today: string;
   monthStart: string;
   monthEnd: string;
@@ -142,7 +150,7 @@ function mapFinanceRows(snapshot: FinanceRows) {
 }
 
 export async function getFinanceSnapshot(): Promise<FinanceSnapshot> {
-  await ensureFreshFinancialState();
+  const maintenanceStatus = await ensureFreshFinancialState();
 
   const supabase = await createSupabaseServerClient();
 
@@ -159,6 +167,7 @@ export async function getFinanceSnapshot(): Promise<FinanceSnapshot> {
 
   return {
     ...rows,
+    maintenanceStatus,
     monthStart,
     monthEnd,
     metrics: computeFinanceMetrics({
@@ -169,8 +178,39 @@ export async function getFinanceSnapshot(): Promise<FinanceSnapshot> {
   };
 }
 
-export async function getAgendaWeek(monday: string): Promise<AgendaWeek> {
-  await ensureFreshFinancialState();
+export async function getFinanceOverview() {
+  const maintenanceStatus = await ensureFreshFinancialState();
+
+  const supabase = await createSupabaseServerClient();
+
+  const result = await supabase.rpc('get_finance_overview_snapshot');
+
+  const { registered, ...rows } = financeOverviewSchema.parse(
+    readResult(result, 'cargar el panorama financiero'),
+  );
+
+  const monthStart = startOfMonth(rows.today);
+  const monthEnd = endOfMonth(rows.today);
+
+  return {
+    ...rows,
+    monthEnd,
+    maintenanceStatus,
+    metrics: computeOverviewMetrics(
+      {
+        ...rows,
+        monthStart,
+        monthEnd,
+      },
+      registered,
+    ),
+  };
+}
+
+export async function getAgendaWeek(
+  monday: string,
+): Promise<AgendaWeekResponse> {
+  const maintenanceStatus = await ensureFreshFinancialState();
 
   const supabase = await createSupabaseServerClient();
 
@@ -191,7 +231,7 @@ export async function getAgendaWeek(monday: string): Promise<AgendaWeek> {
     rows.today,
   );
 
-  return serializeAgendaWeek(
+  const week = serializeAgendaWeek(
     weeklyAgenda(
       {
         ...rows,
@@ -200,22 +240,34 @@ export async function getAgendaWeek(monday: string): Promise<AgendaWeek> {
       monday,
     ),
   );
+
+  return {
+    week,
+    maintenanceStatus,
+  };
 }
 
 export async function getIncomeSnapshot() {
-  await ensureFreshFinancialState();
+  const maintenanceStatus = await ensureFreshFinancialState();
+
   const supabase = await createSupabaseServerClient();
+
   const result = await supabase.rpc('get_income_snapshot');
+
   const {
     today,
     categories,
     incomes: rows,
   } = incomeSnapshotSchema.parse(readResult(result, 'cargar los ingresos'));
+
   const categoryMap = new Map(
     categories.map((category) => [category.id, category]),
   );
+
   const incomes = rows.map((row) => withCategory(row, categoryMap));
+
   return {
+    maintenanceStatus,
     today,
     incomes: buildIncomeItems(incomes).reverse(),
     receivedThisMonth: sumReceivedIncomes(
@@ -230,9 +282,9 @@ export type CreditDetail = {
   credit: CreditWithCategory;
   installments: InstallmentRow[];
   payments: PaymentWithAccount[];
-  categoryOptions: CategoryRow[];
+  categoryOptions: CategoryWithHidden[];
   settlementQuote: {
-    principal_remaining: string;
+    principal_remaining: string | null;
     contractual_remaining: string;
   };
 };
@@ -241,35 +293,46 @@ export async function getCreditDetail(
   creditId: string,
 ): Promise<CreditDetail | null> {
   const supabase = await createSupabaseServerClient();
+
   const [categories, creditResult, installmentsResult, quoteResult] =
     await Promise.all([
       loadCategories(supabase),
+
       supabase
         .from('credits_decimal')
         .select('*')
         .eq('id', creditId)
         .maybeSingle(),
+
       supabase
         .from('installments_decimal')
         .select('*')
         .eq('credit_id', creditId)
         .order('installment_number', { ascending: true }),
+
       supabase
-        .rpc('get_credit_settlement_quote', { p_credit_id: creditId })
+        .rpc('get_credit_settlement_quote', {
+          p_credit_id: creditId,
+        })
         .single(),
     ]);
 
   const creditRow = creditRowSchema
     .nullable()
     .parse(readResult(creditResult, 'cargar el crédito'));
+
   const installments = installmentRowSchema
     .array()
     .parse(readResult(installmentsResult, 'cargar las cuotas'));
+
   const settlementQuote = settlementQuoteSchema.parse(
     readResult(quoteResult, 'calcular la liquidación'),
   );
+
   if (!creditRow) return null;
+
   const installmentIds = installments.map((installment) => installment.id);
+
   const [installmentPayments, settlementPayments, categoryOptions] =
     await Promise.all([
       installmentIds.length > 0
@@ -279,11 +342,13 @@ export async function getCreditDetail(
             .in('installment_id', installmentIds)
             .order('business_date', { ascending: false })
         : Promise.resolve({ data: [], error: null }),
+
       supabase
         .from('payments_decimal')
         .select('*')
         .eq('credit_id', creditId)
         .order('business_date', { ascending: false }),
+
       getCategoryOptions('CREDIT', creditRow.category_id),
     ]);
 
@@ -291,6 +356,7 @@ export async function getCreditDetail(
     ...paymentRowSchema
       .array()
       .parse(readResult(installmentPayments, 'cargar los pagos de cuotas')),
+
     ...paymentRowSchema
       .array()
       .parse(readResult(settlementPayments, 'cargar los pagos de liquidación')),
@@ -314,26 +380,30 @@ export type AccountDetail = {
   account: AccountWithCategory;
   payments: PaymentWithAccount[];
   reschedules: ReschedulingRow[];
-  categoryOptions: CategoryRow[];
+  categoryOptions: CategoryWithHidden[];
 };
 
 export async function getAccountDetail(
   accountId: string,
 ): Promise<AccountDetail | null> {
   const supabase = await createSupabaseServerClient();
+
   const [categories, accountResult, paymentsResult, reschedulesResult] =
     await Promise.all([
       loadCategories(supabase),
+
       supabase
         .from('simple_accounts_decimal')
         .select('*')
         .eq('id', accountId)
         .maybeSingle(),
+
       supabase
         .from('payments_decimal')
         .select('*')
         .eq('simple_account_id', accountId)
         .order('business_date', { ascending: false }),
+
       supabase
         .from('rescheduling_records')
         .select('*')
@@ -344,12 +414,15 @@ export async function getAccountDetail(
   const account = accountRowSchema
     .nullable()
     .parse(readResult(accountResult, 'cargar la cuenta'));
+
   const payments = paymentRowSchema
     .array()
     .parse(readResult(paymentsResult, 'cargar los pagos de la cuenta'));
+
   const reschedules = rescheduleRowSchema
     .array()
     .parse(readResult(reschedulesResult, 'cargar las reprogramaciones'));
+
   if (!account) return null;
 
   return {
@@ -372,16 +445,20 @@ export async function getIncomeDetail(
   incomeId: string,
 ): Promise<IncomeWithCategory | null> {
   const supabase = await createSupabaseServerClient();
+
   const [categories, incomeResult] = await Promise.all([
     loadCategories(supabase),
+
     supabase
       .from('incomes_decimal')
       .select('*')
       .eq('id', incomeId)
       .maybeSingle(),
   ]);
+
   const income = incomeRowSchema
     .nullable()
     .parse(readResult(incomeResult, 'cargar el ingreso'));
+
   return income ? withCategory(income, categories) : null;
 }

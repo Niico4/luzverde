@@ -1,5 +1,26 @@
 import { expect, type Page } from '@playwright/test';
 
+export async function chooseOption(page: Page, label: RegExp, option: string) {
+  await page.getByRole('button', { name: label }).click();
+  await page.getByRole('option', { name: option, exact: true }).click();
+}
+
+export async function fillDate(page: Page, label: string, date: string) {
+  const [year, month, day] = date.split('-');
+  if (!year || !month || !day) throw new Error(`Fecha ISO inválida: ${date}`);
+  for (const [segment, value] of [
+    ['año', year],
+    ['mes', month],
+    ['día', day],
+  ] as const) {
+    const field = page.getByRole('spinbutton', {
+      name: new RegExp(`^${segment}, ${label}`),
+    });
+    await field.pressSequentially(value);
+    await expect(field).toHaveAttribute('aria-valuenow', String(Number(value)));
+  }
+}
+
 export function uniqueEmail(prefix: string): string {
   const stamp = Date.now().toString(36);
   const random = Math.random().toString(36).slice(2, 8);
@@ -11,6 +32,8 @@ export async function registerUser(page: Page, prefix = 'e2e') {
   const password = 'LuzVerde123';
 
   await page.goto('/register');
+  for (const box of await page.getByRole('checkbox').all()) await box.check();
+  await page.getByRole('button', { name: 'Aceptar y continuar' }).click();
   await page.getByLabel('Nombre', { exact: true }).fill('E2E');
   await page.getByLabel('Apellido').fill('Prueba');
   await page.getByLabel('Correo electrónico', { exact: true }).fill(email);
@@ -28,11 +51,24 @@ export async function registerUser(page: Page, prefix = 'e2e') {
   ).toBeVisible({ timeout: 20000 });
   if (await confirmation.isVisible()) {
     // Use the local SMTP inbox so registration exercises the real confirmation flow.
+    const mailpit = new URL(
+      process.env.PLAYWRIGHT_MAILPIT_URL ?? 'http://127.0.0.1:54324',
+    );
+    const authOrigin = new URL(
+      process.env.PLAYWRIGHT_AUTH_URL ?? 'http://127.0.0.1:54321',
+    );
+    if (
+      [mailpit, authOrigin].some(({ hostname }) => hostname !== '127.0.0.1')
+    ) {
+      throw new Error(
+        'Los fixtures de confirmación requieren servicios locales',
+      );
+    }
     await expect
       .poll(
         async () => {
           const inbox = await page.request.get(
-            'http://127.0.0.1:54324/api/v1/search',
+            new URL('/api/v1/search', mailpit).href,
             {
               params: { query: `to:${email}` },
             },
@@ -40,7 +76,7 @@ export async function registerUser(page: Page, prefix = 'e2e') {
           const { messages } = await inbox.json();
           if (!messages.length) return false;
           const response = await page.request.get(
-            `http://127.0.0.1:54324/api/v1/message/${messages[0].ID}`,
+            new URL(`/api/v1/message/${messages[0].ID}`, mailpit).href,
           );
           const { HTML } = await response.json();
           const href = await page.evaluate(
@@ -53,7 +89,7 @@ export async function registerUser(page: Page, prefix = 'e2e') {
           );
           if (!href) return false;
           const url = new URL(href);
-          if (url.origin !== 'http://127.0.0.1:54321')
+          if (url.origin !== authOrigin.origin)
             throw new Error('Destino de confirmación no local');
           await page.goto(url.href);
           return true;
@@ -72,8 +108,5 @@ export async function registerUser(page: Page, prefix = 'e2e') {
 export async function signOut(page: Page) {
   await page.goto('/settings');
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
-  await page
-    .getByRole('button', { name: 'Confirmar cierre de sesión' })
-    .click();
   await expect(page).toHaveURL(/\/login/, { timeout: 20_000 });
 }

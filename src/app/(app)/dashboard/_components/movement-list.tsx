@@ -18,7 +18,7 @@ interface MovementListProps {
 
 export const MovementList = ({ entries, prefetch }: MovementListProps) => {
   return (
-    <ul className="divide-border divide-y">
+    <ul className="@container divide-y divide-border">
       {entries.map((entry) => {
         const DirectionIcon =
           entry.type === 'Pago' ? IconArrowUpRight : IconArrowDownLeft;
@@ -28,49 +28,50 @@ export const MovementList = ({ entries, prefetch }: MovementListProps) => {
             <Link
               href={entry.href as Route}
               prefetch={prefetch}
-              className="group hover:bg-default active:bg-default focus-visible:outline-focus flex min-h-12 items-center gap-3 rounded-lg px-2 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-colors"
+              className="group flex min-h-16 items-center gap-3 rounded-xl px-2 py-3 hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-default motion-safe:transition-colors"
             >
-              <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                <div className="min-w-0 flex-[1_1_9rem] space-y-1">
-                  <p className="typography--body-sm text-foreground font-semibold wrap-break-word">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-background text-muted">
+                <DirectionIcon
+                  size={22}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+              </span>
+
+              <div className="grid min-w-0 flex-1 grid-cols-1 items-center gap-x-3 gap-y-1.5 @min-[480px]:grid-cols-[minmax(0,1fr)_auto]">
+                <div className="min-w-0 space-y-1">
+                  <p className="typography--body-sm font-medium wrap-break-word text-foreground">
                     {entry.title}
                   </p>
 
-                  <p className="typography--body-xs text-muted">
+                  <p className="typography--body-xs wrap-break-word text-muted tabular-nums">
                     {entry.type} · {entry.description}
                   </p>
 
                   {entry.overdue && (
-                    <p className="typography--body-xs text-danger-soft-foreground flex items-center gap-1 font-medium">
+                    <p className="typography--body-xs flex items-start gap-1 font-medium text-red-600 tabular-nums">
                       <IconAlertCircle
                         size={13}
                         strokeWidth={1.75}
-                        className="shrink-0"
+                        className="mt-0.5 shrink-0"
                         aria-hidden="true"
                       />
-                      Venció el {formatDateLong(entry.date)}
+
+                      <span>Venció el {formatDateLong(entry.date)}</span>
                     </p>
                   )}
                 </div>
 
-                <span className="text-foreground inline-flex max-w-full min-w-0 items-center gap-1.5 text-sm font-semibold tabular-nums">
-                  <DirectionIcon
-                    size={15}
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                    className="shrink-0"
-                  />
-
-                  <span className="min-w-0 wrap-anywhere">
-                    {formatCOP(entry.amount)}
-                  </span>
+                <span className="typography--body-sm max-w-full min-w-0 font-semibold wrap-anywhere text-foreground tabular-nums @min-[480px]:max-w-40 @min-[480px]:text-right">
+                  {formatCOP(entry.amount)}
                 </span>
               </div>
 
               <IconChevronRight
-                size={15}
+                size={16}
+                strokeWidth={1.75}
                 aria-hidden="true"
-                className="text-muted shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
+                className="shrink-0 text-muted motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
               />
             </Link>
           </li>

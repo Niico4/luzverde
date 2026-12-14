@@ -2,6 +2,7 @@ import { after, type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { clearLogoutNotice } from '@/modules/auth/logout-notice';
 import { getOrigin } from '@/modules/auth/origin';
 import {
   createRecoverySession,
@@ -96,6 +97,7 @@ export async function GET(request: NextRequest) {
       scheduleWelcomeEmail(data.user.id);
     }
 
+    if (data.session) await clearLogoutNotice();
     return redirectTo(next, origin);
   }
 
@@ -121,6 +123,8 @@ export async function GET(request: NextRequest) {
 
     return callbackError();
   }
+
+  if (data.session) await clearLogoutNotice();
 
   if (isRecovery) {
     if (!data.session) {

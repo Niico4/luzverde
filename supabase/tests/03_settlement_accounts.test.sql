@@ -11,11 +11,12 @@ values (
   '00000000-0000-0000-0000-000000000000',
   'authenticated', 'authenticated', 'diana.pgtap@example.com',
   crypt('password123', gen_salt('bf')), now(), '{}',
-  '{"first_name":"Diana"}', now(), now()
+  '{"legal":{"adult":true,"accepted":true,"authorized":true,"terms":"1","privacy":"1"},"first_name":"Diana"}', now(), now()
 );
 
+insert into auth.sessions (id,user_id) values (gen_random_uuid(),'dddddddd-dddd-4ddd-8ddd-dddddddddddd') returning id as session_id \gset
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"dddddddd-dddd-4ddd-8ddd-dddddddddddd","role":"authenticated"}';
+select set_config('request.jwt.claims',json_build_object('sub','dddddddd-dddd-4ddd-8ddd-dddddddddddd','session_id',:'session_id','role','authenticated')::text,true);
 
 -- ---------------------------------------------------------------------------
 -- Credit settlement

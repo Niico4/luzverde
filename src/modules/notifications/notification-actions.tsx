@@ -1,102 +1,113 @@
 'use client';
 
-import { Button, ErrorMessage, Typography } from '@heroui/react';
+import { Button, Spinner, toast } from '@heroui/react';
 import { IconCheck, IconChecks } from '@tabler/icons-react';
-import { useState, useTransition } from 'react';
+import { unstable_rethrow } from 'next/navigation';
+import { useTransition } from 'react';
 
 import type { ActionState } from '@/lib/action-state';
+
 import {
   markAllNotificationsReadAction,
   markNotificationReadAction,
-} from '@/modules/notifications/actions';
+} from './actions';
 
-export function MarkAllReadButton() {
-  const [state, setState] = useState<ActionState>({ status: 'idle' });
+interface NotificationReadButtonProps {
+  all?: boolean;
+  disabled?: boolean;
+  action: () => Promise<ActionState>;
+}
+
+const NotificationReadButton = ({
+  all = false,
+  disabled = false,
+  action,
+}: NotificationReadButtonProps) => {
   const [pending, startTransition] = useTransition();
 
+  const Icon = all ? IconChecks : IconCheck;
+
+  const label = all ? 'Marcar todas como leídas' : 'Marcar como leída';
+
+  const errorTitle = all
+    ? 'No pudimos marcar las notificaciones como leídas'
+    : 'No pudimos marcar la notificación como leída';
+
   const handlePress = () => {
-    setState({ status: 'idle' });
+    if (pending || disabled) return;
 
     startTransition(async () => {
       try {
-        setState(await markAllNotificationsReadAction());
-      } catch {
-        setState({
-          status: 'error',
-          message: 'No pudimos marcar las notificaciones como leídas.',
+        const result = await action();
+
+        if (result.status === 'error') {
+          toast.danger(errorTitle, {
+            description: result.message,
+          });
+
+          return;
+        }
+
+        if (result.status !== 'success') {
+          throw new Error('Unexpected notification action result');
+        }
+
+        if (all) {
+          toast.success(
+            result.message ?? 'Todas las notificaciones quedaron como leídas.',
+          );
+        }
+      } catch (error) {
+        unstable_rethrow(error);
+
+        toast.danger('No pudimos confirmar el cambio', {
+          description: 'Actualiza la página para verificar las notificaciones.',
         });
       }
     });
   };
 
   return (
-    <div className="space-y-1">
-      <Button
-        size="sm"
-        variant="outline"
-        isPending={pending}
-        onPress={handlePress}
-        aria-label="Marcar todas las notificaciones como leídas"
-      >
-        <IconChecks size={18} strokeWidth={1.75} aria-hidden="true" />
-
-        {pending ? 'Marcando…' : 'Marcar todas'}
-      </Button>
-
-      {state.status === 'error' && (
-        <ErrorMessage role="alert">{state.message}</ErrorMessage>
+    <Button
+      type="button"
+      size="sm"
+      variant={all ? 'outline' : 'ghost'}
+      isPending={pending}
+      isDisabled={disabled}
+      aria-label={label}
+      onPress={handlePress}
+    >
+      {pending ? (
+        <Spinner size="sm" color="current" aria-hidden="true" />
+      ) : (
+        <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
       )}
-    </div>
+
+      {pending ? 'Marcando…' : all ? 'Marcar todas' : 'Marcar como leída'}
+    </Button>
   );
+};
+
+interface MarkAllReadButtonProps {
+  disabled?: boolean;
 }
 
-export function MarkReadButton({ id }: { id: string }) {
-  const [state, setState] = useState<ActionState>({ status: 'idle' });
-  const [pending, startTransition] = useTransition();
-
-  const handlePress = () => {
-    setState({ status: 'idle' });
-
-    startTransition(async () => {
-      try {
-        setState(await markNotificationReadAction(id));
-      } catch {
-        setState({
-          status: 'error',
-          message: 'No pudimos marcar la notificación como leída.',
-        });
-      }
-    });
-  };
-
+export const MarkAllReadButton = ({ disabled }: MarkAllReadButtonProps) => {
   return (
-    <div className="space-y-1">
-      <Button
-        size="sm"
-        variant="ghost"
-        isPending={pending}
-        onPress={handlePress}
-      >
-        <IconCheck size={16} strokeWidth={1.75} aria-hidden="true" />
-
-        {pending ? 'Marcando…' : 'Marcar como leída'}
-      </Button>
-
-      {state.status === 'error' && (
-        <ErrorMessage role="alert">{state.message}</ErrorMessage>
-      )}
-    </div>
+    <NotificationReadButton
+      all
+      disabled={disabled}
+      action={markAllNotificationsReadAction}
+    />
   );
+};
+
+interface MarkReadButtonProps {
+  id: string;
 }
 
-export function UnreadNotificationsSummary({ count }: { count: number }) {
+export const MarkReadButton = ({ id }: MarkReadButtonProps) => {
   return (
-    <Typography type="body-sm" color="muted" role="status">
-      {count === 0
-        ? 'Estás al día con tus notificaciones.'
-        : count === 1
-          ? 'Tienes 1 notificación sin leer.'
-          : `Tienes ${count} notificaciones sin leer.`}
-    </Typography>
+    <NotificationReadButton action={() => markNotificationReadAction(id)} />
   );
-}
+};
