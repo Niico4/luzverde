@@ -9,7 +9,7 @@ import {
 } from '@tabler/icons-react';
 import Link from 'next/link';
 
-import { AccountProgress } from '@/components/finance/obligation-card';
+import { AccountProgress } from '@/components/account-progress';
 import { cn } from '@/lib/cn';
 import { dueDescriptor, formatDateCompact } from '@/lib/dates';
 import { formatCOP, sumMoney } from '@/lib/money';

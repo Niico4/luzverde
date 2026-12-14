@@ -142,7 +142,7 @@ export const AccountsList = ({
         )}
       </div>
 
-      <Tabs.Panel id="cuentas" className="mt-0 min-w-0 p-0">
+      <Tabs.Panel id="accounts" className="mt-0 min-w-0 p-0">
         <header className="flex flex-wrap items-center justify-between gap-2 py-4">
           <Typography type="h2" id="accounts-list">
             Mis cuentas

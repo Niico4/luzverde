@@ -8,7 +8,7 @@ import {
 } from '@tabler/icons-react';
 import Link from 'next/link';
 
-import { MaintenanceNotice } from '@/components/finance/maintenance-notice';
+import { MaintenanceNotice } from '@/app/(app)/dashboard/_components/maintenance-notice';
 import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
 import { cn } from '@/lib/cn';
 import { formatDateLong } from '@/lib/dates';

@@ -1,6 +1,11 @@
-'use client';
-
-import { AlertDialog, Button, Spinner, Typography } from '@heroui/react';
+import {
+  AlertDialog,
+  Button,
+  Checkbox,
+  Label,
+  Spinner,
+  Typography,
+} from '@heroui/react';
 import { IconTrash } from '@tabler/icons-react';
 import { unstable_rethrow } from 'next/navigation';
 import { type ReactNode, useId, useState, useTransition } from 'react';
@@ -13,6 +18,7 @@ interface DeleteConfirmationDialogProps {
   title: string;
   description: ReactNode;
   confirmLabel: string;
+  confirmationLabel?: string;
   deleteAction: () => Promise<ActionState>;
 }
 
@@ -22,23 +28,32 @@ export const DeleteConfirmationDialog = ({
   title,
   description,
   confirmLabel,
+  confirmationLabel,
   deleteAction,
 }: DeleteConfirmationDialogProps) => {
   const descriptionId = useId();
 
+  const [confirmed, setConfirmed] = useState(false);
   const [completed, setCompleted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  const requiresConfirmation = Boolean(confirmationLabel);
+
+  const canDelete =
+    !isPending && !completed && (!requiresConfirmation || confirmed);
 
   const handleOpenChange = (open: boolean) => {
     if (isPending) return;
 
     setError(null);
+    setConfirmed(false);
+
     onOpenChange(open);
   };
 
   const handleDelete = () => {
-    if (isPending || completed) return;
+    if (!canDelete) return;
 
     setError(null);
 
@@ -55,6 +70,7 @@ export const DeleteConfirmationDialog = ({
         if (result.status === 'success') {
           setCompleted(true);
           onOpenChange(false);
+
           return;
         }
 
@@ -86,7 +102,7 @@ export const DeleteConfirmationDialog = ({
             <AlertDialog.Heading>{title}</AlertDialog.Heading>
           </AlertDialog.Header>
 
-          <AlertDialog.Body>
+          <AlertDialog.Body className="space-y-4">
             <Typography
               id={descriptionId}
               type="body-sm"
@@ -96,8 +112,27 @@ export const DeleteConfirmationDialog = ({
               {description}
             </Typography>
 
+            {confirmationLabel && (
+              <Checkbox
+                isSelected={confirmed}
+                onChange={setConfirmed}
+                isDisabled={isPending || completed}
+                variant="secondary"
+              >
+                <Checkbox.Content className="items-start gap-2">
+                  <Checkbox.Control className="mt-0.5 shrink-0">
+                    <Checkbox.Indicator />
+                  </Checkbox.Control>
+
+                  <Label className="typography--body-sm font-normal">
+                    {confirmationLabel}
+                  </Label>
+                </Checkbox.Content>
+              </Checkbox>
+            )}
+
             {error && (
-              <p role="alert" className="typography--body-sm mt-3 text-red-600">
+              <p role="alert" className="typography--body-sm text-red-600">
                 {error}
               </p>
             )}
@@ -118,7 +153,7 @@ export const DeleteConfirmationDialog = ({
               type="button"
               variant="danger"
               isPending={isPending}
-              isDisabled={isPending || completed}
+              isDisabled={!canDelete}
               onPress={handleDelete}
             >
               {isPending ? (

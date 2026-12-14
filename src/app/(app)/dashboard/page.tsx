@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { MaintenanceNotice } from '@/components/finance/maintenance-notice';
+import { MaintenanceNotice } from '@/app/(app)/dashboard/_components/maintenance-notice';
 import {
   getFinancialProjection,
   getUpcomingMovements,

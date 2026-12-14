@@ -1,7 +1,4 @@
 import { ProgressBar } from '@heroui/react';
-import { IconCalendar, IconRepeat } from '@tabler/icons-react';
-
-import { formatDateCompact } from '@/lib/dates';
 
 interface AccountProgressProps {
   value: number;
@@ -38,35 +35,5 @@ export const AccountProgress = ({
         </ProgressBar.Track>
       </ProgressBar>
     </div>
-  );
-};
-
-export const RecurringHint = ({ frequency }: { frequency: string | null }) => {
-  const label =
-    frequency === 'WEEKLY'
-      ? 'Semanal'
-      : frequency === 'SEMIMONTHLY'
-        ? 'Quincenal'
-        : frequency === 'MONTHLY'
-          ? 'Mensual'
-          : null;
-
-  if (!label) return null;
-
-  return (
-    <span className="typography--body-xs inline-flex items-center gap-1.5 text-muted">
-      <IconRepeat size={14} aria-hidden="true" />
-      {label}
-    </span>
-  );
-};
-
-export const MiniDate = ({ date }: { date: string }) => {
-  return (
-    <span className="typography--body-xs inline-flex items-center gap-1.5 text-muted tabular-nums">
-      <IconCalendar size={14} aria-hidden="true" />
-
-      <time dateTime={date}>{formatDateCompact(date)}</time>
-    </span>
   );
 };

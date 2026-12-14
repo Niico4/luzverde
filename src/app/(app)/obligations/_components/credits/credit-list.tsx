@@ -99,7 +99,7 @@ export const CreditsList = ({
         )}
       </div>
 
-      <Tabs.Panel id="creditos" className="mt-0 min-w-0 p-0">
+      <Tabs.Panel id="credits" className="mt-0 min-w-0 p-0">
         <header className="flex flex-wrap items-center justify-between gap-2 py-4">
           <Typography type="h2" id="credits-list">
             Mis créditos
