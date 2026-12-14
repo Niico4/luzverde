@@ -28,17 +28,19 @@ select is((select count(*)::int from public.claim_notification_deliveries(60,'no
 select id,lease,notification_ids[1] as notification from claimed limit 1 \gset
 select is(public.authorize_email_delivery(:'id',:'lease')->>'status','authorized','authorize SMTP before testing acknowledgement');
 select throws_ok(format('select public.finish_notification_delivery(%L,%L,true,false,null,false)', :'id',gen_random_uuid()),'P0001','NOTIFICATION_DELIVERY_LEASE_LOST','wrong lease rejected');
-select ok((select email_sent_at is null from public.notifications where id=:'notification'),'wrong lease does not mark the notification as emailed');
-select public.finish_notification_delivery(:'id',:'lease',false,true,'SMTP unavailable',false);
-select ok((select email_sent_at is null from public.notifications where id=:'notification'),'provider failure does not mark the notification as emailed');
 reset role;
+select ok((select email_sent_at is null from public.notifications where id=:'notification'),'wrong lease does not mark the notification as emailed');
+set local role service_role;
+select public.finish_notification_delivery(:'id',:'lease',false,true,'SMTP unavailable',false);
+reset role;
+select ok((select email_sent_at is null from public.notifications where id=:'notification'),'provider failure does not mark the notification as emailed');
 select ok((select not finished and available_at>now() from public.notification_deliveries where id=:'id'),'retry scheduled with backoff');
 update public.notification_deliveries set available_at=now() where id=:'id';
 set local role service_role;
 select lease as retry_lease from public.claim_notification_deliveries(1,'notification',:'owner') \gset
 select is(public.authorize_email_delivery(:'id',:'retry_lease')->>'status','authorized','current lease authorizes SMTP');
 select public.finish_notification_delivery(:'id',:'retry_lease',true,false,'',false);
-select ok((select email_sent_at is not null from public.notifications where id=:'notification'),'confirmed acceptance acknowledges reminder');
 reset role;
+select ok((select email_sent_at is not null from public.notifications where id=:'notification'),'confirmed acceptance acknowledges reminder');
 select * from finish();
 rollback;

@@ -103,7 +103,7 @@ async function fixture(label) {
   assert.equal(income.status, 200);
   const ownerRows = await request(
     `/rest/v1/incomes?user_id=eq.${created.data.id}&select=id`,
-    adminKey,
+    access_token,
   );
   assert.deepEqual(ownerRows, { status: 200, data: [{ id: income.data }] });
   return { user, token: access_token, id: ownerRows.data[0].id, today };
@@ -201,17 +201,48 @@ for (const [role, token] of [
   ['authenticated', a.token],
   ['service_role', adminKey],
 ]) {
-  const sessions = await request('/rest/v1/sessions', token, {
-    headers: { 'Accept-Profile': 'auth' },
-  });
-  assert.equal(sessions.status, 406, `${role} cannot expose auth.sessions`);
-  assert.equal(sessions.data.code, 'PGRST106');
+  for (const [schema, relation] of [
+    ['auth', 'sessions'],
+    ['vault', 'decrypted_secrets'],
+    ['net', 'http_request_queue'],
+    ['cron', 'job'],
+  ]) {
+    const result = await request(`/rest/v1/${relation}`, token, {
+      headers: { 'Accept-Profile': schema },
+    });
+    assert.equal(result.status, 406, `${role} cannot expose ${schema}`);
+    assert.equal(result.data.code, 'PGRST106');
+  }
 }
 
 assert.equal(
   (await request('/rest/v1/incomes?select=id', publicKey)).status,
   401,
   'anon has no table grants',
+);
+for (const table of [
+  'automation_runs',
+  'financial_requests',
+  'notification_deliveries',
+  'notification_enqueue_keys',
+  'email_dispatch_requests',
+  'feedback_reports',
+  'feedback_dispatch_requests',
+]) {
+  const path = `/rest/v1/${table}?select=*`;
+  assert.equal((await request(path, publicKey)).status, 401, table);
+  assert.equal((await request(path, a.token)).status, 403, table);
+  assert.equal((await request(path, adminKey)).status, 403, table);
+}
+assert.equal(
+  (await request('/rest/v1/incomes?select=id', adminKey)).status,
+  403,
+  'service_role cannot read the financial ledger directly',
+);
+assert.equal(
+  (await request('/rest/v1/incomes', a.token, { body: {} })).status,
+  403,
+  'authenticated writes must use RPCs',
 );
 assert.equal(
   (await rpc('get_finance_snapshot', publicKey)).status,
