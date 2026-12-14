@@ -1,4 +1,5 @@
 import { BrandMark } from '@/components/layout/nav/brand-mark';
+import { LegalLinks } from '@/components/legal-links';
 import { cn } from '@/lib/cn';
 
 import styles from './auth-layout.module.css';
@@ -49,7 +50,12 @@ export default function AuthLayout({
             'flex flex-1 flex-col bg-surface px-6 py-8 lg:flex-none lg:p-0',
           )}
         >
-          <div className="mx-auto my-auto w-full max-w-105">{children}</div>
+          <div className="mx-auto my-auto w-full max-w-105">
+            {children}
+            <footer className="mt-6 border-t border-border pt-4">
+              <LegalLinks />
+            </footer>
+          </div>
         </div>
       </main>
     </div>

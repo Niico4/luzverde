@@ -11,7 +11,7 @@ values (
   '00000000-0000-0000-0000-000000000000',
   'authenticated', 'authenticated', 'diana.pgtap@example.com',
   crypt('password123', gen_salt('bf')), now(), '{}',
-  '{"first_name":"Diana"}', now(), now()
+  '{"legal":{"adult":true,"accepted":true,"authorized":true,"terms":"1","privacy":"1"},"first_name":"Diana"}', now(), now()
 );
 
 insert into auth.sessions (id,user_id) values (gen_random_uuid(),'dddddddd-dddd-4ddd-8ddd-dddddddddddd') returning id as session_id \gset

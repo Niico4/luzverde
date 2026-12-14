@@ -2,7 +2,7 @@ begin;
 set local search_path = public, extensions;
 select no_plan();
 select gen_random_uuid() as owner, gen_random_uuid() as sid, gen_random_uuid() as req \gset
-insert into auth.users(id,email) values (:'owner', :'owner'||'@feedback.test');
+insert into auth.users(id,email,raw_user_meta_data) values (:'owner', :'owner'||'@feedback.test','{"legal":{"adult":true,"accepted":true,"authorized":true,"terms":"1","privacy":"1"}}');
 insert into auth.sessions(id,user_id) values (:'sid',:'owner');
 select set_config('request.jwt.claims',json_build_object(
   'sub',:'owner','session_id',:'sid','role','authenticated')::text,true);

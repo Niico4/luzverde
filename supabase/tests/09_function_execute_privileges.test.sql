@@ -9,6 +9,10 @@ create temp table expected_function_execute (
 );
 
 insert into expected_function_execute values
+  ('luzverde_private.record_signup_acceptance()', ''),
+  ('public.has_current_acceptance()', 'A'),
+  ('public.accept_current_documents(text, text, boolean, boolean, boolean)', 'A'),
+  ('public.prepare_google_registration(text, text)', 'S'),
   ('luzverde_private.check_api_session()', 'NAS'),
   ('luzverde_private.has_active_session()', 'A'),
   ('public.add_months(date, integer)', ''),

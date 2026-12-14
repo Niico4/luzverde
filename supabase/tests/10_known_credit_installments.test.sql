@@ -9,8 +9,8 @@ select gen_random_uuid() as owner, gen_random_uuid() as other,
   gen_random_uuid() as request_id, gen_random_uuid() as payment_key,
   gen_random_uuid() as settlement_key \gset
 insert into auth.users (id, email, raw_user_meta_data) values
-  (:'owner', :'owner' || '@known-credit.test', '{}'),
-  (:'other', :'other' || '@known-credit.test', '{}');
+  (:'owner', :'owner' || '@known-credit.test', '{"legal":{"adult":true,"accepted":true,"authorized":true,"terms":"1","privacy":"1"}}'),
+  (:'other', :'other' || '@known-credit.test', '{"legal":{"adult":true,"accepted":true,"authorized":true,"terms":"1","privacy":"1"}}');
 insert into auth.sessions (id, user_id) values
   (:'owner_session', :'owner'), (:'other_session', :'other');
 set local role authenticated;

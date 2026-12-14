@@ -1,10 +1,10 @@
 # Primer despliegue con pg_cron activo
 
-Usa este procedimiento solo para instalar las 44 migraciones auditadas en
+Usa este procedimiento solo para instalar las 45 migraciones auditadas en
 una base nueva (o reanudar esa misma instalación). No uses el historial
 canónico directamente para ese primer push.
 
-El generador comprueba la huella de las 44 migraciones y crea un directorio
+El generador comprueba la huella de las 45 migraciones y crea un directorio
 temporal sin vínculo, seeds, roles ni configuración de Vault. Solo envuelve
 las versiones `20261207001000` y `20261210062155`: un único `DO` ejecuta el SQL
 original, busca el job por nombre y propietario, llama a
@@ -45,7 +45,7 @@ supabase --workdir "$BUNDLE" db push --remote="$PROD_DB_URL" --skip-vault --dry-
 ```
 
 En el primer intento, el esquema de producto debe estar vacío y el dry run
-debe listar las 44 versiones. En una reanudación debe listar solo el sufijo
+debe listar las 45 versiones. En una reanudación debe listar solo el sufijo
 pendiente: comprueba que lo aplicado sea un prefijo exacto de este bundle y
 que los jobs ya creados estén inactivos y sin ejecuciones. No continúes si
 la base tiene un historial ajeno, jobs preexistentes o cambios manuales.

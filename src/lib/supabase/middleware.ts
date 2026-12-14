@@ -74,6 +74,10 @@ function unavailableResponse(request: NextRequest) {
 }
 
 export async function updateSession(request: NextRequest) {
+  // Public product information never reads or personalizes by session.
+  if (['/', '/privacy', '/terms'].includes(request.nextUrl.pathname)) {
+    return NextResponse.next();
+  }
   let response = NextResponse.next({ request });
   const sdkHeaders = new Headers();
 
@@ -153,5 +157,25 @@ export async function updateSession(request: NextRequest) {
     return withSession(NextResponse.redirect(url), response, sdkHeaders);
   }
 
+  if (
+    status === 'authenticated' &&
+    !isPublicPath(pathname) &&
+    pathname !== '/accept'
+  ) {
+    const { data, error } = await supabase.rpc('has_current_acceptance');
+    if (error)
+      return withSession(unavailableResponse(request), response, sdkHeaders);
+    if (!data)
+      return withSession(
+        pathname.startsWith('/api/')
+          ? NextResponse.json(
+              { code: 'LEGAL_ACCEPTANCE_REQUIRED' },
+              { status: 403 },
+            )
+          : NextResponse.redirect(new URL('/accept', request.url), 303),
+        response,
+        sdkHeaders,
+      );
+  }
   return response;
 }

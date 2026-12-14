@@ -25,7 +25,10 @@ test('register, sign out and sign back in', async ({ page }) => {
   await expect(reminders).not.toBeChecked();
   await signOut(page);
 
-  const login = page.getByRole('button', { name: 'Iniciar sesión' });
+  const login = page.getByRole('button', {
+    name: 'Iniciar sesión',
+    exact: true,
+  });
   await expect(login).toBeEnabled();
   await page.getByLabel('Correo electrónico', { exact: true }).fill(email);
   await page.getByLabel('Contraseña', { exact: true }).fill(password);

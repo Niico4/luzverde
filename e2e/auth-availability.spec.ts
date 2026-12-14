@@ -56,7 +56,19 @@ async function signedInUser(page: Page) {
   };
   await api.post(
     '/auth/v1/admin/users',
-    { ...credentials, email_confirm: true },
+    {
+      ...credentials,
+      user_metadata: {
+        legal: {
+          adult: true,
+          accepted: true,
+          authorized: true,
+          terms: '1',
+          privacy: '1',
+        },
+      },
+      email_confirm: true,
+    },
     api.adminKey,
   );
   await page.goto('/login');
@@ -66,7 +78,9 @@ async function signedInUser(page: Page) {
   await page
     .getByLabel('Contraseña', { exact: true })
     .fill(credentials.password);
-  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+  await page
+    .getByRole('button', { name: 'Iniciar sesión', exact: true })
+    .click();
   await expect(page.getByRole('heading', { name: 'Tu semana' })).toBeVisible();
   const cookies = (await page.context().cookies())
     .filter(({ name }) => /^sb-.*-auth-token(?:\.\d+)?$/.test(name))
@@ -246,7 +260,9 @@ test('after revocation, a failed login navigation withdraws every private sectio
   await expect(email).toHaveValue(credentials.email);
   await password.fill(credentials.password);
   await expect(password).toHaveValue(credentials.password);
-  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+  await page
+    .getByRole('button', { name: 'Iniciar sesión', exact: true })
+    .click();
   await expect(page.getByRole('heading', { name: 'Tu semana' })).toBeVisible();
   await expect(page.getByRole('banner')).toBeVisible();
 });

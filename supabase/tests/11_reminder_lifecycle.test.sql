@@ -6,8 +6,8 @@ select gen_random_uuid() as owner, gen_random_uuid() as other,
   gen_random_uuid() as session_id, gen_random_uuid() as request_id,
   public.current_business_date() as today \gset
 insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values
-  (:'owner',:'owner'||'@reminder.test',now(),'{}'),
-  (:'other',:'other'||'@reminder.test',now(),'{}');
+  (:'owner',:'owner'||'@reminder.test',now(),'{"legal":{"adult":true,"accepted":true,"authorized":true,"terms":"1","privacy":"1"}}'),
+  (:'other',:'other'||'@reminder.test',now(),'{"legal":{"adult":true,"accepted":true,"authorized":true,"terms":"1","privacy":"1"}}');
 set constraints all immediate;
 insert into auth.sessions(id,user_id) values (:'session_id',:'owner');
 select set_config('request.jwt.claims',json_build_object(

@@ -4,8 +4,8 @@ select no_plan();
 select gen_random_uuid() as owner, gen_random_uuid() as other,
   gen_random_uuid() as missing_session \gset
 insert into auth.users (id,email,raw_user_meta_data) values
-  (:'owner', :'owner' || '@session.test', '{}'),
-  (:'other', :'other' || '@session.test', '{}');
+  (:'owner', :'owner' || '@session.test', '{"legal":{"adult":true,"accepted":true,"authorized":true,"terms":"1","privacy":"1"}}'),
+  (:'other', :'other' || '@session.test', '{"legal":{"adult":true,"accepted":true,"authorized":true,"terms":"1","privacy":"1"}}');
 insert into auth.sessions (id,user_id) values (gen_random_uuid(),:'owner') returning id as first_session \gset
 insert into auth.sessions (id,user_id) values (gen_random_uuid(),:'owner') returning id as second_session \gset
 insert into auth.sessions (id,user_id) values (gen_random_uuid(),:'other') returning id as other_session \gset
@@ -36,7 +36,7 @@ select is_empty($$
   where p.pronamespace='public'::regnamespace and p.prosecdef
     and p.prorettype<>'trigger'::regtype
     and has_function_privilege('authenticated',p.oid,'EXECUTE')
-    and p.proname<>'preview_credit_plan'
+    and p.proname not in ('preview_credit_plan','accept_current_documents','has_current_acceptance')
     and (p.prosrc not like '%require_user_id%'
       or not has_function_privilege(p.proowner,'luzverde_private.has_active_session()','EXECUTE'))
 $$,'user definer RPCs call require_user_id and their owner can use the predicate');

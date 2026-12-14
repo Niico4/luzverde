@@ -2,7 +2,7 @@ begin;
 select no_plan();
 select gen_random_uuid() as owner, gen_random_uuid() as other \gset
 insert into auth.users (id,email,raw_user_meta_data) values
-  (:'owner', :'owner' || '@test.example', '{}'), (:'other', :'other' || '@test.example', '{}');
+  (:'owner', :'owner' || '@test.example', '{"legal":{"adult":true,"accepted":true,"authorized":true,"terms":"1","privacy":"1"}}'), (:'other', :'other' || '@test.example', '{"legal":{"adult":true,"accepted":true,"authorized":true,"terms":"1","privacy":"1"}}');
 
 insert into auth.sessions (id,user_id) values (gen_random_uuid(),:'owner') returning id as owner_session \gset
 insert into auth.sessions (id,user_id) values (gen_random_uuid(),:'other') returning id as other_session \gset

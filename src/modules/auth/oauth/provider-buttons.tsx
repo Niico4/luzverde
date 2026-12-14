@@ -6,11 +6,15 @@ import Image from 'next/image';
 import { unstable_rethrow } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import type { Acceptance } from '@/modules/legal/acceptance';
+
 import { linkOAuthAction, signInWithOAuthAction } from './oauth.actions';
 import type { OAuthProvider } from './oauth.schema';
+import { startGoogleRegistration } from './registration.action';
 
 interface ProviderButtonsProps {
   providers: readonly OAuthProvider[];
+  registration?: Acceptance;
   linked?: readonly string[];
 }
 
@@ -23,6 +27,7 @@ const providerDetails = {
 
 export const ProviderButtons = ({
   providers,
+  registration,
   linked,
 }: ProviderButtonsProps) => {
   const [pending, startTransition] = useTransition();
@@ -44,7 +49,9 @@ export const ProviderButtons = ({
       try {
         const action = isLinking ? linkOAuthAction : signInWithOAuthAction;
 
-        const result = await action(provider);
+        const result = registration
+          ? await startGoogleRegistration(registration)
+          : await action(provider);
 
         if (result.status === 'error') {
           toast.danger(
@@ -154,7 +161,8 @@ export const ProviderButtons = ({
               return (
                 <>
                   {icon}
-                  Continuar con {label}
+                  {registration ? 'Registrarme con' : 'Iniciar sesión con'}{' '}
+                  {label}
                 </>
               );
             }}

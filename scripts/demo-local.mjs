@@ -40,7 +40,19 @@ async function authenticate() {
   if (login.error.code !== 'invalid_credentials') throw login.error;
   const signup = await client.auth.signUp({
     ...credentials,
-    options: { data: { first_name: 'Mariana', last_name: 'Demo' } },
+    options: {
+      data: {
+        legal: {
+          adult: true,
+          accepted: true,
+          authorized: true,
+          terms: '1',
+          privacy: '1',
+        },
+        first_name: 'Mariana',
+        last_name: 'Demo',
+      },
+    },
   });
   if (signup.error) throw signup.error;
   if (!signup.data.session)
