@@ -9,20 +9,18 @@ import {
   isEmailConfigured,
   sendEmail,
 } from '../emails/email.service';
+import { reminderTemplate } from '../emails/templates/reminder.template';
 import { welcomeTemplate } from '../emails/templates/welcome.template';
+import { emailAuthorizationSchema } from './schema';
 
 type Client = ReturnType<typeof createSupabaseAdminClient>;
 type Delivery = Tables<'notification_deliveries'>;
 type DeliveryKind = 'notification' | 'welcome_email';
 
-type DeliveryResult = EmailResult | { kind: 'skipped'; reason: string };
-
-type PreparedDelivery =
-  | DeliveryResult
-  | {
-      kind: 'email_ready';
-      message: Parameters<typeof sendEmail>[0];
-    };
+type DeliveryResult =
+  | EmailResult
+  | { kind: 'skipped' }
+  | { kind: 'lease_lost' };
 
 interface DispatchOptions {
   deliveryKind?: DeliveryKind;
@@ -32,141 +30,15 @@ interface DispatchOptions {
 const BATCH_SIZE = 5;
 const MAX_BATCHES = 12;
 const BATCH_START_BUDGET_MS = 120_000;
-async function prepareEmail(
+async function finishDelivery(
   db: Client,
-  job: Delivery,
-  title: string,
-  body: string,
-  html?: string,
-): Promise<PreparedDelivery> {
-  const { data, error } = await db.auth.admin.getUserById(job.user_id);
-
-  if (error) throw error;
-
-  if (data.user?.email !== job.destination) {
-    return {
-      kind: 'skipped',
-      reason: 'Dirección modificada',
-    };
-  }
-
-  if (!data.user.email_confirmed_at) {
-    return {
-      kind: 'skipped',
-      reason: 'Correo electrónico no confirmado',
-    };
-  }
-
-  return {
-    kind: 'email_ready',
-    message: {
-      to: job.destination,
-      subject: title,
-      text: body,
-      html,
-      deliveryId: job.id,
-    },
-  };
-}
-
-async function deliverEmail(
-  db: Client,
-  job: Delivery,
+  id: string,
   lease: string,
-  message: Parameters<typeof sendEmail>[0],
-): Promise<EmailResult> {
-  const { data: started } = await db
-    .rpc('begin_email_delivery', {
-      p_id: job.id,
-      p_lease: lease,
-    })
-    .throwOnError();
-
-  if (!started) {
-    throw new Error('No se pudo autorizar el envío del correo.');
-  }
-
-  try {
-    return await sendEmail(message);
-  } catch (error) {
-    console.error('Error inesperado durante el envío SMTP.', {
-      deliveryId: job.id,
-      error: error instanceof Error ? error.name : 'UnknownError',
-    });
-
-    return {
-      kind: 'uncertain',
-      reason: 'No fue posible determinar el resultado del envío',
-    };
-  }
-}
-
-async function prepareDelivery(
-  db: Client,
-  job: Delivery,
-): Promise<PreparedDelivery> {
-  if (job.delivery_kind === 'welcome_email') {
-    const email = welcomeTemplate(getOrigin());
-
-    return prepareEmail(db, job, email.subject, email.text, email.html);
-  }
-
-  const { data: preferences } = await db
-    .from('notification_preferences')
-    .select('email_enabled')
-    .eq('user_id', job.user_id)
-    .maybeSingle()
-    .throwOnError();
-
-  if (!preferences?.email_enabled) {
-    return {
-      kind: 'skipped',
-      reason: 'Recordatorios por correo desactivados',
-    };
-  }
-
-  const title = 'Recordatorios de LuzVerde';
-
-  const body = `Tienes ${job.notification_ids.length} aviso(s) del ${job.business_day}. Abre LuzVerde para revisar el detalle.`;
-
-  return prepareEmail(db, job, title, body);
-}
-
-async function processDelivery(
-  db: Client,
-  job: Delivery,
-): Promise<DeliveryResult> {
-  const lease = job.lease;
-
-  if (!lease) {
-    throw new Error('Falta la reserva del envío.');
-  }
-
-  let prepared: PreparedDelivery;
-
-  try {
-    prepared = await prepareDelivery(db, job);
-  } catch (error) {
-    console.error('Error inesperado al preparar una entrega.', {
-      deliveryId: job.id,
-      error: error instanceof Error ? error.name : 'UnknownError',
-    });
-
-    prepared = {
-      kind: 'failed',
-      reason: 'Error inesperado al preparar la entrega',
-      retry: true,
-    };
-  }
-
-  const result =
-    prepared.kind === 'email_ready'
-      ? await deliverEmail(db, job, lease, prepared.message)
-      : prepared;
-
+  result: EmailResult,
+) {
   await db
     .rpc('finish_notification_delivery', {
-      p_id: job.id,
+      p_id: id,
       p_lease: lease,
       p_accepted: result.kind === 'accepted',
       p_retry: result.kind === 'failed' && result.retry,
@@ -174,8 +46,63 @@ async function processDelivery(
       p_error: result.kind === 'accepted' ? '' : result.reason,
     })
     .throwOnError();
-
   return result;
+}
+
+async function processDelivery(
+  db: Client,
+  job: Delivery,
+): Promise<DeliveryResult> {
+  const lease = job.lease;
+  if (!lease) throw new Error('Falta la reserva del envío.');
+
+  let origin: string;
+  try {
+    origin = getOrigin();
+  } catch {
+    return finishDelivery(db, job.id, lease, {
+      kind: 'failed',
+      reason: 'Origen de correo no disponible',
+      retry: true,
+    });
+  }
+
+  // Do not clear the lease on a failed RPC or invalid response: authorization
+  // may already have committed. The reservation reaper resolves that case.
+  const { data } = await db
+    .rpc('authorize_email_delivery', { p_id: job.id, p_lease: lease })
+    .throwOnError();
+  const authorization = emailAuthorizationSchema.parse(data);
+  if (authorization.status !== 'authorized')
+    return { kind: authorization.status };
+
+  let result: EmailResult;
+  try {
+    const event = job.event_type;
+    const email =
+      job.delivery_kind === 'welcome_email'
+        ? welcomeTemplate(origin)
+        : event && authorization.notificationIds.length > 0
+          ? reminderTemplate(
+              origin,
+              event,
+              authorization.notificationIds.length,
+            )
+          : null;
+    if (!email) throw new Error('Entrega autorizada sin datos del mensaje.');
+    result = await sendEmail({
+      ...email,
+      to: job.destination,
+      deliveryId: job.id,
+    });
+  } catch {
+    result = {
+      kind: 'uncertain',
+      reason: 'No fue posible determinar el resultado del envío',
+    };
+  }
+
+  return finishDelivery(db, job.id, lease, result);
 }
 
 export async function dispatchEmail(db: Client, options: DispatchOptions = {}) {
@@ -188,6 +115,7 @@ export async function dispatchEmail(db: Client, options: DispatchOptions = {}) {
   let processed = 0;
   let accepted = 0;
   let skipped = 0;
+  let leaseLost = 0;
   let failed = 0;
   let uncertain = 0;
 
@@ -229,6 +157,10 @@ export async function dispatchEmail(db: Client, options: DispatchOptions = {}) {
           skipped++;
           break;
 
+        case 'lease_lost':
+          leaseLost++;
+          break;
+
         case 'failed':
           failed++;
           break;
@@ -254,6 +186,7 @@ export async function dispatchEmail(db: Client, options: DispatchOptions = {}) {
     processed,
     accepted,
     skipped,
+    leaseLost,
     failed,
     uncertain,
   };

@@ -271,7 +271,10 @@ export const PayAccountDialog = ({ account }: PayAccountDialogProps) => {
         isKeyboardDismissDisabled={isSubmitting}
       >
         <Modal.Container placement="auto" size="md">
-          <Modal.Dialog aria-describedby={descriptionId}>
+          <Modal.Dialog
+            aria-describedby={descriptionId}
+            className="pb-[max(1rem,var(--safe-bottom,env(safe-area-inset-bottom)))]"
+          >
             <Modal.Header>
               <Modal.Icon className="bg-accent/10 text-accent">
                 <DirectionIcon
@@ -465,6 +468,7 @@ export const PayAccountDialog = ({ account }: PayAccountDialogProps) => {
                 <Button
                   type="button"
                   variant="outline"
+                  className="min-h-11 min-w-11"
                   isDisabled={isSubmitting}
                   onPress={() => handleOpenChange(false)}
                 >
@@ -474,6 +478,7 @@ export const PayAccountDialog = ({ account }: PayAccountDialogProps) => {
                 <Button
                   type="submit"
                   variant="primary"
+                  className="min-h-11 min-w-11"
                   isPending={isSubmitting}
                   isDisabled={isSubmitting || waitingForBalance}
                 >

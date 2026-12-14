@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { unstable_rethrow } from 'next/navigation';
 import { cache } from 'react';
 
 import { throwIfDataAuthorizationError } from '@/lib/supabase/authorization-error';
@@ -29,6 +30,7 @@ export const ensureFreshFinancialState = cache(
 
       return 'succeeded';
     } catch (error) {
+      unstable_rethrow(error);
       throwIfDataAuthorizationError(error);
 
       console.error('Fallo inesperado durante el mantenimiento financiero.');

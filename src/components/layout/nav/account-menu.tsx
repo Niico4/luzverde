@@ -1,25 +1,21 @@
 'use client';
 
-import {
-  Avatar,
-  Button,
-  Dropdown,
-  Header,
-  Label,
-  Separator,
-} from '@heroui/react';
+import { Avatar, Button, Dropdown, Header, Label } from '@heroui/react';
 import {
   IconChevronDown,
   IconLogout,
+  IconMessageReport,
   IconSettings,
   IconUser,
 } from '@tabler/icons-react';
 import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { RouterProvider } from 'react-aria-components';
 
 import { useSignOut } from '@/modules/auth/auth-session-provider';
 import type { SessionUser } from '@/modules/auth/session';
+import { FeedbackDialog } from '@/modules/feedback/feedback-dialog';
 
 export interface AccountMenuProps {
   user: Pick<
@@ -31,6 +27,8 @@ export interface AccountMenuProps {
 export const AccountMenu = ({ user }: AccountMenuProps) => {
   const router = useRouter();
   const { pending, signOut } = useSignOut();
+
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
 
   const { firstName, lastName, fullName, email, avatarUrl } = user;
 
@@ -74,54 +72,121 @@ export const AccountMenu = ({ user }: AccountMenuProps) => {
         >
           <Dropdown.Menu
             aria-label="Opciones de cuenta"
+            className="gap-1"
             onAction={(key) => {
-              if (key === 'sign-out') signOut();
+              if (pending) return;
+
+              switch (key) {
+                case 'feedback':
+                  setIsFeedbackOpen(true);
+                  break;
+
+                case 'sign-out':
+                  signOut();
+                  break;
+              }
             }}
           >
             <Dropdown.Section>
-              <Header className="space-y-1 px-2 py-2">
-                <p className="typography--body-sm truncate font-semibold">
-                  {fullName}
-                </p>
+              <Header className="flex min-w-0 items-center gap-3 px-2 py-3">
+                <Avatar
+                  color="accent"
+                  variant="soft"
+                  className="size-10 shrink-0"
+                >
+                  {avatarUrl && <Avatar.Image src={avatarUrl} alt="" />}
 
-                <p className="typography--body-xs wrap-anywhere text-muted">
-                  {email}
-                </p>
+                  <Avatar.Fallback>{initials}</Avatar.Fallback>
+                </Avatar>
+
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <p className="typography--body-sm truncate font-semibold text-foreground">
+                    {fullName}
+                  </p>
+
+                  <p className="typography--body-xs truncate text-muted">
+                    {email}
+                  </p>
+                </div>
               </Header>
 
               <Dropdown.Item
                 id="profile"
                 href="/settings/profile"
                 textValue="Mi perfil"
+                className="flex min-h-10 items-center gap-3 px-2"
               >
-                <IconUser size={18} strokeWidth={1.75} aria-hidden="true" />
+                <Label className="typography--body-sm flex-1">Mi perfil</Label>
 
-                <Label className="typography--body-sm">Mi perfil</Label>
+                <IconUser
+                  size={18}
+                  strokeWidth={1.75}
+                  className="shrink-0 text-muted"
+                  aria-hidden="true"
+                />
               </Dropdown.Item>
 
-              <Dropdown.Item id="settings" href="/settings" textValue="Ajustes">
-                <IconSettings size={18} strokeWidth={1.75} aria-hidden="true" />
+              <Dropdown.Item
+                id="settings"
+                href="/settings"
+                textValue="Ajustes"
+                className="flex min-h-10 items-center gap-3 px-2"
+              >
+                <Label className="typography--body-sm flex-1">Ajustes</Label>
 
-                <Label className="typography--body-sm">Ajustes</Label>
+                <IconSettings
+                  size={18}
+                  strokeWidth={1.75}
+                  className="shrink-0 text-muted"
+                  aria-hidden="true"
+                />
+              </Dropdown.Item>
+
+              <Dropdown.Item
+                id="feedback"
+                textValue="Enviar comentarios"
+                isDisabled={pending}
+                className="flex min-h-10 items-center gap-3 px-2"
+              >
+                <Label className="typography--body-sm flex-1">
+                  Enviar comentarios
+                </Label>
+
+                <IconMessageReport
+                  size={18}
+                  strokeWidth={1.75}
+                  className="shrink-0 text-muted"
+                  aria-hidden="true"
+                />
               </Dropdown.Item>
             </Dropdown.Section>
 
-            <Separator />
-
             <Dropdown.Item
               id="sign-out"
+              variant="danger"
               textValue="Cerrar sesión"
               isDisabled={pending}
+              className="flex min-h-10 items-center gap-3 px-2"
             >
-              <IconLogout size={18} strokeWidth={1.75} aria-hidden="true" />
-
-              <Label className="typography--body-sm">
-                {pending ? 'Cerrando sesión...' : 'Cerrar sesión'}
+              <Label className="typography--body-sm flex-1 text-red-600">
+                {pending ? 'Cerrando sesión…' : 'Cerrar sesión'}
               </Label>
+
+              <IconLogout
+                size={18}
+                strokeWidth={1.75}
+                className="shrink-0 text-red-600"
+                aria-hidden="true"
+              />
             </Dropdown.Item>
           </Dropdown.Menu>
         </Dropdown.Popover>
       </Dropdown>
+
+      <FeedbackDialog
+        isOpen={isFeedbackOpen}
+        onOpenChange={setIsFeedbackOpen}
+      />
     </RouterProvider>
   );
 };

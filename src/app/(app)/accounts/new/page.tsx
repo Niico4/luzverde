@@ -3,9 +3,10 @@ import { IconArrowLeft } from '@tabler/icons-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
-import { AccountForm } from '@/modules/accounts/account-form';
+import { AccountForm } from '@/modules/accounts/components/account-form';
 import { requireUser } from '@/modules/auth/session';
-import { getCategoryOptions } from '@/modules/categories/queries';
+
+import { getCategoryOptions } from '../../settings/categories/queries';
 
 export const metadata: Metadata = {
   title: 'Nueva cuenta',

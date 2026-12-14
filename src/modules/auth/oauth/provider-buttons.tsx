@@ -1,8 +1,9 @@
 'use client';
 
 import { Button, Spinner, toast } from '@heroui/react';
-import { IconCheck } from '@tabler/icons-react';
+import { IconCircleCheck } from '@tabler/icons-react';
 import Image from 'next/image';
+import { unstable_rethrow } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
 import { linkOAuthAction, signInWithOAuthAction } from './oauth.actions';
@@ -25,6 +26,7 @@ export const ProviderButtons = ({
   linked,
 }: ProviderButtonsProps) => {
   const [pending, startTransition] = useTransition();
+
   const [activeProvider, setActiveProvider] = useState<OAuthProvider | null>(
     null,
   );
@@ -39,31 +41,94 @@ export const ProviderButtons = ({
     setActiveProvider(provider);
 
     startTransition(async () => {
-      const action = isLinking ? linkOAuthAction : signInWithOAuthAction;
+      try {
+        const action = isLinking ? linkOAuthAction : signInWithOAuthAction;
 
-      const result = await action(provider);
+        const result = await action(provider);
 
-      if (result.status === 'error') {
-        toast.danger(
-          isLinking
-            ? 'No pudimos vincular tu cuenta'
-            : 'No pudimos iniciar sesión',
-          {
-            description: result.message,
-          },
-        );
+        if (result.status === 'error') {
+          toast.danger(
+            isLinking
+              ? 'No pudimos vincular tu cuenta'
+              : 'No pudimos iniciar sesión',
+            {
+              description: result.message,
+            },
+          );
+        }
+      } catch (error) {
+        unstable_rethrow(error);
+
+        toast.danger('No pudimos completar la conexión', {
+          description: 'Inténtalo nuevamente.',
+        });
+      } finally {
+        setActiveProvider(null);
       }
     });
   };
 
   return (
-    <section className="space-y-2" aria-label="Métodos de autenticación">
+    <section
+      className="min-w-0 space-y-2"
+      aria-label="Métodos de autenticación"
+    >
       {providers.map((provider) => {
         const { label, icon } = providerDetails[provider];
 
         const isLinked = linked?.includes(provider) ?? false;
         const isPending = pending && activeProvider === provider;
 
+        // Métodos de acceso desde el perfil.
+        if (isLinking) {
+          return (
+            <div
+              key={provider}
+              className="flex min-w-0 flex-wrap items-center gap-3"
+            >
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-secondary">
+                {icon}
+              </div>
+
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="typography--body font-medium">{label}</p>
+
+                <p className="typography--body-sm text-muted">
+                  Inicia sesión con tu cuenta de {label}.
+                </p>
+              </div>
+
+              {isLinked ? (
+                <span className="typography--body-xs inline-flex shrink-0 items-center gap-1.5 font-medium text-accent">
+                  <IconCircleCheck
+                    size={16}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  Vinculado
+                </span>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="md"
+                  isPending={isPending}
+                  isDisabled={pending}
+                  onPress={() => handlePress(provider)}
+                  className="min-h-10 shrink-0"
+                >
+                  {isPending && (
+                    <Spinner size="sm" color="current" aria-hidden="true" />
+                  )}
+
+                  {isPending ? 'Vinculando…' : 'Vincular'}
+                </Button>
+              )}
+            </div>
+          );
+        }
+
+        // Login y Register.
         return (
           <Button
             key={provider}
@@ -72,7 +137,7 @@ export const ProviderButtons = ({
             variant="outline"
             size="lg"
             isPending={isPending}
-            isDisabled={isLinked || (pending && !isPending)}
+            isDisabled={pending && !isPending}
             className="min-h-12 rounded-xl"
             onPress={() => handlePress(provider)}
           >
@@ -80,17 +145,8 @@ export const ProviderButtons = ({
               if (isPending) {
                 return (
                   <>
-                    <Spinner size="sm" color="current" />
+                    <Spinner size="sm" color="current" aria-hidden="true" />
                     Conectando con {label}…
-                  </>
-                );
-              }
-
-              if (isLinked) {
-                return (
-                  <>
-                    <IconCheck size={20} aria-hidden="true" />
-                    {label} vinculado
                   </>
                 );
               }
@@ -98,7 +154,7 @@ export const ProviderButtons = ({
               return (
                 <>
                   {icon}
-                  {isLinking ? 'Vincular' : 'Continuar con'} {label}
+                  Continuar con {label}
                 </>
               );
             }}

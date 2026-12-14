@@ -6,25 +6,28 @@ import {
   type ActionState,
   actionError,
   actionSuccess,
+  fieldErrorsFrom,
 } from '@/lib/action-state';
 import { toUserMessage } from '@/lib/errors';
+import { refreshAppViews } from '@/lib/revalidation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
-import { notificationIdSchema, toggleNotificationSchema } from './schema';
+import { notificationIdSchema, notificationPreferencesSchema } from './schema';
 
 export async function updateNotificationPreferencesAction(
   input: unknown,
 ): Promise<ActionState> {
-  const parsed = toggleNotificationSchema.safeParse(input);
+  const parsed = notificationPreferencesSchema.safeParse(input);
 
   if (!parsed.success) {
-    return actionError('Datos no válidos.');
+    return actionError('Datos no válidos.', fieldErrorsFrom(parsed.error));
   }
 
+  const data = parsed.data;
   const supabase = await createSupabaseServerClient();
 
   const { error } = await supabase.rpc('update_notification_preferences', {
-    p_email_enabled: parsed.data.emailEnabled,
+    p_email_enabled: data.emailEnabled,
   });
 
   if (error) {
@@ -33,7 +36,11 @@ export async function updateNotificationPreferencesAction(
 
   revalidatePath('/settings');
 
-  return actionSuccess('Preferencias guardadas.');
+  return actionSuccess(
+    data.emailEnabled
+      ? 'Recordatorios por correo activados.'
+      : 'Recordatorios por correo desactivados.',
+  );
 }
 
 export async function markNotificationReadAction(
@@ -55,8 +62,7 @@ export async function markNotificationReadAction(
     return actionError(toUserMessage(error));
   }
 
-  revalidatePath('/notifications');
-  revalidatePath('/', 'layout');
+  refreshAppViews();
 
   return actionSuccess();
 }
@@ -70,8 +76,7 @@ export async function markAllNotificationsReadAction(): Promise<ActionState> {
     return actionError(toUserMessage(error));
   }
 
-  revalidatePath('/notifications');
-  revalidatePath('/', 'layout');
+  refreshAppViews();
 
   return actionSuccess('Todas las notificaciones quedaron como leídas.');
 }

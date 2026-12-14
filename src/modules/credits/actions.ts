@@ -9,8 +9,8 @@ import {
   fieldErrorsFrom,
 } from '@/lib/action-state';
 import { toUserMessage } from '@/lib/errors';
+import { refreshAppViews } from '@/lib/revalidation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { refreshFinancialViews } from '@/modules/finance/revalidation';
 
 import {
   type CreditOutput,
@@ -58,7 +58,7 @@ export async function createCreditAction(input: unknown): Promise<ActionState> {
     return actionError(toUserMessage(error));
   }
 
-  refreshFinancialViews();
+  refreshAppViews();
 
   redirect(`/credits/${creditId}`);
 }
@@ -82,7 +82,7 @@ export async function updateCreditAction(input: unknown): Promise<ActionState> {
     return actionError(toUserMessage(error));
   }
 
-  refreshFinancialViews();
+  refreshAppViews();
 
   redirect(`/credits/${data.id}`);
 }
@@ -106,7 +106,7 @@ export async function deleteCreditAction(
     return actionError(toUserMessage(error));
   }
 
-  refreshFinancialViews();
+  refreshAppViews();
 
   redirect('/obligations?view=credits');
 }
@@ -135,7 +135,7 @@ export async function payInstallmentAction(
     return actionError(toUserMessage(error));
   }
 
-  refreshFinancialViews();
+  refreshAppViews();
 
   return actionSuccess('Pago registrado. Tu historial ya está actualizado.');
 }
@@ -165,7 +165,7 @@ export async function settleCreditAction(input: unknown): Promise<ActionState> {
     return actionError(toUserMessage(error));
   }
 
-  refreshFinancialViews();
+  refreshAppViews();
 
   return actionSuccess(
     'Crédito liquidado. El importe pagado quedó registrado.',

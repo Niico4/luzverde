@@ -136,6 +136,9 @@ usas un servidor ya iniciado:
 PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000 pnpm test:e2e
 ```
 
+Consulta [los fixtures de Playwright](docs/PLAYWRIGHT.md) para ejecutar también
+los escenarios de aislamiento y fallos controlados.
+
 ## Despliegue
 
 Consulta el [orden de despliegue de las automatizaciones](docs/security-evidence/PERF-03.md#despliegue-y-reversión).
@@ -146,10 +149,13 @@ Resumen:
    primero SQL hasta PERF-02, después la aplicación estricta y por último SQL OBS-01.
 2. Configura las variables de entorno en Vercel.
 3. Configura Supabase Auth (Site URL y redirect URLs).
-4. Verifica los dos jobs de Supabase pg_cron y configura Vault para
+4. Verifica los dos jobs financieros de Supabase pg_cron y configura Vault para
    `/api/cron/deliveries`. `/api/cron/daily` usa `CRON_SECRET` y es solo para
    recuperación manual.
 5. Configura SMTP para los correos de bienvenida y los recordatorios. Las notificaciones internas funcionan independientemente de la preferencia de correo.
+
+El job de feedback se configura por separado y queda desactivado por defecto.
+Consulta [la operación de feedback en Linear](docs/FEEDBACK_OPERATIONS.md).
 
 ## Decisiones de producto
 

@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  accountSchema,
-  creditSchema,
-  incomeSchema,
-  payAccountSchema,
-} from '../validation';
+import { accountSchema, payAccountSchema } from '@/modules/accounts/schema';
+import { creditSchema } from '@/modules/credits/schema';
+import { incomeSchema } from '@/modules/incomes/schema';
 
 const baseCredit = {
   title: 'Crédito',

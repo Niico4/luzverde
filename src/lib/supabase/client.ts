@@ -1,8 +1,10 @@
-"use client";
+'use client';
 
-import { createBrowserClient } from "@supabase/ssr";
-import { getPublicEnv } from "@/config/public-env";
-import type { Database } from "./decimal-inputs";
+import { createBrowserClient } from '@supabase/ssr';
+
+import { getPublicEnv } from '@/config/public-env';
+
+import type { Database } from './decimal-inputs';
 
 let client: ReturnType<typeof createBrowserClient<Database>> | null = null;
 

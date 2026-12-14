@@ -328,6 +328,78 @@ select is((select counts from extensions.dblink('finance_b',format(
   :'obs_root', :'obs_account')) as t(counts bigint[])), array[4,4,1]::bigint[],
   'recovery leaves one set of occurrences, generation events and notices');
 
+select extensions.dblink_exec('finance_a',format(
+  'update auth.users set email_confirmed_at=now() where id=%L', :'owner'));
+select id as reminder_account from extensions.dblink('finance_a',
+  $$select public.create_simple_account('Recordatorio concurrente',null,null,null,
+    'ACCOUNT_PAYABLE',1,public.current_business_date())$$) as t(id uuid) \gset
+select extensions.dblink_exec('finance_b','reset role');
+select extensions.dblink_exec('finance_a','begin');
+select n from extensions.dblink('finance_a',format(
+  'select public.generate_due_notifications(public.current_business_date(),%L)', :'owner')) as t(n integer);
+select extensions.dblink_send_query('finance_b',format(
+  'select public.generate_due_notifications(public.current_business_date(),%L)', :'owner'));
+select ok(pg_temp.wait_for_finance_b_lock(),'concurrent generation waits for the unique event');
+select extensions.dblink_exec('finance_a','commit');
+select is((select n from extensions.dblink_get_result('finance_b') as t(n integer)),0,
+  'a concurrent generator does not produce a second reminder');
+select * from extensions.dblink_get_result('finance_b') as t(n integer);
+select extensions.dblink_exec('finance_a','begin');
+select id as reminder_delivery, lease as reminder_lease from extensions.dblink('finance_a',format(
+  $$select d.id,d.lease from public.claim_notification_deliveries(60,'notification',%1$L) d
+    where exists (select from public.notifications n where n.id=any(d.notification_ids)
+      and n.simple_account_id=%2$L and n.notification_type='DUE_TODAY')$$,
+  :'owner', :'reminder_account')) as t(id uuid,lease uuid) \gset
+select is((select n from extensions.dblink('finance_b',format(
+  'select count(*) from public.claim_notification_deliveries(60,''notification'',%L) where id=%L',
+  :'owner', :'reminder_delivery')) as t(n bigint)),0::bigint,
+  'a second worker cannot claim the same locked delivery');
+select extensions.dblink_exec('finance_a','commit');
+select extensions.dblink_exec('finance_a','begin; set local role authenticated');
+select extensions.dblink_exec('finance_a','do $$begin perform public.update_notification_preferences(false); end$$;');
+select extensions.dblink_send_query('finance_b',format(
+  'select public.authorize_email_delivery(%L,%L)', :'reminder_delivery', :'reminder_lease'));
+select ok(pg_temp.wait_for_finance_b_lock(),'authorization waits for the concurrent preference write');
+select extensions.dblink_exec('finance_a','commit');
+select is((select result->>'reason' from extensions.dblink_get_result('finance_b') as t(result jsonb)),
+  'preferences_disabled','confirmed opt-out wins before SMTP authorization');
+select * from extensions.dblink_get_result('finance_b') as t(result jsonb);
+
+select gen_random_uuid() as feedback_key \gset
+select format('select public.submit_feedback(%L,''bug'',''Concurrent feedback'',''settings'')', :'feedback_key') as feedback_sql \gset
+select extensions.dblink_exec('finance_a','begin; set local role authenticated');
+select id as feedback_report from extensions.dblink('finance_a', :'feedback_sql') as t(id uuid) \gset
+select extensions.dblink_send_query('finance_b', :'feedback_sql');
+select ok(pg_temp.wait_for_finance_b_lock(),'concurrent feedback waits for request serialization');
+select extensions.dblink_exec('finance_a','commit');
+select is((select id from extensions.dblink_get_result('finance_b') as t(id uuid)), :'feedback_report'::uuid,
+  'concurrent replay returns the original report');
+select * from extensions.dblink_get_result('finance_b') as t(id uuid);
+
+select n from extensions.dblink('finance_a',
+  $$select count(public.submit_feedback(gen_random_uuid(),'other','Fill feedback quota','settings')) from generate_series(1,3)$$
+) as t(n bigint);
+select extensions.dblink_exec('finance_a','begin; set local role authenticated');
+select id from extensions.dblink('finance_a',
+  $$select public.submit_feedback(gen_random_uuid(),'other','Last feedback slot','settings')$$) as t(id uuid);
+select extensions.dblink_send_query('finance_b',
+  $$select public.submit_feedback(gen_random_uuid(),'other','Concurrent sixth report','settings')$$);
+select ok(pg_temp.wait_for_finance_b_lock(),'the sixth report waits for the fifth to commit');
+select extensions.dblink_exec('finance_a','commit');
+select * from extensions.dblink_get_result('finance_b',false) as t(id uuid);
+select ok(extensions.dblink_error_message('finance_b') like '%FEEDBACK_RATE_LIMIT_EXCEEDED%',
+  'the waiting sixth report exceeds quota');
+select * from extensions.dblink_get_result('finance_b') as t(id uuid);
+
+select extensions.dblink_exec('finance_a','begin');
+select ok(exists(select from extensions.dblink('finance_a',format(
+  'select report_id from public.reserve_feedback_reports(10) where report_id=%L', :'feedback_report'))
+  as t(id uuid)),'first feedback worker reserves the report');
+select ok(not exists(select from extensions.dblink('finance_b',format(
+  'select report_id from public.reserve_feedback_reports(10) where report_id=%L', :'feedback_report'))
+  as t(id uuid)),'second feedback worker skips the locked report');
+select extensions.dblink_exec('finance_a','rollback');
+
 -- Clean only this random fixture via the privileged test connection, including
 -- append-only rows. The outer pgTAP rollback cannot undo remote commits.
 select extensions.dblink_exec('finance_a', format($cleanup$

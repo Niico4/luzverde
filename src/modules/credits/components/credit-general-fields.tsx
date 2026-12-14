@@ -12,7 +12,7 @@ import {
 } from '@heroui/react';
 import { Controller } from 'react-hook-form';
 
-import type { CategoryRow } from '@/modules/finance/types';
+import type { CategoryRow } from '@/app/(app)/settings/categories/schema';
 
 import {
   type CreditFormInstance,

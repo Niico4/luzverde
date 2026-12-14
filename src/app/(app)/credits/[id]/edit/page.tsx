@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 
 import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
 import { requireUser } from '@/modules/auth/session';
-import { CreditForm } from '@/modules/credits/credit-form';
+import { CreditForm } from '@/modules/credits/components/credit-form';
 import { getCreditDetail } from '@/modules/finance/queries';
 
 export const metadata: Metadata = {
