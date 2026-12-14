@@ -138,12 +138,12 @@ export const creditSchema = z
     creditorName: optionalText(120),
     description: optionalText(600),
 
-    categoryId: z.string().uuid('Selecciona una categoría.').or(z.literal('')),
+    categoryId: z.uuid('Selecciona una categoría.').or(z.literal('')),
 
     startDate: isoDate,
     historicalPaidInstallments: historicalInstallments,
     historicalPaidOn: z.string().optional().default(''),
-    requestId: z.string().uuid().optional(),
+    requestId: z.uuid().optional(),
   })
   .and(creditTermsSchema)
   .refine((data) => data.firstDueDate > data.startDate, {
@@ -166,18 +166,18 @@ export const creditSchema = z
 
 export const updateCreditSchema = creditSchema.and(
   z.object({
-    id: z.string().uuid(),
+    id: z.uuid(),
   }),
 );
 
 export const payInstallmentSchema = z.object({
-  installmentId: z.string().uuid(),
-  idempotencyKey: z.string().uuid(),
+  installmentId: z.uuid(),
+  idempotencyKey: z.uuid(),
 });
 
 export const settleCreditSchema = z.object({
-  creditId: z.string().uuid(),
-  idempotencyKey: z.string().uuid(),
+  creditId: z.uuid(),
+  idempotencyKey: z.uuid(),
   amount,
   principalRemaining: z
     .string()

@@ -3,11 +3,11 @@ import {
   IconArrowLeft,
   IconCircleCheck,
   IconCreditCard,
-  IconPencil,
 } from '@tabler/icons-react';
 import Link from 'next/link';
 
-import { DeleteCreditDialog } from '@/modules/credits/components/delete-credit-dialog';
+import { DetailHeaderActions } from '@/components/detail-header-action';
+import { deleteCreditAction } from '@/modules/credits/actions';
 import type { CreditWithCategory } from '@/modules/finance/types';
 
 interface CreditDetailHeaderProps {
@@ -41,23 +41,32 @@ export const CreditDetailHeader = ({
           Mis créditos
         </Link>
 
-        {(canEdit || canDelete) && (
-          <div className="flex shrink-0 items-center gap-2">
-            {canEdit && (
-              <Link
-                href={`/credits/${credit.id}/edit`}
-                className="button button--outline button--md"
-              >
-                <IconPencil size={18} strokeWidth={1.75} aria-hidden="true" />
-                Editar
-              </Link>
-            )}
-
-            {canDelete && (
-              <DeleteCreditDialog id={credit.id} name={credit.title} />
-            )}
-          </div>
-        )}
+        <DetailHeaderActions
+          key={credit.id}
+          editHref={canEdit ? `/credits/${credit.id}/edit` : undefined}
+          editLabel="Editar crédito"
+          deleteConfirmation={
+            canDelete
+              ? {
+                  title: '¿Eliminar este crédito?',
+                  description: (
+                    <>
+                      Se eliminará{' '}
+                      <strong className="font-medium text-foreground">
+                        {credit.title}
+                      </strong>{' '}
+                      junto con su plan de cuotas. Esta acción no se puede
+                      deshacer.
+                    </>
+                  ),
+                  confirmLabel: 'Eliminar crédito',
+                }
+              : undefined
+          }
+          deleteAction={
+            canDelete ? deleteCreditAction.bind(null, credit.id) : undefined
+          }
+        />
       </div>
 
       <div className="flex min-w-0 items-start gap-3 @min-[640px]:items-center @min-[640px]:gap-4">
