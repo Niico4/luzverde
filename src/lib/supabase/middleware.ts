@@ -18,6 +18,21 @@ const PUBLIC_PATHS = new Set([
 
 const GUEST_ONLY_PATHS = new Set(['/login', '/register', '/forgot-password']);
 
+const SESSION_INDEPENDENT_PATHS = new Set([
+  '/',
+  '/privacy',
+  '/terms',
+  '/robots.txt',
+  '/sitemap.xml',
+]);
+
+function isSessionIndependentPath(pathname: string): boolean {
+  return (
+    SESSION_INDEPENDENT_PATHS.has(pathname) ||
+    /^\/(?:opengraph|twitter)-image(?:-[a-zA-Z0-9_-]+)?$/.test(pathname)
+  );
+}
+
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.has(pathname) || pathname.startsWith('/auth/');
 }
@@ -30,10 +45,13 @@ function withSession(
   sdkHeaders.forEach((value, name) => {
     target.headers.set(name, value);
   });
+
   for (const cookie of source.cookies.getAll()) {
     target.cookies.set(cookie);
   }
+
   target.headers.set('Cache-Control', 'private, no-store');
+
   return target;
 }
 
@@ -51,6 +69,7 @@ function unavailableResponse(request: NextRequest) {
       headers: { 'Content-Type': 'text/plain' },
     });
   }
+
   return new NextResponse(
     `
     <!doctype html>
@@ -69,15 +88,21 @@ function unavailableResponse(request: NextRequest) {
       </body>
     </html>
     `,
-    { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
+    {
+      status: 503,
+      headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    },
   );
 }
 
 export async function updateSession(request: NextRequest) {
-  // Public product information never reads or personalizes by session.
-  if (['/', '/privacy', '/terms'].includes(request.nextUrl.pathname)) {
+  const { pathname, search } = request.nextUrl;
+
+  // Public product information and metadata do not depend on sessions.
+  if (isSessionIndependentPath(pathname)) {
     return NextResponse.next();
   }
+
   let response = NextResponse.next({ request });
   const sdkHeaders = new Headers();
 
@@ -100,7 +125,9 @@ export async function updateSession(request: NextRequest) {
           const previousCookies = response.cookies.getAll();
           response = NextResponse.next({ request });
 
-          for (const cookie of previousCookies) response.cookies.set(cookie);
+          for (const cookie of previousCookies) {
+            response.cookies.set(cookie);
+          }
 
           for (const { name, value, options } of cookiesToSet) {
             response.cookies.set(name, value, options);
@@ -109,6 +136,7 @@ export async function updateSession(request: NextRequest) {
           for (const [name, value] of Object.entries(headers)) {
             sdkHeaders.set(name, value);
           }
+
           sdkHeaders.forEach((value, name) => {
             response.headers.set(name, value);
           });
@@ -118,7 +146,6 @@ export async function updateSession(request: NextRequest) {
   );
 
   const { status } = await verifyIdentity(() => supabase.auth.getUser());
-  const { pathname, search } = request.nextUrl;
 
   if (status === 'unavailable' && !isPublicPath(pathname)) {
     return withSession(unavailableResponse(request), response, sdkHeaders);
@@ -163,9 +190,12 @@ export async function updateSession(request: NextRequest) {
     pathname !== '/accept'
   ) {
     const { data, error } = await supabase.rpc('has_current_acceptance');
-    if (error)
+
+    if (error) {
       return withSession(unavailableResponse(request), response, sdkHeaders);
-    if (!data)
+    }
+
+    if (!data) {
       return withSession(
         pathname.startsWith('/api/')
           ? NextResponse.json(
@@ -176,6 +206,8 @@ export async function updateSession(request: NextRequest) {
         response,
         sdkHeaders,
       );
+    }
   }
+
   return response;
 }
