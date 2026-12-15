@@ -13,7 +13,7 @@ vi.mock('@/modules/auth/origin', () => ({
 }));
 vi.mock('@/modules/auth/logout-notice', () => ({ clearLogoutNotice: clear }));
 vi.mock('@/modules/emails/welcome.service', () => ({
-  dispatchWelcomeEmail: vi.fn(),
+  scheduleWelcomeEmail: vi.fn(),
 }));
 vi.mock('@/lib/supabase/server', () => ({
   createSupabaseServerClient: async () => ({
