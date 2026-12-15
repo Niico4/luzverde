@@ -6,7 +6,7 @@ import {
   IconCheck,
   IconCircleCheck,
 } from '@tabler/icons-react';
-import { unstable_rethrow, useRouter } from 'next/navigation';
+import { unstable_rethrow } from 'next/navigation';
 import { useId, useState, useTransition } from 'react';
 
 import { formatCOPDecimal } from '@/lib/money';
@@ -22,7 +22,6 @@ interface ReceiveIncomeDialogProps {
 }
 
 export const ReceiveIncomeDialog = ({ income }: ReceiveIncomeDialogProps) => {
-  const router = useRouter();
   const descriptionId = useId();
 
   const [isOpen, setIsOpen] = useState(false);
@@ -61,8 +60,6 @@ export const ReceiveIncomeDialog = ({ income }: ReceiveIncomeDialogProps) => {
           setIsOpen(false);
 
           toast.success('Ingreso registrado como recibido.');
-
-          router.refresh();
 
           return;
         }
