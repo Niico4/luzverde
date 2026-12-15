@@ -217,7 +217,7 @@ export default function PrivacyPage() {
           </li>
 
           <li>
-            <strong className="font-medium">Resend:</strong> entrega de correos
+            <strong className="font-medium">Brevo:</strong> entrega de correos
             electrónicos de autenticación, bienvenida y recordatorios.
           </li>
 
