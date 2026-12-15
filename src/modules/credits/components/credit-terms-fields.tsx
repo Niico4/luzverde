@@ -15,7 +15,7 @@ import {
 } from '@heroui/react';
 import { parseDate } from '@internationalized/date';
 import { IconInfoCircle } from '@tabler/icons-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Controller, useWatch } from 'react-hook-form';
 
 import { DatePickerCalendar } from '@/components/date-picker-calendar';
@@ -55,6 +55,8 @@ export const CreditTermsFields = ({
   } = form;
 
   const isKnown = mode === 'KNOWN';
+
+  const installmentHelpId = useId();
 
   const startDate = useWatch({
     control,
@@ -181,13 +183,15 @@ export const CreditTermsFields = ({
                   <Label>Número de cuotas</Label>
 
                   <FieldHelp ariaLabel="Información sobre el número de cuotas">
-                    Número total de cuotas acordadas, incluidas las que ya
-                    pagaste. Si tu plazo no aparece, selecciona Otro plazo.
+                    Si tu plazo no aparece en la lista, selecciona Otro plazo.
                   </FieldHelp>
                 </div>
 
                 <Select.Trigger
                   ref={!customInstallments ? field.ref : undefined}
+                  aria-describedby={
+                    !customInstallments ? installmentHelpId : undefined
+                  }
                 >
                   <Select.Value />
                   <Select.Indicator />
@@ -222,6 +226,12 @@ export const CreditTermsFields = ({
                 )}
               </Select>
 
+              {!customInstallments && (
+                <Typography id={installmentHelpId} type="body-xs" color="muted">
+                  Incluye las cuotas que ya pagaste.
+                </Typography>
+              )}
+
               {customInstallments && (
                 <NumberField
                   name={field.name}
@@ -255,7 +265,10 @@ export const CreditTermsFields = ({
                     <NumberField.IncrementButton />
                   </NumberField.Group>
 
-                  <Description>Entre 1 y 360 cuotas mensuales.</Description>
+                  <Description>
+                    Entre 1 y 360 cuotas mensuales. Incluye las cuotas que ya
+                    pagaste.
+                  </Description>
 
                   <FieldError>{fieldState.error?.message}</FieldError>
                 </NumberField>
