@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { measureServerOperation } from '@/lib/performance-request';
 import { readResult } from '@/lib/supabase/read-result';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
@@ -26,9 +27,17 @@ export async function getAllCategories(): Promise<CategoryWithHidden[]> {
   const supabase = await createSupabaseServerClient();
 
   const [categoriesResult, hiddenResult] = await Promise.all([
-    supabase.from('categories').select('*').order('entity_scope').order('name'),
+    measureServerOperation('categories.list', () =>
+      supabase
+        .from('categories')
+        .select('*')
+        .order('entity_scope')
+        .order('name'),
+    ),
 
-    supabase.from('hidden_categories').select('category_id'),
+    measureServerOperation('categories.hidden', () =>
+      supabase.from('hidden_categories').select('category_id'),
+    ),
   ]);
 
   const hiddenCategories = readResult(
