@@ -1,4 +1,4 @@
-import { after, type NextRequest, NextResponse } from 'next/server';
+import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -9,7 +9,7 @@ import {
   RECOVERY_COOKIE_NAME,
   RECOVERY_SESSION_TTL,
 } from '@/modules/auth/recovery-session';
-import { dispatchWelcomeEmail } from '@/modules/emails/welcome.service';
+import { scheduleWelcomeEmail } from '@/modules/emails/welcome.service';
 
 const callbackDestinationSchema = z.enum([
   '/dashboard',
@@ -31,18 +31,6 @@ function redirectTo(path: string, origin: string) {
   response.headers.set('Referrer-Policy', 'no-referrer');
 
   return response;
-}
-
-function scheduleWelcomeEmail(userId: string) {
-  after(async () => {
-    try {
-      await dispatchWelcomeEmail(userId);
-    } catch (error) {
-      console.error('No se pudo procesar el correo de bienvenida.', {
-        name: error instanceof Error ? error.name : 'UnknownError',
-      });
-    }
-  });
 }
 
 export async function GET(request: NextRequest) {
