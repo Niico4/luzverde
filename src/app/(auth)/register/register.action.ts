@@ -9,6 +9,7 @@ import {
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { clearLogoutNotice } from '@/modules/auth/logout-notice';
 import { getOrigin } from '@/modules/auth/origin';
+import { scheduleWelcomeEmail } from '@/modules/emails/welcome.service';
 import { acceptanceSchema } from '@/modules/legal/acceptance';
 
 import { registerSchema } from './register.schema';
@@ -108,7 +109,10 @@ export const registerAction = async (
     return actionError(EMAIL_REGISTRATION_UNAVAILABLE);
   }
 
-  if (data.session) await clearLogoutNotice();
+  if (data.session) {
+    await clearLogoutNotice();
+    if (data.user?.email_confirmed_at) scheduleWelcomeEmail(data.user.id);
+  }
 
   return {
     ...actionSuccess(),

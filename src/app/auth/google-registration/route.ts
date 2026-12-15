@@ -9,6 +9,7 @@ import {
   verifyRegistration,
 } from '@/modules/auth/oauth/registration-state';
 import { getOrigin } from '@/modules/auth/origin';
+import { scheduleWelcomeEmail } from '@/modules/emails/welcome.service';
 import { legalVersions } from '@/modules/legal/acceptance';
 
 export async function GET(request: NextRequest) {
@@ -66,12 +67,13 @@ export async function GET(request: NextRequest) {
     );
     if (admission.error) return finish('/login?error=callback');
     const db = await createSupabaseServerClient();
-    const session = await db.auth.signInWithIdToken({
+    const { data, error } = await db.auth.signInWithIdToken({
       provider: 'google',
       token: tokens.id_token,
       access_token: tokens.access_token,
     });
-    if (session.error) return finish('/login?error=callback');
+    if (error || !data.session) return finish('/login?error=callback');
+    if (data.user?.email_confirmed_at) scheduleWelcomeEmail(data.user.id);
     return finish('/dashboard');
   } catch {
     return finish('/login?error=callback');
