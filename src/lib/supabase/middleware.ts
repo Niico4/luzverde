@@ -3,6 +3,11 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 import { getPublicEnv } from '@/config/public-env';
 import {
+  measurePerformance,
+  type PerformanceContext,
+  performanceIdHeader,
+} from '@/lib/performance';
+import {
   AUTH_UNAVAILABLE_MESSAGE,
   verifyIdentity,
 } from '@/modules/auth/identity';
@@ -95,7 +100,10 @@ function unavailableResponse(request: NextRequest) {
   );
 }
 
-export async function updateSession(request: NextRequest) {
+export async function updateSession(
+  request: NextRequest,
+  performanceContext?: PerformanceContext,
+) {
   const { pathname, search } = request.nextUrl;
 
   // Public product information and metadata do not depend on sessions.
@@ -103,7 +111,15 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.next();
   }
 
-  let response = NextResponse.next({ request });
+  const continueRequest = () => {
+    if (!performanceContext) return NextResponse.next({ request });
+
+    // Clone after any cookie refresh and overwrite any client-supplied ID.
+    const headers = new Headers(request.headers);
+    headers.set(performanceIdHeader, performanceContext.requestId);
+    return NextResponse.next({ request: { headers } });
+  };
+  let response = continueRequest();
   const sdkHeaders = new Headers();
 
   const { supabaseUrl, supabasePublishableKey } = getPublicEnv();
@@ -123,7 +139,7 @@ export async function updateSession(request: NextRequest) {
           }
 
           const previousCookies = response.cookies.getAll();
-          response = NextResponse.next({ request });
+          response = continueRequest();
 
           for (const cookie of previousCookies) {
             response.cookies.set(cookie);
@@ -145,7 +161,11 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  const { status } = await verifyIdentity(() => supabase.auth.getUser());
+  const { status } = await measurePerformance(
+    performanceContext,
+    'proxy.identity',
+    () => verifyIdentity(() => supabase.auth.getUser()),
+  );
 
   if (status === 'unavailable' && !isPublicPath(pathname)) {
     return withSession(unavailableResponse(request), response, sdkHeaders);
@@ -189,7 +209,11 @@ export async function updateSession(request: NextRequest) {
     !isPublicPath(pathname) &&
     pathname !== '/accept'
   ) {
-    const { data, error } = await supabase.rpc('has_current_acceptance');
+    const { data, error } = await measurePerformance(
+      performanceContext,
+      'proxy.legal',
+      () => supabase.rpc('has_current_acceptance'),
+    );
 
     if (error) {
       return withSession(unavailableResponse(request), response, sdkHeaders);

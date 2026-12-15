@@ -3,6 +3,7 @@ import 'server-only';
 import { getCategoryOptions } from '@/app/(app)/settings/categories/queries';
 import type { CategoryWithHidden } from '@/app/(app)/settings/categories/schema';
 import { endOfMonth, startOfMonth } from '@/lib/dates';
+import { measureServerOperation } from '@/lib/performance-request';
 import { readResult } from '@/lib/supabase/read-result';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
@@ -154,7 +155,9 @@ export async function getFinanceSnapshot(): Promise<FinanceSnapshot> {
 
   const supabase = await createSupabaseServerClient();
 
-  const result = await supabase.rpc('get_finance_snapshot');
+  const result = await measureServerOperation('finance.obligations.query', () =>
+    supabase.rpc('get_finance_snapshot'),
+  );
 
   const snapshot = financeSnapshotSchema.parse(
     readResult(result, 'cargar los datos financieros'),
@@ -183,7 +186,9 @@ export async function getFinanceOverview() {
 
   const supabase = await createSupabaseServerClient();
 
-  const result = await supabase.rpc('get_finance_overview_snapshot');
+  const result = await measureServerOperation('finance.dashboard.query', () =>
+    supabase.rpc('get_finance_overview_snapshot'),
+  );
 
   const { registered, ...rows } = financeOverviewSchema.parse(
     readResult(result, 'cargar el panorama financiero'),
@@ -214,9 +219,9 @@ export async function getAgendaWeek(
 
   const supabase = await createSupabaseServerClient();
 
-  const result = await supabase.rpc('get_agenda_week_snapshot', {
-    p_week_start: monday,
-  });
+  const result = await measureServerOperation('finance.agenda.query', () =>
+    supabase.rpc('get_agenda_week_snapshot', { p_week_start: monday }),
+  );
 
   const snapshot = financeSnapshotSchema.parse(
     readResult(result, 'cargar la agenda semanal'),
@@ -252,7 +257,9 @@ export async function getIncomeSnapshot() {
 
   const supabase = await createSupabaseServerClient();
 
-  const result = await supabase.rpc('get_income_snapshot');
+  const result = await measureServerOperation('finance.incomes.query', () =>
+    supabase.rpc('get_income_snapshot'),
+  );
 
   const {
     today,

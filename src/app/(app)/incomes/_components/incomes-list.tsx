@@ -125,6 +125,7 @@ export const IncomeList = ({
                 <li key={income.id} className="min-w-0">
                   <Link
                     href={incomeHref(state, type, income.id) as Route}
+                    prefetch={false}
                     aria-label={`Ver detalle: ${income.title}`}
                     className="block min-w-0 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
                   >

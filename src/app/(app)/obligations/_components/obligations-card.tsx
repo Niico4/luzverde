@@ -58,6 +58,7 @@ export const ObligationCard = ({
   return (
     <Link
       href={obligation.href as Route}
+      prefetch={false}
       className="group @container block min-w-0 rounded-xl border border-border bg-surface px-3 py-3 hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:transition-colors"
     >
       <div className="flex min-w-0 items-center gap-3">

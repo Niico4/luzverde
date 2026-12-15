@@ -3,6 +3,7 @@ import 'server-only';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 
+import { measureServerOperation } from '@/lib/performance-request';
 import { throwIfDataAuthorizationError } from '@/lib/supabase/authorization-error';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
@@ -24,7 +25,9 @@ const metadataString = (value: unknown): string =>
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const supabase = await createSupabaseServerClient();
 
-  const identity = await verifyIdentity(() => supabase.auth.getUser());
+  const identity = await measureServerOperation('render.identity', () =>
+    verifyIdentity(() => supabase.auth.getUser()),
+  );
   if (identity.status === 'unavailable') throw new AuthUnavailableError();
   if (identity.status === 'unauthenticated') return null;
   const { user } = identity;
@@ -33,11 +36,13 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     data: profile,
     error: profileError,
     status: profileStatus,
-  } = await supabase
-    .from('users')
-    .select('first_name,last_name,email,avatar_url')
-    .eq('id', user.id)
-    .maybeSingle();
+  } = await measureServerOperation('render.profile', () =>
+    supabase
+      .from('users')
+      .select('first_name,last_name,email,avatar_url')
+      .eq('id', user.id)
+      .maybeSingle(),
+  );
 
   throwIfDataAuthorizationError(profileError, profileStatus);
 
