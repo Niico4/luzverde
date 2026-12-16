@@ -3,7 +3,6 @@ import 'server-only';
 import { unstable_rethrow } from 'next/navigation';
 import { cache } from 'react';
 
-import { measureServerOperation } from '@/lib/performance-request';
 import { throwIfDataAuthorizationError } from '@/lib/supabase/authorization-error';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
@@ -14,9 +13,8 @@ export const ensureFreshFinancialState = cache(
     try {
       const supabase = await createSupabaseServerClient();
 
-      const { error, status } = await measureServerOperation(
-        'finance.maintenance',
-        () => supabase.rpc('refresh_my_financial_state'),
+      const { error, status } = await supabase.rpc(
+        'refresh_my_financial_state',
       );
 
       throwIfDataAuthorizationError(error, status);

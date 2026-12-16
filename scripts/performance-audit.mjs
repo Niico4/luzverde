@@ -332,9 +332,7 @@ async function mutationSamples(fixture) {
 }
 
 async function browserSamples(browser, fixture, profile, mobile) {
-  const context = await browser.newContext({
-    ...devices[mobile ? 'Pixel 7' : 'Desktop Chrome'],
-  });
+  const context = await browser.newContext({ ...devices['Pixel 7'] });
   try {
     await context.addCookies(
       fixture.cookies.map(({ name, value }) => ({ name, value, url: app })),
@@ -434,10 +432,6 @@ async function browserSamples(browser, fixture, profile, mobile) {
       };
     });
     emit({ kind: 'browser-initial', network, profile, ...initial });
-
-    if (process.env.AUDIT_FORMS === '1' && profile === 'empty') {
-      await formSamples(page, network);
-    }
 
     for (const [label, path, heading] of [
       ['obligations', '/obligations', 'Obligaciones'],
@@ -588,173 +582,6 @@ async function browserSamples(browser, fixture, profile, mobile) {
     }
   } finally {
     await context.close();
-  }
-}
-
-async function formSamples(page, network) {
-  const requests = [];
-  const pending = new Map();
-  const started = (req) => {
-    const url = new URL(req.url());
-    if (url.origin !== app) return;
-    const headers = req.headers();
-    const type = headers['next-action']
-      ? 'action'
-      : headers['next-router-prefetch'] ||
-          headers['next-router-segment-prefetch']
-        ? 'prefetch'
-        : headers.rsc
-          ? 'rsc'
-          : url.pathname.endsWith('.js')
-            ? 'js'
-            : 'other';
-    const row = { path: url.pathname, type, start: performance.now() };
-    requests.push(row);
-    pending.set(req, row);
-  };
-  const finished = (req) => {
-    const row = pending.get(req);
-    if (row) row.end = performance.now();
-    pending.delete(req);
-  };
-  page.on('request', started);
-  page.on('requestfinished', finished);
-  page.on('requestfailed', finished);
-  const samples = Number(process.env.AUDIT_FORM_SAMPLES ?? 10);
-  function report(label, index, start, visible, milestones = {}) {
-    emit({
-      kind: 'form',
-      label,
-      network,
-      index,
-      visible: ms(visible),
-      ...milestones,
-      requests: requests.map(({ start: requestStart, end, ...row }) => ({
-        ...row,
-        offset: ms(requestStart - start),
-        end: end === undefined ? null : ms(end - start),
-      })),
-      spans: spans(start),
-    });
-  }
-  try {
-    for (let index = 0; index < samples; index++) {
-      for (const [label, link, field] of [
-        ['accounts', 'Nueva cuenta simple', /Nombre de la cuenta/],
-        ['credits', 'Nuevo crédito', /Nombre del crédito/],
-        ['incomes', 'Nuevo ingreso', /Nombre del ingreso/],
-      ]) {
-        if (!page.url().endsWith('/dashboard')) {
-          await page.locator('a[href="/dashboard"]:visible').first().click();
-          await page.waitForURL(`${app}/dashboard`);
-          await page.getByRole('heading', { name: 'Tu semana' }).waitFor();
-        }
-        await page.waitForLoadState('networkidle');
-        requests.length = 0;
-        trace = [];
-        const start = performance.now();
-        await page.getByRole('button', { name: 'Anotar' }).click();
-        const option = page.getByRole('link', { name: new RegExp(link) });
-        await option.waitFor();
-        const menu = performance.now();
-        await option.click();
-        const input = page.getByRole('textbox', { name: field });
-        await input.pressSequentially('L');
-        if ((await input.inputValue()) !== 'L') {
-          throw new Error(`El campo no aceptó la primera entrada: ${label}`);
-        }
-        const visible = performance.now() - start;
-        await page.waitForLoadState('networkidle');
-        report(label, index, start, visible, { menu: ms(menu - start) });
-      }
-    }
-    await page.goto(`${app}/settings/categories`);
-    for (let index = 0; index < samples; index++) {
-      const name = `Categoría ${randomUUID().slice(0, 8)}`;
-      await page
-        .getByRole('textbox', { name: 'Nombre de la categoría' })
-        .fill(name);
-      await page.waitForLoadState('networkidle');
-      requests.length = 0;
-      trace = [];
-      const start = performance.now();
-      await page.getByRole('button', { name: 'Crear categoría' }).click();
-      await page.getByText(name, { exact: true }).waitFor();
-      const visible = performance.now() - start;
-      await page.waitForLoadState('networkidle');
-      report('create-category', index, start, visible);
-    }
-    await page.goto(`${app}/dashboard`);
-  } finally {
-    page.off('request', started);
-    page.off('requestfinished', finished);
-    page.off('requestfailed', finished);
-  }
-}
-
-async function listPrefetchSamples(browser, fixture) {
-  for (const device of ['Desktop Chrome', 'Pixel 7']) {
-    for (let index = 0; index < 5; index++) {
-      const context = await browser.newContext(devices[device]);
-      try {
-        await context.addCookies(
-          fixture.cookies.map(({ name, value }) => ({ name, value, url: app })),
-        );
-        const page = await context.newPage();
-        for (const [path, heading] of [
-          ['/obligations?view=accounts', 'Obligaciones'],
-          ['/incomes', 'Ingresos'],
-        ]) {
-          const requests = [];
-          const collect = (req) => {
-            const headers = req.headers();
-            if (headers.rsc) {
-              requests.push({
-                path: new URL(req.url()).pathname,
-                prefetch: Boolean(
-                  headers['next-router-prefetch'] ||
-                    headers['next-router-segment-prefetch'],
-                ),
-              });
-            }
-          };
-          page.on('request', collect);
-          trace = [];
-          const start = performance.now();
-          await page.goto(app + path);
-          await page
-            .getByRole('heading', { name: heading, exact: true })
-            .waitFor();
-          await page.waitForLoadState('networkidle');
-          const detail = page
-            .locator(
-              'main a[href^="/accounts/"]:not([href="/accounts/new"]), main a[href^="/incomes/"]:not([href="/incomes/new"])',
-            )
-            .first();
-          await detail.waitFor();
-          const target = await detail.getAttribute('href');
-          const idleRequests = [...requests];
-          const idleSpans = spans(start);
-          const clicked = performance.now();
-          await detail.click();
-          await page.waitForURL(app + target);
-          await page.locator('main h1').first().waitFor();
-          emit({
-            kind: 'list-prefetch',
-            device,
-            index,
-            path,
-            idleRequests,
-            idleSpans,
-            detailVisible: ms(performance.now() - clicked),
-            clickedRequests: requests.slice(idleRequests.length),
-          });
-          page.off('request', collect);
-        }
-      } finally {
-        await context.close();
-      }
-    }
   }
 }
 
@@ -1039,14 +866,10 @@ try {
     browser = await chromium.launch({
       args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
     });
-    if (process.env.AUDIT_LIST_PREFETCH === '1') {
-      await listPrefetchSamples(browser, demo);
-    } else {
-      await browserSamples(browser, empty, 'empty', false);
-      await browserSamples(browser, demo, 'demo', false);
-      await browserSamples(browser, empty, 'empty', true);
-      await browserSamples(browser, demo, 'demo', true);
-    }
+    await browserSamples(browser, empty, 'empty', false);
+    await browserSamples(browser, demo, 'demo', false);
+    await browserSamples(browser, empty, 'empty', true);
+    await browserSamples(browser, demo, 'demo', true);
   }
   if (
     process.env.AUDIT_MUTATIONS === '1' &&
