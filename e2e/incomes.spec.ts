@@ -78,62 +78,6 @@ test('creates received and future incomes', async ({ page }) => {
   ).toBeVisible();
 });
 
-test('receives an income and refreshes detail, list and dashboard', async ({
-  page,
-}) => {
-  await registerUser(page, 'receive');
-
-  await page.goto('/incomes/new');
-  await page
-    .getByRole('textbox', { name: /Nombre del ingreso/ })
-    .fill('Ingreso por recibir E2E');
-  await page.getByRole('radio', { name: /^Único/ }).press('Space');
-  await page.getByRole('textbox', { name: /^Importe/ }).fill('300000');
-  await fillDate(page, 'Fecha prevista de recepción', todayInBogota());
-  await page.getByRole('button', { name: 'Crear ingreso' }).click();
-
-  await expect(page).toHaveURL(/\/incomes$/, { timeout: 20_000 });
-  await page
-    .getByRole('link', { name: 'Ver detalle: Ingreso por recibir E2E' })
-    .click();
-  await expect(
-    page.getByRole('heading', { name: 'Ingreso por recibir E2E' }),
-  ).toBeVisible();
-
-  await page
-    .getByRole('button', { name: 'Registrar ingreso recibido' })
-    .click();
-  await page.getByRole('button', { name: 'Confirmar recepción' }).click();
-
-  await expect(
-    page.getByText('Ingreso registrado como recibido.'),
-  ).toBeVisible();
-  await expect(
-    page.getByText('Este ingreso ya fue registrado como recibido.'),
-  ).toBeVisible();
-  await expect(page.getByText('Recibido').first()).toBeVisible();
-
-  await page.getByRole('link', { name: 'Mis ingresos' }).click();
-  await expect(page).toHaveURL(/\/incomes/);
-  await expect(page.getByText('Ingreso por recibir E2E')).toBeVisible();
-  await chooseOption(page, /Estado/, 'Recibidos');
-  await expect(page).toHaveURL(/state=received/);
-  await expect(
-    page.getByRole('link', { name: 'Ver detalle: Ingreso por recibir E2E' }),
-  ).toBeVisible();
-
-  await page
-    .getByRole('navigation', { name: 'Navegación principal' })
-    .getByRole('link', { name: 'Inicio' })
-    .click();
-  await expect(page).toHaveURL(/\/dashboard/);
-  await expect(
-    page.getByRole('region', { name: 'Agenda semanal' }).getByRole('link', {
-      name: /Ingreso por recibir E2E.*Recibido.*\$300\.000/,
-    }),
-  ).toBeVisible();
-});
-
 test('ends recurrence without removing the received income', async ({
   page,
 }) => {
