@@ -1,13 +1,9 @@
 import type { ReactNode } from 'react';
-import { Suspense } from 'react';
 
 import { AppHeader } from '@/components/layout/nav/app-header';
-import {
-  NotificationBell,
-  NotificationBellFallback,
-} from '@/components/layout/nav/notification-bell';
 import { AuthSessionProvider } from '@/modules/auth/auth-session-provider';
 import { requireUser } from '@/modules/auth/session';
+import { getUnreadNotificationCount } from '@/modules/notifications/queries';
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -15,6 +11,8 @@ interface AppLayoutProps {
 
 export default async function AppLayout({ children }: AppLayoutProps) {
   const user = await requireUser();
+
+  const notificationSummary = await getUnreadNotificationCount();
 
   return (
     <AuthSessionProvider>
@@ -27,11 +25,7 @@ export default async function AppLayout({ children }: AppLayoutProps) {
             email: user.email,
             avatarUrl: user.avatarUrl,
           }}
-          notificationSlot={
-            <Suspense fallback={<NotificationBellFallback />}>
-              <NotificationBell />
-            </Suspense>
-          }
+          notificationSummary={notificationSummary}
         />
 
         <main
