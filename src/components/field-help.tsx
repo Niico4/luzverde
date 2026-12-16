@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Popover } from '@heroui/react';
+import { Button, Tooltip } from '@heroui/react';
 import { IconInfoCircle } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 
@@ -10,25 +10,25 @@ interface FieldHelpProps {
 }
 
 export const FieldHelp = ({ ariaLabel, children }: FieldHelpProps) => (
-  <Popover>
-    <Button
-      slot={null}
-      type="button"
-      variant="ghost"
-      size="sm"
-      isIconOnly
-      aria-label={ariaLabel}
-      className="relative size-6 shrink-0 rounded-full p-0 text-muted after:absolute after:-inset-2.5 after:rounded-full after:content-['']"
-    >
-      <IconInfoCircle size={15} strokeWidth={1.75} aria-hidden="true" />
-    </Button>
+  <Tooltip delay={250}>
+    <Tooltip.Trigger>
+      <Button
+        slot={null}
+        type="button"
+        variant="ghost"
+        size="sm"
+        isIconOnly
+        aria-label={ariaLabel}
+        className="size-6 shrink-0 rounded-full p-0 text-muted"
+      >
+        <IconInfoCircle size={15} strokeWidth={1.75} aria-hidden="true" />
+      </Button>
+    </Tooltip.Trigger>
 
-    <Popover.Content placement="top" offset={8} className="max-w-64">
-      <Popover.Arrow />
+    <Tooltip.Content placement="top" showArrow className="max-w-64">
+      <Tooltip.Arrow />
 
-      <Popover.Dialog aria-label={ariaLabel} className="p-3">
-        <p className="typography--body-xs">{children}</p>
-      </Popover.Dialog>
-    </Popover.Content>
-  </Popover>
+      <p className="typography--body-xs">{children}</p>
+    </Tooltip.Content>
+  </Tooltip>
 );

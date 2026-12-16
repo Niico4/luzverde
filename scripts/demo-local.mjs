@@ -3,29 +3,16 @@ import { createClient } from '@supabase/supabase-js';
 
 import { addDays, todayInBogota } from '../src/lib/dates.ts';
 
-// Solo loopback: el puerto alternativo corresponde al stack desechable de auditoría.
-const auditWorkdir = process.env.AUDIT_SUPABASE_WORKDIR;
-const origin = auditWorkdir
-  ? 'http://127.0.0.1:54521'
-  : 'http://127.0.0.1:54321';
+// Deliberadamente sin .env, URL configurable, clave privilegiada ni redirecciones HTTP.
+const origin = 'http://127.0.0.1:54321';
 const status = JSON.parse(
-  execFileSync(
-    'npx',
-    [
-      'supabase',
-      ...(auditWorkdir ? ['--workdir', auditWorkdir] : []),
-      'status',
-      '-o',
-      'json',
-    ],
-    {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'inherit'],
-    },
-  ),
+  execFileSync('npx', ['supabase', 'status', '-o', 'json'], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'inherit'],
+  }),
 );
 if (status.API_URL !== origin || !status.PUBLISHABLE_KEY) {
-  throw new Error('Se requiere el stack local de LuzVerde.');
+  throw new Error('Se requiere el stack local de LuzVerde en 127.0.0.1:54321.');
 }
 const client = createClient(origin, status.PUBLISHABLE_KEY, {
   auth: {
