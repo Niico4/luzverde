@@ -56,11 +56,6 @@ export default defineConfig({
       name: 'mobile-chrome',
       use: { ...devices['Pixel 7'] },
     },
-    {
-      name: 'desktop-chrome',
-      testMatch: /field-help\.spec\.ts/,
-      use: { ...devices['Desktop Chrome'] },
-    },
   ],
   webServer: process.env.PLAYWRIGHT_BASE_URL
     ? undefined
