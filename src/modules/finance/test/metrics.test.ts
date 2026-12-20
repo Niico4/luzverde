@@ -462,28 +462,46 @@ describe('finance metrics', () => {
 });
 
 describe('obligations', () => {
-  it('orders payables before receivables and by due date', () => {
+  it('orders open obligations by direction and effective date, linking to the parent', () => {
     const obligations = buildObligations(
-      baseInput.installments,
+      [...baseInput.installments, asInstallment({ state: 'settled' })],
       baseInput.credits,
-      baseInput.accounts,
+      [
+        ...baseInput.accounts,
+        asAccount({ state: 'paid', remaining_balance: '0.00' }),
+        asAccount({
+          id: 'moved',
+          type: 'ACCOUNT_RECEIVABLE',
+          state: 'rescheduled',
+          initial_due_date: '2026-12-28',
+          due_date: '2026-12-18',
+          remaining_balance: '12.34',
+        }),
+      ],
       baseInput.today,
     );
-    expect(obligations[0]?.direction).toBe('OUTFLOW');
-    expect(obligations.at(-1)?.direction).toBe('INFLOW');
-    expect(obligations.find((item) => item.id === 'i-overdue')?.state).toBe(
-      'overdue',
-    );
-    expect(obligations.find((item) => item.id === 'i-pending')?.state).toBe(
-      'soon',
-    );
+    expect(
+      obligations.map(({ direction, dueDate, href, amount, state }) => [
+        direction,
+        dueDate,
+        href,
+        amount,
+        state,
+      ]),
+    ).toEqual([
+      ['OUTFLOW', '2026-12-19', '/credits/credit-1', '500.00', 'overdue'],
+      ['OUTFLOW', '2026-12-23', '/accounts/a-payable', '700.00', 'soon'],
+      ['OUTFLOW', '2026-12-25', '/credits/credit-1', '1000.00', 'soon'],
+      ['INFLOW', '2026-12-18', '/accounts/moved', '12.34', 'overdue'],
+      ['INFLOW', '2026-12-28', '/accounts/a-receivable', '400.00', 'pending'],
+    ]);
   });
 
   it('classifies due dates consistently', () => {
     expect(obligationState('2026-12-19', '2026-12-20')).toBe('overdue');
     expect(obligationState('2026-12-20', '2026-12-20')).toBe('today');
-    expect(obligationState('2026-12-24', '2026-12-20')).toBe('soon');
-    expect(obligationState('2027-01-20', '2026-12-20')).toBe('pending');
+    expect(obligationState('2026-12-27', '2026-12-20')).toBe('soon');
+    expect(obligationState('2026-12-28', '2026-12-20')).toBe('pending');
   });
 
   it('sorts incomes chronologically', () => {

@@ -79,6 +79,24 @@ test('known installments preserve contractual amounts through payment and settle
   await dialog.getByRole('button', { name: 'Confirmar liquidación' }).click();
   await expect(page.getByText(/Liquidado por \$3\.300\.000,49/)).toBeVisible();
   await expect(page.getByText('Pago de cuota', { exact: true })).toHaveCount(5);
+  const history = page.getByRole('region', { name: 'Historial de pagos' });
+  await expect(history.getByRole('listitem')).toHaveCount(6);
+  await expect(
+    history.getByText('Liquidación del crédito', { exact: true }),
+  ).toHaveCount(1);
+  await expect(
+    history.getByText('$3.300.000,49', { exact: true }),
+  ).toBeVisible();
+  await page.goto('/obligations?view=credits');
+  const closed = page.getByRole('link', { name: /Equipo a cuotas/ });
+  await expect(closed).toContainText('Sin cuotas pendientes');
+  await expect(closed.getByRole('progressbar')).toHaveAttribute(
+    'aria-valuenow',
+    /20/,
+  );
+  await expect(closed).toContainText('Cuotas pagadas · 5 de 24');
+  await closed.click();
+  await expect(page).toHaveURL(creditUrl);
 });
 
 test('an unpaid known credit can change its amount but not its mode', async ({

@@ -331,15 +331,13 @@ export async function getCreditDetail(
 
   if (!creditRow) return null;
 
-  const installmentIds = installments.map((installment) => installment.id);
-
   const [installmentPayments, settlementPayments, categoryOptions] =
     await Promise.all([
-      installmentIds.length > 0
+      installments.length > 0
         ? supabase
             .from('payments_decimal')
-            .select('*')
-            .in('installment_id', installmentIds)
+            .select('*,installments!inner()')
+            .eq('installments.credit_id', creditId)
             .order('business_date', { ascending: false })
         : Promise.resolve({ data: [], error: null }),
 

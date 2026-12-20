@@ -23,6 +23,39 @@ async function fillCalculatedCredit(
   await fillDate(page, 'Primer vencimiento', today);
 }
 
+test('reads a 360-installment credit before and after its first payment', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await registerUser(page, 'credit-360');
+  await page.goto('/credits/new');
+  await fillCalculatedCredit(page, 'Plan de 360 cuotas', '36000', '360');
+  await page.getByRole('button', { name: 'Crear crédito' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Plan de 360 cuotas' }),
+  ).toBeVisible();
+  const history = page.getByRole('region', { name: 'Historial de pagos' });
+  await expect(history.getByText('Aún no hay pagos registrados')).toBeVisible();
+  await page.getByRole('button', { name: 'Registrar pago' }).click();
+  await page.getByRole('button', { name: 'Confirmar pago' }).click();
+  await expect(
+    history.getByText('Pago de cuota', { exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(history.getByRole('listitem')).toHaveCount(1);
+  await expect(history.getByText('$100,00', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: '$35.900', exact: true }),
+  ).toBeVisible();
+  await page.goto('/credits/new');
+  await fillCalculatedCredit(page, 'Segundo plan', '2000', '2');
+  await page.getByRole('button', { name: 'Crear crédito' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Segundo plan' }),
+  ).toBeVisible();
+  await expect(history.getByText('Aún no hay pagos registrados')).toBeVisible();
+});
+
 test('creates a credit, pays its installments and closes it', async ({
   page,
 }) => {
@@ -77,6 +110,16 @@ test('creates a credit, pays its installments and closes it', async ({
         timeout: 20_000,
       },
     );
+    if (installment === 0) {
+      const detail = page.url();
+      await page.goto('/obligations?view=credits');
+      const card = page.getByRole('link', { name: /Crédito E2E/ });
+      await expect(card).toContainText('Cuota 2 de 2');
+      await expect(card).toContainText('50%');
+      await expect(card).toContainText('$600.000');
+      await card.click();
+      await expect(page).toHaveURL(detail);
+    }
   }
 
   await page.reload();
@@ -126,6 +169,12 @@ test('registers consecutive payments with fresh balances without reloading', asy
   const history = page.getByRole('region', { name: 'Historial de pagos' });
   await expect(history.getByText('$100,49', { exact: true })).toBeVisible();
   await expect(history.getByText('$100,50', { exact: true })).toBeVisible();
+  await page.goto('/obligations');
+  await expect(page.getByText('Nada pendiente por ahora')).toBeVisible();
+  await page.getByRole('tab', { name: 'Cuentas' }).click();
+  await expect(page.getByRole('link', { name: /Cuenta E2E/ })).toContainText(
+    'Pagada',
+  );
 });
 
 for (const { amount, receivable } of [
@@ -219,6 +268,7 @@ test("a second user cannot see the first user's data", async ({ page }) => {
   await fillCalculatedCredit(page, 'Crédito privado E2E', '100000', '1');
   await page.getByRole('button', { name: 'Crear crédito' }).click();
   await expect(page).toHaveURL(/\/credits\/[0-9a-f-]+/, { timeout: 20_000 });
+  const privateDetail = page.url();
 
   await signOut(page);
   await registerUser(page, 'intruder');
@@ -226,6 +276,10 @@ test("a second user cannot see the first user's data", async ({ page }) => {
   await page.goto('/obligations');
   await expect(page.getByText('Crédito privado E2E')).toHaveCount(0);
   await expect(page.getByText('Nada pendiente por ahora')).toBeVisible();
+  await page.goto(privateDetail);
+  await expect(
+    page.getByRole('heading', { name: 'No encontramos esta página' }),
+  ).toBeVisible();
 });
 
 test('payment sheet respects touch targets and safe areas at supported widths', async ({
