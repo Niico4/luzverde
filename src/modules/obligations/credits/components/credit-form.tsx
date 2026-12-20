@@ -12,11 +12,11 @@ import { IconAlertCircle, IconCheck, IconPlus } from '@tabler/icons-react';
 import type { Route } from 'next';
 import Link from 'next/link';
 import { unstable_rethrow } from 'next/navigation';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
-import type { CategoryRow } from '@/app/(app)/settings/categories/schema';
 import { isValidISODate, todayInBogota } from '@/lib/dates';
+import type { CategoryRow } from '@/modules/categories/schema';
 import type { CreditWithCategory } from '@/modules/finance/types';
 
 import { createCreditAction, updateCreditAction } from '../actions';
@@ -33,11 +33,19 @@ interface CreditFormProps {
   credit?: CreditWithCategory;
 }
 
+interface CreditCreationAttempt {
+  fingerprint: string;
+  payload: CreditOutput & {
+    requestId: string;
+  };
+}
+
 export const CreditForm = ({ categories, credit }: CreditFormProps) => {
   const today = todayInBogota();
   const editing = Boolean(credit);
 
-  const requestIdRef = useRef<string | null>(null);
+  const attemptRef = useRef<CreditCreationAttempt | null>(null);
+  const [uncertain, setUncertain] = useState(false);
 
   const form = useForm<CreditInput, unknown, CreditOutput>({
     resolver: zodResolver(creditSchema),
@@ -119,23 +127,38 @@ export const CreditForm = ({ categories, credit }: CreditFormProps) => {
     credit ? `/credits/${credit.id}` : '/obligations?view=credits'
   ) as Route;
 
+  const locked = isSubmitting || uncertain;
+
   const onSubmit = async (values: CreditOutput) => {
     clearErrors('root.server');
 
-    requestIdRef.current ??= crypto.randomUUID();
-
-    const payload = {
-      ...values,
-      requestId: requestIdRef.current,
-    };
-
     try {
-      const result = credit
-        ? await updateCreditAction({
-            ...payload,
-            id: credit.id,
-          })
-        : await createCreditAction(payload);
+      let result: Awaited<ReturnType<typeof createCreditAction>>;
+
+      if (credit) {
+        result = await updateCreditAction({
+          ...values,
+          id: credit.id,
+        });
+      } else {
+        const fingerprint = JSON.stringify(values);
+        const previous = attemptRef.current;
+
+        const attempt =
+          previous && (uncertain || previous.fingerprint === fingerprint)
+            ? previous
+            : {
+                fingerprint,
+                payload: {
+                  ...values,
+                  requestId: crypto.randomUUID(),
+                },
+              };
+
+        attemptRef.current = attempt;
+
+        result = await createCreditAction(attempt.payload);
+      }
 
       if (result.status === 'error') {
         const message = result.message ?? 'No pudimos guardar el crédito.';
@@ -143,12 +166,23 @@ export const CreditForm = ({ categories, credit }: CreditFormProps) => {
         setError('root.server', { message });
 
         toast.danger(message);
+
+        return;
       }
+
+      // Las acciones de creación y edición redirigen
+      // después de guardar correctamente.
+      throw new Error('Unexpected credit action result');
     } catch (error) {
       unstable_rethrow(error);
 
-      const message =
-        'No pudimos confirmar el resultado de la operación. Verifica el crédito antes de volver a intentarlo.';
+      if (!editing) {
+        setUncertain(true);
+      }
+
+      const message = editing
+        ? 'No pudimos confirmar los cambios. Verifica el estado del crédito antes de volver a intentarlo.'
+        : 'No pudimos confirmar la creación. Puedes reintentar la misma solicitud sin cambiar sus datos.';
 
       setError('root.server', { message });
 
@@ -235,17 +269,28 @@ export const CreditForm = ({ categories, credit }: CreditFormProps) => {
                   }}
                   onBlur={field.onBlur}
                   editing={editing}
-                  disabled={isSubmitting}
+                  disabled={locked}
                   error={fieldState.error?.message}
                 />
               )}
             />
 
-            <CreditGeneralFields form={form} categories={categories} />
+            <CreditGeneralFields
+              form={form}
+              categories={categories}
+              locked={locked}
+            />
 
-            <CreditTermsFields form={form} mode={mode} today={today} />
+            <CreditTermsFields
+              form={form}
+              mode={mode}
+              today={today}
+              locked={locked}
+            />
 
-            {!editing && <CreditHistoryFields form={form} today={today} />}
+            {!editing && (
+              <CreditHistoryFields form={form} today={today} locked={locked} />
+            )}
           </div>
 
           <aside className="flex min-w-0 flex-col gap-3 @min-[860px]:sticky @min-[860px]:top-24">
@@ -277,12 +322,14 @@ export const CreditForm = ({ categories, credit }: CreditFormProps) => {
 
                 {isSubmitting
                   ? 'Guardando crédito…'
-                  : editing
-                    ? 'Guardar cambios'
-                    : 'Crear crédito'}
+                  : uncertain
+                    ? 'Reintentar creación'
+                    : editing
+                      ? 'Guardar cambios'
+                      : 'Crear crédito'}
               </Button>
 
-              {!isSubmitting && (
+              {!locked && (
                 <Link
                   href={cancelHref}
                   className="button button--ghost button--lg w-full"

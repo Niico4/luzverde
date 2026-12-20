@@ -12,7 +12,7 @@ import {
 } from '@heroui/react';
 import { Controller } from 'react-hook-form';
 
-import type { CategoryRow } from '@/app/(app)/settings/categories/schema';
+import type { CategoryRow } from '@/modules/categories/schema';
 
 import {
   type CreditFormInstance,
@@ -24,16 +24,20 @@ const EMPTY_CATEGORY = '__empty__';
 interface CreditGeneralFieldsProps {
   form: CreditFormInstance;
   categories: CategoryRow[];
+  locked?: boolean;
 }
 
 export const CreditGeneralFields = ({
   form,
   categories,
+  locked = false,
 }: CreditGeneralFieldsProps) => {
   const {
     control,
     formState: { isSubmitting },
   } = form;
+
+  const disabled = locked || isSubmitting;
 
   return (
     <section className={SECTION_CLASS_NAME}>
@@ -54,7 +58,7 @@ export const CreditGeneralFields = ({
             value={field.value}
             onChange={field.onChange}
             isRequired
-            isDisabled={isSubmitting}
+            isDisabled={disabled}
             isInvalid={fieldState.invalid}
             validationBehavior="aria"
             className="w-full"
@@ -82,7 +86,7 @@ export const CreditGeneralFields = ({
               name={field.name}
               value={field.value ?? ''}
               onChange={field.onChange}
-              isDisabled={isSubmitting}
+              isDisabled={disabled}
               isInvalid={fieldState.invalid}
               validationBehavior="aria"
               className="min-w-0"
@@ -121,7 +125,7 @@ export const CreditGeneralFields = ({
                 )
               }
               onBlur={field.onBlur}
-              isDisabled={isSubmitting}
+              isDisabled={disabled}
               isInvalid={fieldState.invalid}
               validationBehavior="aria"
               variant="secondary"
@@ -169,7 +173,7 @@ export const CreditGeneralFields = ({
             name={field.name}
             value={field.value ?? ''}
             onChange={field.onChange}
-            isDisabled={isSubmitting}
+            isDisabled={disabled}
             isInvalid={fieldState.invalid}
             validationBehavior="aria"
             className="w-full"

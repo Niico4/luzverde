@@ -23,6 +23,29 @@ async function fillCalculatedCredit(
   await fillDate(page, 'Primer vencimiento', today);
 }
 
+test('rejects a credit plan that would extend beyond year 9999', async ({
+  page,
+}) => {
+  await registerUser(page, 'credit-9999');
+  await page.goto('/credits/new');
+  await page
+    .getByRole('textbox', { name: /Nombre del crédito/ })
+    .fill('Plan extremo');
+  await page.getByRole('radio', { name: /Cuotas calculadas/ }).press('Space');
+  await page.getByRole('textbox', { name: /Capital inicial/ }).fill('100000');
+  await page.getByRole('textbox', { name: /Tasa de interés/ }).fill('0');
+  await chooseOption(page, /Tipo de tasa/, 'Efectiva anual (EA)');
+  await chooseOption(page, /Número de cuotas/, 'Otro plazo');
+  await page.getByRole('textbox', { name: /Cuotas personalizadas/ }).fill('2');
+  await fillDate(page, 'Fecha de inicio', '9999-11-01');
+  await fillDate(page, 'Primer vencimiento', '9999-12-31');
+  await page.getByRole('button', { name: 'Crear crédito' }).click();
+  await expect(
+    page.getByText('El plan de cuotas no puede superar el año 9999.'),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/credits\/new$/);
+});
+
 test('reads a 360-installment credit before and after its first payment', async ({
   page,
 }) => {
@@ -54,6 +77,48 @@ test('reads a 360-installment credit before and after its first payment', async 
     page.getByRole('heading', { name: 'Segundo plan' }),
   ).toBeVisible();
   await expect(history.getByText('Aún no hay pagos registrados')).toBeVisible();
+});
+
+test('reuses the original credit request after an unconfirmed creation', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await registerUser(page, 'credit-uncertain');
+  await page.goto('/credits/new');
+  await fillCalculatedCredit(page, 'Crédito incierto', '100000', '2');
+
+  let intercepted = false;
+  await page.route('**/credits/new', async (route) => {
+    if (route.request().method() !== 'POST' || intercepted) {
+      await route.continue();
+      return;
+    }
+
+    intercepted = true;
+    const response = await route.fetch();
+    await response.body();
+    await route.abort('failed');
+  });
+
+  await page.getByRole('button', { name: 'Crear crédito' }).click();
+  const form = page.getByRole('form', { name: 'Datos del crédito' });
+  await expect(
+    form.getByText(
+      'No pudimos confirmar la creación. Puedes reintentar la misma solicitud sin cambiar sus datos.',
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('textbox', { name: /Nombre del crédito/ }),
+  ).toBeDisabled();
+  await page.getByRole('button', { name: 'Reintentar creación' }).click();
+  await expect(page).toHaveURL(/\/credits\/[0-9a-f-]+/, { timeout: 20_000 });
+  await expect(
+    page.getByRole('heading', { name: 'Crédito incierto' }),
+  ).toBeVisible();
+  await page.goto('/obligations?view=credits');
+  await expect(
+    page.getByRole('link', { name: /Crédito incierto/ }),
+  ).toHaveCount(1);
 });
 
 test('creates a credit, pays its installments and closes it', async ({

@@ -83,6 +83,7 @@ insert into expected_function_execute values
   ('public.update_simple_account(uuid, text, text, text, uuid, simple_account_type, numeric, date)', 'A'),
   ('public.valid_money(numeric)', 'S'),
   ('public.validate_credit_mode(credit_mode, numeric, numeric, numeric, rate_type, integer)', ''),
+  ('public.validate_credit_schedule_dates(date, integer)', ''),
   ('public.validate_payment_target()', '');
 
 -- Platform functions use separate schemas; exclude extension members even

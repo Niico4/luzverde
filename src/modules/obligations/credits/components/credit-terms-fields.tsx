@@ -19,8 +19,8 @@ import { useId, useState } from 'react';
 import { Controller, useWatch } from 'react-hook-form';
 
 import { DatePickerCalendar } from '@/components/date-picker-calendar';
+import { FieldHelp } from '@/components/field-help';
 
-import { FieldHelp } from '../../../components/field-help';
 import {
   type CreditFormInstance,
   INTEGER_FORMAT,
@@ -40,12 +40,14 @@ interface CreditTermsFieldsProps {
   form: CreditFormInstance;
   mode: CreditMode;
   today: string;
+  locked?: boolean;
 }
 
 export const CreditTermsFields = ({
   form,
   mode,
   today,
+  locked = false,
 }: CreditTermsFieldsProps) => {
   const {
     control,
@@ -53,6 +55,8 @@ export const CreditTermsFields = ({
     clearErrors,
     formState: { isSubmitting },
   } = form;
+
+  const disabled = locked || isSubmitting;
 
   const isKnown = mode === 'KNOWN';
 
@@ -100,7 +104,7 @@ export const CreditTermsFields = ({
               value={String(field.value ?? '')}
               onChange={field.onChange}
               isRequired
-              isDisabled={isSubmitting}
+              isDisabled={disabled}
               isInvalid={fieldState.invalid}
               validationBehavior="aria"
               className="w-full min-w-0"
@@ -172,7 +176,7 @@ export const CreditTermsFields = ({
                 }}
                 onBlur={field.onBlur}
                 isRequired
-                isDisabled={isSubmitting}
+                isDisabled={disabled}
                 isInvalid={!customInstallments && fieldState.invalid}
                 validationBehavior="aria"
                 variant="secondary"
@@ -244,7 +248,7 @@ export const CreditTermsFields = ({
                   formatOptions={INTEGER_FORMAT}
                   commitBehavior="validate"
                   isRequired
-                  isDisabled={isSubmitting}
+                  isDisabled={disabled}
                   isInvalid={fieldState.invalid}
                   validationBehavior="aria"
                   variant="secondary"
@@ -289,7 +293,7 @@ export const CreditTermsFields = ({
                 value={String(field.value ?? '')}
                 onChange={field.onChange}
                 isRequired
-                isDisabled={isSubmitting}
+                isDisabled={disabled}
                 isInvalid={fieldState.invalid}
                 validationBehavior="aria"
                 className="w-full min-w-0"
@@ -335,7 +339,7 @@ export const CreditTermsFields = ({
                 }}
                 onBlur={field.onBlur}
                 isRequired
-                isDisabled={isSubmitting}
+                isDisabled={disabled}
                 isInvalid={fieldState.invalid}
                 validationBehavior="aria"
                 variant="secondary"
@@ -410,7 +414,7 @@ export const CreditTermsFields = ({
                 granularity="day"
                 shouldForceLeadingZeros
                 isRequired
-                isDisabled={isSubmitting}
+                isDisabled={disabled}
                 isInvalid={fieldState.invalid}
                 validationBehavior="aria"
                 className="w-full min-w-0"

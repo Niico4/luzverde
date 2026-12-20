@@ -51,4 +51,19 @@ describe('respuesta semanal de agenda', () => {
       }).success,
     ).toBe(false);
   });
+
+  it.each(['0000-01-01', '9999-12-31'])(
+    'rechaza el lunes %s como error de validación, no como excepción',
+    (outOfRangeMonday) => {
+      const result = agendaWeekResponseSchema.safeParse({
+        maintenanceStatus: 'succeeded',
+        week: { monday: outOfRangeMonday, byDate: {} },
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.error?.issues.map((issue) => issue.path)).toEqual([
+        ['week', 'monday'],
+      ]);
+    },
+  );
 });

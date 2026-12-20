@@ -13,17 +13,17 @@ import { refreshAppViews } from '@/lib/revalidation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 import {
-  accountSchema,
+  createAccountActionSchema,
   deleteAccountSchema,
   payAccountSchema,
-  rescheduleSchema,
+  rescheduleAccountActionSchema,
   updateAccountSchema,
 } from './schema';
 
 export async function createAccountAction(
   input: unknown,
 ): Promise<ActionState> {
-  const parsed = accountSchema.safeParse(input);
+  const parsed = createAccountActionSchema.safeParse(input);
 
   if (!parsed.success) {
     return actionError('Revisa los datos.', fieldErrorsFrom(parsed.error));
@@ -53,6 +53,12 @@ export async function createAccountAction(
   }
 
   refreshAppViews();
+
+  if (!accountId) {
+    return actionError(
+      'No pudimos confirmar la cuenta creada. Revisa tus cuentas antes de intentarlo nuevamente.',
+    );
+  }
 
   redirect(`/accounts/${accountId}`);
 }
@@ -145,7 +151,7 @@ export async function payAccountAction(input: unknown): Promise<ActionState> {
 export async function rescheduleAccountAction(
   input: unknown,
 ): Promise<ActionState> {
-  const parsed = rescheduleSchema.safeParse(input);
+  const parsed = rescheduleAccountActionSchema.safeParse(input);
 
   if (!parsed.success) {
     return actionError('Revisa la nueva fecha.', fieldErrorsFrom(parsed.error));

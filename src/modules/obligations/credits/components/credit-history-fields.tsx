@@ -15,8 +15,8 @@ import { useState } from 'react';
 import { Controller, useWatch } from 'react-hook-form';
 
 import { DatePickerCalendar } from '@/components/date-picker-calendar';
+import { FieldHelp } from '@/components/field-help';
 
-import { FieldHelp } from '../../../components/field-help';
 import {
   type CreditFormInstance,
   INTEGER_FORMAT,
@@ -30,11 +30,13 @@ import {
 interface CreditHistoryFieldsProps {
   form: CreditFormInstance;
   today: string;
+  locked?: boolean;
 }
 
 export const CreditHistoryFields = ({
   form,
   today,
+  locked = false,
 }: CreditHistoryFieldsProps) => {
   const {
     control,
@@ -42,6 +44,8 @@ export const CreditHistoryFields = ({
     clearErrors,
     formState: { isSubmitting },
   } = form;
+
+  const disabled = locked || isSubmitting;
 
   const [showHistory, setShowHistory] = useState(false);
 
@@ -90,7 +94,7 @@ export const CreditHistoryFields = ({
           aria-label="Registrar pagos anteriores"
           isSelected={showHistory}
           onChange={handleHistoryChange}
-          isDisabled={isSubmitting}
+          isDisabled={disabled}
           className="shrink-0"
         >
           <Switch.Content>
@@ -128,7 +132,7 @@ export const CreditHistoryFields = ({
                   step={1}
                   formatOptions={INTEGER_FORMAT}
                   commitBehavior="validate"
-                  isDisabled={isSubmitting}
+                  isDisabled={disabled}
                   isInvalid={fieldState.invalid}
                   validationBehavior="aria"
                   variant="secondary"
@@ -178,7 +182,7 @@ export const CreditHistoryFields = ({
                     granularity="day"
                     shouldForceLeadingZeros
                     isRequired
-                    isDisabled={isSubmitting}
+                    isDisabled={disabled}
                     isInvalid={fieldState.invalid}
                     validationBehavior="aria"
                     className="w-full min-w-0"

@@ -10,7 +10,7 @@ import {
 import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
 import { formatDateLong } from '@/lib/dates';
 import { formatCOPDecimal } from '@/lib/money';
-import type { AccountDetail } from '@/modules/finance/queries';
+import type { AccountDetail } from '@/modules/obligations/simple-accounts/queries';
 
 interface AccountHistoryProps {
   payments: AccountDetail['payments'];

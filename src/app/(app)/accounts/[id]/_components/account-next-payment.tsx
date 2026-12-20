@@ -9,10 +9,10 @@ import {
 import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
 import { cn } from '@/lib/cn';
 import { dueDescriptor, formatDateLong } from '@/lib/dates';
-import { PayAccountDialog } from '@/modules/accounts/components/pay-account-dialog';
-import { RescheduleAccountDialog } from '@/modules/accounts/components/reschedule-account-dialog';
 import { obligationState } from '@/modules/finance/metrics';
-import type { AccountDetail } from '@/modules/finance/queries';
+import { PayAccountDialog } from '@/modules/obligations/simple-accounts/components/pay-account-dialog';
+import { RescheduleAccountDialog } from '@/modules/obligations/simple-accounts/components/reschedule-account-dialog';
+import type { AccountDetail } from '@/modules/obligations/simple-accounts/queries';
 
 interface AccountNextPaymentProps {
   account: AccountDetail['account'];

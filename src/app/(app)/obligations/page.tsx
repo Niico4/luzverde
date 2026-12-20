@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 import { sumMoney } from '@/lib/money';
-import { getFinanceSnapshot } from '@/modules/finance/queries';
+import { getObligationsSnapshot } from '@/modules/obligations/queries';
 
 import { AccountsList } from './_components/accounts/account-list';
 import { CreditsList } from './_components/credits/credit-list';
@@ -29,7 +29,7 @@ export default async function ObligationsPage({
 }: ObligationsPageProps) {
   const [{ view }, snapshot] = await Promise.all([
     searchParams,
-    getFinanceSnapshot(),
+    getObligationsSnapshot(),
   ]);
 
   const activeView: ObligationsView =

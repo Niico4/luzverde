@@ -11,8 +11,8 @@ import {
 import Link from 'next/link';
 
 import { DetailHeaderActions } from '@/components/detail-header-action';
-import { deleteAccountAction } from '@/modules/accounts/actions';
-import type { AccountDetail } from '@/modules/finance/queries';
+import { deleteAccountAction } from '@/modules/obligations/simple-accounts/actions';
+import type { AccountDetail } from '@/modules/obligations/simple-accounts/queries';
 
 interface AccountDetailHeaderProps {
   account: AccountDetail['account'];

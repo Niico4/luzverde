@@ -1976,6 +1976,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      validate_credit_schedule_dates: {
+        Args: { p_first_due_date: string; p_installments: number };
+        Returns: undefined;
+      };
     };
     Enums: {
       amortization_type: 'FIXED';

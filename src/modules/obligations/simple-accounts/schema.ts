@@ -58,6 +58,10 @@ export const accountSchema = accountBaseSchema
     },
   );
 
+export const createAccountActionSchema = accountSchema.safeExtend({
+  requestId: z.uuid(),
+});
+
 export const updateAccountSchema = accountBaseSchema.extend({
   id: z.uuid(),
 });
@@ -82,6 +86,10 @@ export const rescheduleSchema = z.object({
     .optional()
     .default(''),
   requestId: z.uuid().optional(),
+});
+
+export const rescheduleAccountActionSchema = rescheduleSchema.extend({
+  requestId: z.uuid(),
 });
 
 export type AccountInput = z.input<typeof accountSchema>;

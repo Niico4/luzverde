@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { accountSchema, payAccountSchema } from '@/modules/accounts/schema';
-import { creditSchema } from '@/modules/credits/schema';
 import { incomeSchema } from '@/modules/incomes/schema';
+import {
+  creditSchema,
+  creditTermsSchema,
+} from '@/modules/obligations/credits/schema';
+import {
+  accountSchema,
+  payAccountSchema,
+} from '@/modules/obligations/simple-accounts/schema';
 
 const baseCredit = {
   title: 'Crédito',
@@ -184,6 +190,61 @@ describe('financial schemas accept client-resolver and raw form values', () => {
     });
     expect(income.success).toBe(true);
     if (income.success) expect(income.data.amount).toBe('2500000.00');
+  });
+
+  it('rejects credit plans whose last due date exceeds year 9999', () => {
+    const terms = {
+      ...baseCredit,
+      startDate: '9999-11-01',
+      firstDueDate: '9999-12-31',
+      principal: '100000',
+      interestRate: '0',
+      installmentCount: '1',
+      historicalPaidInstallments: '0',
+    };
+
+    expect(creditSchema.safeParse(terms).success).toBe(true);
+
+    const overflow = creditSchema.safeParse({
+      ...terms,
+      installmentCount: '2',
+    });
+
+    expect(overflow.success).toBe(false);
+    expect(overflow.error?.issues.map((issue) => issue.path)).toContainEqual([
+      'firstDueDate',
+    ]);
+
+    expect(
+      creditSchema.safeParse({
+        ...terms,
+        firstDueDate: '9999-11-30',
+        installmentCount: '2',
+      }).success,
+    ).toBe(true);
+
+    expect(
+      creditSchema.safeParse({
+        ...baseCredit,
+        mode: 'KNOWN',
+        startDate: '9999-11-01',
+        firstDueDate: '9999-12-31',
+        knownInstallmentAmount: '50000',
+        installmentCount: '2',
+        historicalPaidInstallments: '0',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      creditTermsSchema.safeParse({
+        mode: 'CALCULATED',
+        principal: '100000',
+        interestRate: '0',
+        rateType: 'EA',
+        installmentCount: '2',
+        firstDueDate: '9999-12-31',
+      }).success,
+    ).toBe(false);
   });
 
   it('normalizes an ungrouped payment with a decimal comma', () => {

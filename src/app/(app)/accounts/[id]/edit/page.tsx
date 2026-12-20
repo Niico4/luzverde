@@ -6,9 +6,9 @@ import { notFound } from 'next/navigation';
 
 import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
 import { money } from '@/lib/money';
-import { AccountForm } from '@/modules/accounts/components/account-form';
 import { requireUser } from '@/modules/auth/session';
-import { getAccountDetail } from '@/modules/finance/queries';
+import { AccountForm } from '@/modules/obligations/simple-accounts/components/account-form';
+import { getAccountDetail } from '@/modules/obligations/simple-accounts/queries';
 
 export const metadata: Metadata = {
   title: 'Editar cuenta',

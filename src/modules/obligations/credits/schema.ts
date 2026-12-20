@@ -1,9 +1,8 @@
 import { z } from 'zod';
 
-import { isValidISODate } from '@/lib/dates';
+import { addMonthsCalendar, isValidISODate } from '@/lib/dates';
 import { money } from '@/lib/money';
-
-import { amount, isoDate, optionalText } from '../finance/validation';
+import { amount, isoDate, optionalText } from '@/modules/finance/validation';
 
 export const deleteCreditSchema = z.uuid();
 
@@ -125,7 +124,21 @@ export const creditTermsSchema = z
     }
 
     return z.NEVER;
-  });
+  })
+  .refine(
+    (terms) => {
+      try {
+        addMonthsCalendar(terms.firstDueDate, terms.installmentCount - 1);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    {
+      path: ['firstDueDate'],
+      message: 'El plan de cuotas no puede superar el año 9999.',
+    },
+  );
 
 export const creditSchema = z
   .object({
@@ -163,6 +176,10 @@ export const creditSchema = z
       message: 'Indica la fecha del último pago realizado.',
     },
   );
+
+export const createCreditActionSchema = creditSchema.and(
+  z.object({ requestId: z.uuid() }),
+);
 
 export const updateCreditSchema = creditSchema.and(
   z.object({

@@ -3,8 +3,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { getCategoryOptions } from '@/app/(app)/settings/categories/queries';
 import { requireUser } from '@/modules/auth/session';
+import { getCategoryOptions } from '@/modules/categories/queries';
 import { getIncomeDetail } from '@/modules/finance/queries';
 import { IncomeForm } from '@/modules/incomes/components/income-form';
 

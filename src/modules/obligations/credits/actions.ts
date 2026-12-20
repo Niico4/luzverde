@@ -14,7 +14,7 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 import {
   type CreditOutput,
-  creditSchema,
+  createCreditActionSchema,
   deleteCreditSchema,
   payInstallmentSchema,
   settleCreditSchema,
@@ -38,7 +38,7 @@ const toCreditRpcParams = (data: CreditOutput) => ({
 });
 
 export async function createCreditAction(input: unknown): Promise<ActionState> {
-  const parsed = creditSchema.safeParse(input);
+  const parsed = createCreditActionSchema.safeParse(input);
 
   if (!parsed.success) {
     return actionError('Revisa los datos.', fieldErrorsFrom(parsed.error));
@@ -59,6 +59,12 @@ export async function createCreditAction(input: unknown): Promise<ActionState> {
   }
 
   refreshAppViews();
+
+  if (!creditId) {
+    return actionError(
+      'No pudimos confirmar el crédito creado. Revisa tus créditos antes de intentarlo nuevamente.',
+    );
+  }
 
   redirect(`/credits/${creditId}`);
 }

@@ -54,3 +54,13 @@ export type CategoryRow = z.output<typeof categoryRowSchema>;
 export type CategoryWithHidden = CategoryRow & {
   hidden: boolean;
 };
+
+export const categoryRefSchema = categoryRowSchema.pick({
+  id: true,
+  name: true,
+  entity_scope: true,
+  is_system: true,
+  user_id: true,
+});
+
+export type CategoryRef = z.infer<typeof categoryRefSchema>;

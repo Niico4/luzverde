@@ -247,6 +247,33 @@ const baseInput = {
   ],
 };
 
+describe('initial agenda window', () => {
+  it.each([
+    ['1001-01-01', ['1000-12-29', '1001-01-05', '1001-01-12']],
+    [
+      '2026-12-20',
+      ['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21', '2026-12-28'],
+    ],
+    ['9998-12-31', ['9998-12-14', '9998-12-21', '9998-12-28']],
+    ['9999-12-31', []],
+  ] as const)(
+    'limits the weeks around %s to the Agenda range',
+    (date, mondays) => {
+      const metrics = computeFinanceMetrics(baseInput);
+      const { weeks, pendingMovements } = getInitialAgendaWindow(
+        { ...baseInput, metrics },
+        date,
+      );
+
+      expect(weeks.map(({ monday }) => monday)).toEqual(mondays);
+      expect(
+        weeks.every(({ byDate }) => Object.keys(byDate).length === 7),
+      ).toBe(true);
+      expect(pendingMovements).toHaveLength(6);
+    },
+  );
+});
+
 describe('finance metrics', () => {
   it('projects known installments using only their contractual amounts', () => {
     const snapshot = {

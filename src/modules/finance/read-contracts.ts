@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-import { categoryRowSchema } from '@/app/(app)/settings/categories/schema';
 import { Constants, type Database } from '@/lib/supabase/database.types';
+import { categoryRowSchema } from '@/modules/categories/schema';
 
 const enums = Constants.public.Enums;
 const uuid = z.guid();
@@ -9,10 +9,9 @@ const uuid = z.guid();
 const date = z.iso.date();
 const text = z.string();
 const integer = z.number().int();
-const moneyText = z.string().regex(/^\d+(?:\.\d{1,2})?$/);
+export const moneyText = z.string().regex(/^\d+(?:\.\d{1,2})?$/);
 const rateText = z.string().regex(/^\d+(?:\.\d{1,6})?$/);
 type Views = Database['public']['Views'];
-type Tables = Database['public']['Tables'];
 
 export const creditRowSchema = z.object({
   id: uuid,
@@ -113,30 +112,6 @@ export const paymentRowSchema = z.object({
   created_at: text,
 }) satisfies z.ZodType<Views['payments_decimal']['Row']>;
 
-export const rescheduleRowSchema = z.object({
-  id: uuid,
-  simple_account_id: uuid,
-  user_id: uuid,
-  request_id: uuid,
-  reason: text.nullable(),
-  previous_state: z.enum(enums.simple_account_state),
-  previous_due_date: date,
-  new_due_date: date,
-  rescheduled_at: text,
-  created_at: text,
-}) satisfies z.ZodType<Tables['rescheduling_records']['Row']>;
-
-export const categoryRefSchema = categoryRowSchema.pick({
-  id: true,
-  name: true,
-  entity_scope: true,
-  is_system: true,
-  user_id: true,
-});
-export const settlementQuoteSchema = z.object({
-  principal_remaining: moneyText.nullable(),
-  contractual_remaining: moneyText,
-});
 export const financeSnapshotSchema = z.object({
   today: date,
   categories: z.array(categoryRowSchema),

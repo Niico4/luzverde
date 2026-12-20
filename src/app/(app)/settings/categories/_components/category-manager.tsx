@@ -2,7 +2,11 @@
 
 import { Tabs } from '@heroui/react';
 
-import type { CategoryScope, CategoryWithHidden } from '../schema';
+import type {
+  CategoryScope,
+  CategoryWithHidden,
+} from '@/modules/categories/schema';
+
 import { CategoryPanel } from './category-panel';
 
 const scopes = [
