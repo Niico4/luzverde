@@ -32,19 +32,24 @@ export async function registerUser(page: Page, prefix = 'e2e') {
   const password = 'LuzVerde123';
 
   await page.goto('/register');
-  for (const box of await page.getByRole('checkbox').all()) await box.check();
+  const declarations = page.getByRole('checkbox');
+  await expect(declarations).toHaveCount(3);
+  for (const box of await declarations.all()) {
+    await expect(box).not.toBeChecked();
+    await box.press('Space');
+    await expect(box).toBeChecked();
+  }
   await page.getByRole('button', { name: 'Aceptar y continuar' }).click();
   await page.getByLabel('Nombre', { exact: true }).fill('E2E');
   await page.getByLabel('Apellido').fill('Prueba');
   await page.getByLabel('Correo electrónico', { exact: true }).fill(email);
   await page.getByLabel('Contraseña', { exact: true }).fill(password);
-  await page
-    .getByLabel('Confirma tu contraseña', { exact: true })
-    .fill(password);
+  await page.getByLabel('Confirmar contraseña', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
 
   const confirmation = page.getByRole('heading', {
-    name: 'Un paso más y listo.',
+    name: 'Revisa tu correo',
+    exact: true,
   });
   await expect(
     confirmation.or(page.getByRole('heading', { name: 'Tu semana' })),

@@ -27,7 +27,12 @@ import {
   forgotPasswordSchema,
 } from './forgot-password.schema';
 
-export const ForgotPasswordForm = () => {
+export const ForgotPasswordForm = ({
+  callbackFailed,
+}: {
+  callbackFailed: boolean;
+}) => {
+  const [requestSucceeded, setRequestSucceeded] = useState(false);
   const [confirmationEmail, setConfirmationEmail] = useState<string | null>(
     null,
   );
@@ -35,7 +40,7 @@ export const ForgotPasswordForm = () => {
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors, isReady, isSubmitting },
   } = useForm<ForgotPasswordInput, unknown, ForgotPasswordOutput>({
     resolver: zodResolver(forgotPasswordSchema),
     defaultValues: {
@@ -70,17 +75,24 @@ export const ForgotPasswordForm = () => {
 
     if (!result) return;
 
+    setRequestSucceeded(true);
     setConfirmationEmail(values.email);
   };
 
   return (
     <>
       <div className={cn('space-y-6', confirmationEmail && 'hidden')}>
-        <header className="space-y-1">
-          <h1 className="typography--h1 font-semibold">Recupera tu acceso.</h1>
+        {callbackFailed && !requestSucceeded && (
+          <p role="alert" className="rounded-xl border border-border p-4">
+            No pudimos verificar el enlace de recuperación. Solicita uno nuevo.
+          </p>
+        )}
+        <header className="space-y-2">
+          <h1 className="typography--h1 font-semibold">Recupera tu acceso</h1>
 
           <p className="typography--body text-muted">
-            Ingresa tu correo para restablecer tu contraseña.
+            Ingresa tu correo electrónico para solicitar un enlace de
+            recuperación.
           </p>
         </header>
 
@@ -89,7 +101,12 @@ export const ForgotPasswordForm = () => {
           validationBehavior="aria"
           onSubmit={handleSubmit(onSubmit)}
         >
-          <TextField fullWidth name="email" isInvalid={Boolean(errors.email)}>
+          <TextField
+            fullWidth
+            name="email"
+            isRequired
+            isInvalid={Boolean(errors.email)}
+          >
             <Label>Correo electrónico</Label>
 
             <InputGroup
@@ -119,14 +136,15 @@ export const ForgotPasswordForm = () => {
             type="submit"
             variant="primary"
             size="lg"
+            isDisabled={!isReady}
             isPending={isSubmitting}
-            className="rounded-xl"
+            className="mt-2 rounded-xl"
           >
             {({ isPending }) => (
               <>
                 {isPending && <Spinner size="sm" color="current" />}
 
-                {isPending ? 'Enviando…' : 'Enviar enlace'}
+                {isPending ? 'Procesando…' : 'Solicitar enlace'}
               </>
             )}
           </Button>
@@ -146,7 +164,7 @@ export const ForgotPasswordForm = () => {
       {confirmationEmail && (
         <EmailConfirmation
           email={confirmationEmail}
-          title="Revisa tu correo."
+          title="Revisa tu correo"
           description="Si tienes una cuenta asociada, recibirás un enlace para restablecer tu contraseña."
           onEditEmail={() => setConfirmationEmail(null)}
           onResend={(email) => forgotPasswordAction({ email })}

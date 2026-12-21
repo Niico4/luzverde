@@ -9,13 +9,14 @@ import {
   toast,
 } from '@heroui/react';
 import {
+  IconArrowLeft,
   IconClock,
   IconMail,
   IconMailCheck,
   IconRefresh,
 } from '@tabler/icons-react';
-import { useRouter } from 'next/navigation';
-import { useEffect, useState, useTransition } from 'react';
+import Link from 'next/link';
+import { type ReactNode, useEffect, useState, useTransition } from 'react';
 
 import type { ActionState } from '@/lib/action-state';
 
@@ -24,7 +25,7 @@ import { AUTH_INPUT_GROUP_CLASS_NAME } from '../auth.constants';
 interface EmailConfirmationProps {
   email: string;
   title: string;
-  description: string;
+  description: ReactNode;
   onEditEmail: () => void;
   onResend: (email: string) => Promise<ActionState>;
 }
@@ -38,8 +39,6 @@ export const EmailConfirmation = ({
   onEditEmail,
   onResend,
 }: EmailConfirmationProps) => {
-  const router = useRouter();
-
   const [isResending, startResending] = useTransition();
 
   const [resendAvailableAt, setResendAvailableAt] = useState(
@@ -109,21 +108,40 @@ export const EmailConfirmation = ({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex size-14 items-center justify-center rounded-lg bg-accent-soft text-accent">
+    <div className="space-y-7">
+      <div className="flex size-14 items-center justify-center rounded-2xl bg-accent-soft text-accent">
         <IconMailCheck size={28} stroke={1.5} aria-hidden="true" />
       </div>
 
-      <header className="space-y-1">
+      <header className="space-y-2">
         <h1 className="typography--h1 font-semibold">{title}</h1>
 
         <p className="typography--body text-muted">{description}</p>
       </header>
 
-      <TextField fullWidth name="confirmationEmail" isReadOnly>
-        <div className="flex items-center justify-between gap-2">
+      <div className="space-y-2">
+        <TextField fullWidth name="confirmationEmail" isReadOnly>
           <Label>Correo electrónico</Label>
 
+          <InputGroup
+            fullWidth
+            variant="primary"
+            className={AUTH_INPUT_GROUP_CLASS_NAME}
+          >
+            <InputGroup.Prefix>
+              <IconMail size={18} stroke={1.5} aria-hidden="true" />
+            </InputGroup.Prefix>
+
+            <InputGroup.Input
+              type="email"
+              value={email}
+              readOnly
+              className="text-base"
+            />
+          </InputGroup>
+        </TextField>
+
+        <div className="flex justify-end">
           <Button
             type="button"
             variant="ghost"
@@ -132,42 +150,19 @@ export const EmailConfirmation = ({
             isDisabled={isResending}
             onPress={onEditEmail}
           >
-            Corregir
+            Cambiar correo
           </Button>
         </div>
+      </div>
 
-        <InputGroup
-          fullWidth
-          variant="primary"
-          className={AUTH_INPUT_GROUP_CLASS_NAME}
-        >
-          <InputGroup.Prefix>
-            <IconMail size={18} stroke={1.5} aria-hidden="true" />
-          </InputGroup.Prefix>
-
-          <InputGroup.Input type="email" value={email} className="text-base" />
-        </InputGroup>
-      </TextField>
-
-      <div className="space-y-3">
-        <Button
-          fullWidth
-          type="button"
-          variant="primary"
-          size="lg"
-          className="rounded-xl"
-          onPress={() => router.replace('/login')}
-        >
-          Volver a iniciar sesión
-        </Button>
-
+      <div className="space-y-4">
         <Button
           fullWidth
           type="button"
           variant="outline"
           size="lg"
           isPending={isResending}
-          isDisabled={secondsLeft > 0}
+          isDisabled={secondsLeft > 0 || isResending}
           className="rounded-xl"
           onPress={handleResend}
         >
@@ -187,7 +182,7 @@ export const EmailConfirmation = ({
                   <IconClock size={18} stroke={1.5} aria-hidden="true" />
 
                   <span className="tabular-nums">
-                    Reenviar correo en {resendTime}
+                    Solicitar otro correo en {resendTime}
                   </span>
                 </>
               );
@@ -196,16 +191,23 @@ export const EmailConfirmation = ({
             return (
               <>
                 <IconRefresh size={18} stroke={1.5} aria-hidden="true" />
-                Reenviar correo
+                Solicitar otro correo
               </>
             );
           }}
         </Button>
+
+        <Link
+          href="/login"
+          className="typography--body-sm flex items-center justify-center gap-2 font-medium text-accent hover:underline"
+        >
+          <IconArrowLeft size={16} stroke={1.5} aria-hidden="true" />
+          Volver a iniciar sesión
+        </Link>
       </div>
 
       <p className="typography--body-xs text-center text-muted">
-        ¿No encuentras el correo? Revisa también tu carpeta de correo no
-        deseado.
+        ¿No encuentras el correo? Revisa también tu carpeta de spam.
       </p>
     </div>
   );

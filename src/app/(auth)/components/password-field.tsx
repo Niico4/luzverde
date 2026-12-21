@@ -9,7 +9,7 @@ import {
   TextField,
 } from '@heroui/react';
 import { IconEye, IconEyeOff, IconLock } from '@tabler/icons-react';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import type { UseFormRegisterReturn } from 'react-hook-form';
 
 import { AUTH_INPUT_GROUP_CLASS_NAME } from '../auth.constants';
@@ -21,7 +21,7 @@ interface PasswordFieldProps {
   placeholder?: string;
   description?: string;
   error?: string;
-  labelAction?: ReactNode;
+  isRequired?: boolean;
 }
 
 export const PasswordField = ({
@@ -31,17 +31,18 @@ export const PasswordField = ({
   placeholder,
   description,
   error,
-  labelAction,
+  isRequired = true,
 }: PasswordFieldProps) => {
   const [isVisible, setIsVisible] = useState(false);
 
   return (
-    <TextField fullWidth name={registration.name} isInvalid={Boolean(error)}>
-      <div className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <Label>{label}</Label>
-
-        {labelAction}
-      </div>
+    <TextField
+      fullWidth
+      name={registration.name}
+      isInvalid={Boolean(error)}
+      isRequired={isRequired}
+    >
+      <Label>{label}</Label>
 
       <InputGroup
         fullWidth
@@ -53,11 +54,11 @@ export const PasswordField = ({
         </InputGroup.Prefix>
 
         <InputGroup.Input
+          {...registration}
           type={isVisible ? 'text' : 'password'}
           autoComplete={autoComplete}
           placeholder={placeholder}
           className="text-base"
-          {...registration}
         />
 
         <InputGroup.Suffix className="pr-1">
@@ -67,6 +68,7 @@ export const PasswordField = ({
             variant="ghost"
             size="sm"
             aria-label={isVisible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            aria-pressed={isVisible}
             onPress={() => setIsVisible((visible) => !visible)}
           >
             {isVisible ? (

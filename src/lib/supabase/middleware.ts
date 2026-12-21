@@ -180,6 +180,16 @@ export async function updateSession(request: NextRequest) {
 
     url.pathname = '/dashboard';
     url.search = '';
+    const errors = request.nextUrl.searchParams.getAll('error');
+    if (
+      (pathname === '/login' || pathname === '/forgot-password') &&
+      errors.length === 1 &&
+      errors[0] === 'callback'
+    ) {
+      url.pathname = '/auth/error';
+      if (pathname === '/forgot-password')
+        url.searchParams.set('flow', 'recovery');
+    }
 
     return withSession(NextResponse.redirect(url), response, sdkHeaders);
   }

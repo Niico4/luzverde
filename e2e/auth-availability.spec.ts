@@ -252,8 +252,8 @@ test('after revocation, a failed login navigation withdraws every private sectio
   await login.click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(
-    page.getByRole('heading', { name: 'Hola de nuevo.' }),
-  ).toBeVisible();
+    page.getByRole('button', { name: 'Iniciar sesión', exact: true }),
+  ).toBeEnabled();
   const email = page.getByLabel('Correo electrónico', { exact: true });
   const password = page.getByLabel('Contraseña', { exact: true });
   await email.fill(credentials.email);

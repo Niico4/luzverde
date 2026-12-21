@@ -2,7 +2,11 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { hasRecoverySession } from '@/modules/auth/recovery-session';
+import {
+  AUTH_UNAVAILABLE_MESSAGE,
+  verifyIdentity,
+} from '@/modules/auth/identity';
+import { checkRecoverySession } from '@/modules/auth/recovery-session';
 
 import { ResetPasswordForm } from './reset-password-form';
 
@@ -13,15 +17,27 @@ export const metadata: Metadata = {
 export default async function ResetPasswordPage() {
   const supabase = await createSupabaseServerClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
+  const identity = await verifyIdentity(() => supabase.auth.getUser());
+  if (identity.status === 'unauthenticated') {
     redirect('/forgot-password');
   }
 
-  if (!(await hasRecoverySession(supabase))) {
+  const recovery =
+    identity.status === 'unavailable'
+      ? 'unavailable'
+      : await checkRecoverySession(supabase);
+  if (recovery === 'unavailable') {
+    return (
+      <section className="space-y-3">
+        <h1 className="typography--h1">Verificación pendiente</h1>
+        <p role="alert">{AUTH_UNAVAILABLE_MESSAGE}</p>
+        <a href="/reset-password" className="text-accent underline">
+          Reintentar
+        </a>
+      </section>
+    );
+  }
+  if (recovery !== 'valid') {
     redirect('/dashboard');
   }
 

@@ -41,6 +41,21 @@ const legal = {
 
 beforeEach(() => vi.resetAllMocks());
 
+it.each([
+  { error: { code: 'email_exists' }, data: null },
+  { error: { code: 'user_already_exists' }, data: null },
+  { error: null, data: { session: null, user: { identities: [] } } },
+])('returns the same public result as a pending signup', async (existing) => {
+  signUp.mockResolvedValueOnce({
+    error: null,
+    data: { session: null, user: { id: 'pending' } },
+  });
+  const pending = await registerAction(input, legal);
+  signUp.mockResolvedValueOnce(existing);
+  expect(await registerAction(input, legal)).toStrictEqual(pending);
+  expect(after).not.toHaveBeenCalled();
+});
+
 it('schedules the welcome after returning the dashboard destination for a direct session', async () => {
   signUp.mockResolvedValue({
     error: null,

@@ -19,7 +19,7 @@ export const ResetPasswordForm = () => {
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors, isReady, isSubmitting },
   } = useForm<ResetPasswordInput, unknown, ResetPasswordOutput>({
     resolver: zodResolver(resetPasswordSchema),
     defaultValues: {
@@ -60,11 +60,13 @@ export const ResetPasswordForm = () => {
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="typography--h1 font-semibold">Nueva contraseña.</h1>
+      <header className="space-y-2">
+        <h1 className="typography--h1 font-semibold">
+          Crea una nueva contraseña
+        </h1>
 
         <p className="typography--body text-muted">
-          Elige una nueva contraseña para proteger tu cuenta.
+          Elige una contraseña segura para volver a acceder a tu cuenta.
         </p>
       </header>
 
@@ -74,16 +76,18 @@ export const ResetPasswordForm = () => {
         onSubmit={handleSubmit(onSubmit)}
       >
         <PasswordField
-          label="Contraseña"
+          isRequired
+          label="Nueva contraseña"
           registration={register('password')}
           autoComplete="new-password"
           placeholder="Crea una contraseña"
-          description="Al menos 8 caracteres, una letra y un número."
+          description="Mínimo 8 caracteres, una letra y un número."
           error={errors.password?.message}
         />
 
         <PasswordField
-          label="Confirma tu contraseña"
+          isRequired
+          label="Confirmar contraseña"
           registration={register('confirmPassword')}
           autoComplete="new-password"
           placeholder="Repite tu contraseña"
@@ -95,8 +99,9 @@ export const ResetPasswordForm = () => {
           type="submit"
           variant="primary"
           size="lg"
+          isDisabled={!isReady}
           isPending={isSubmitting}
-          className="rounded-xl"
+          className="mt-2 rounded-xl"
         >
           {({ isPending }) => (
             <>

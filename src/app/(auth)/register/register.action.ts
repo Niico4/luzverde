@@ -18,9 +18,6 @@ type RegisterActionState = ActionState & {
   next?: 'dashboard' | 'confirm-email';
 };
 
-const EMAIL_REGISTRATION_UNAVAILABLE =
-  'No puedes registrarte con este correo. Intenta iniciar sesión o utiliza otro.';
-
 export const registerAction = async (
   input: unknown,
   legalInput: unknown,
@@ -73,7 +70,7 @@ export const registerAction = async (
     switch (error.code) {
       case 'user_already_exists':
       case 'email_exists':
-        return actionError(EMAIL_REGISTRATION_UNAVAILABLE);
+        return { ...actionSuccess(), next: 'confirm-email' };
 
       case 'weak_password':
         return actionError('Elige una contraseña más segura.');
@@ -103,10 +100,6 @@ export const registerAction = async (
           'No pudimos completar el registro. Inténtalo nuevamente.',
         );
     }
-  }
-
-  if (data.user?.identities?.length === 0) {
-    return actionError(EMAIL_REGISTRATION_UNAVAILABLE);
   }
 
   if (data.session) {
