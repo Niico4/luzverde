@@ -74,6 +74,31 @@ describe('session identity and profile', () => {
       log.mockRestore();
     }
   });
+
+  it('propagates pending consent to API callers and sends private navigation to /accept', async () => {
+    const cause = { code: 'PT403', message: 'LEGAL_ACCEPTANCE_REQUIRED' };
+    getUser.mockResolvedValue({
+      data: { user: { id: 'verified' } },
+      error: null,
+    });
+    from.mockReturnValue({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: async () => ({ data: null, error: cause, status: 403 }),
+        }),
+      }),
+    });
+    await expect(getSessionUser()).rejects.toMatchObject({
+      name: 'DataAuthorizationError',
+      reason: 'legal-acceptance-required',
+      cause,
+    });
+    redirect.mockImplementation(() => {
+      throw new Error('redirect fixture');
+    });
+    await expect(requireUser()).rejects.toThrow('redirect fixture');
+    expect(redirect).toHaveBeenCalledExactlyOnceWith('/accept');
+  });
 });
 it('does not build a fallback profile after Data API rejects the credential', async () => {
   const cause = { code: 'PT401', message: 'SESSION_INVALID' };

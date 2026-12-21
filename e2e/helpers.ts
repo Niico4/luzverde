@@ -55,59 +55,81 @@ export async function registerUser(page: Page, prefix = 'e2e') {
     confirmation.or(page.getByRole('heading', { name: 'Tu semana' })),
   ).toBeVisible({ timeout: 20000 });
   if (await confirmation.isVisible()) {
-    // Use the local SMTP inbox so registration exercises the real confirmation flow.
-    const mailpit = new URL(
-      process.env.PLAYWRIGHT_MAILPIT_URL ?? 'http://127.0.0.1:54324',
-    );
-    const authOrigin = new URL(
-      process.env.PLAYWRIGHT_AUTH_URL ?? 'http://127.0.0.1:54321',
-    );
-    if (
-      [mailpit, authOrigin].some(({ hostname }) => hostname !== '127.0.0.1')
-    ) {
-      throw new Error(
-        'Los fixtures de confirmación requieren servicios locales',
-      );
-    }
-    await expect
-      .poll(
-        async () => {
-          const inbox = await page.request.get(
-            new URL('/api/v1/search', mailpit).href,
-            {
-              params: { query: `to:${email}` },
-            },
-          );
-          const { messages } = await inbox.json();
-          if (!messages.length) return false;
-          const response = await page.request.get(
-            new URL(`/api/v1/message/${messages[0].ID}`, mailpit).href,
-          );
-          const { HTML } = await response.json();
-          const href = await page.evaluate(
-            (body: string) =>
-              new DOMParser()
-                .parseFromString(body, 'text/html')
-                .querySelector('a[href*="/auth/v1/verify"]')
-                ?.getAttribute('href'),
-            HTML,
-          );
-          if (!href) return false;
-          const url = new URL(href);
-          if (url.origin !== authOrigin.origin)
-            throw new Error('Destino de confirmación no local');
-          await page.goto(url.href);
-          return true;
-        },
-        { timeout: 15000 },
-      )
-      .toBe(true);
+    await page.goto(await localAuthEmailLink(page, email, 'signup'));
   }
 
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 });
   await expect(page.getByRole('heading', { name: 'Tu semana' })).toBeVisible();
 
   return { email, password };
+}
+
+export async function localAuthEmailLink(
+  page: Page,
+  email: string,
+  flow: 'signup' | 'recovery',
+) {
+  const mailpit = new URL(
+    process.env.PLAYWRIGHT_MAILPIT_URL ?? 'http://127.0.0.1:54324',
+  );
+  const authOrigin = new URL(
+    process.env.PLAYWRIGHT_AUTH_URL ?? 'http://127.0.0.1:54321',
+  );
+  const app = new URL(page.url());
+  if (
+    [mailpit, authOrigin, app].some(({ hostname }) => hostname !== '127.0.0.1')
+  ) {
+    throw new Error('Los fixtures de confirmación requieren servicios locales');
+  }
+  let link = '';
+  await expect
+    .poll(
+      async () => {
+        const inbox = await page.request.get(
+          new URL('/api/v1/search', mailpit).href,
+          {
+            params: { query: `to:${email}` },
+          },
+        );
+        const { messages } = await inbox.json();
+        if (!messages.length) return false;
+        const response = await page.request.get(
+          new URL(`/api/v1/message/${messages[0].ID}`, mailpit).href,
+        );
+        const { HTML } = await response.json();
+        const href = await page.evaluate(
+          ({ body, selector }) =>
+            new DOMParser()
+              .parseFromString(body, 'text/html')
+              .querySelector(selector)
+              ?.getAttribute('href'),
+          {
+            body: HTML as string,
+            selector:
+              flow === 'signup'
+                ? 'a[href*="/auth/v1/verify"]'
+                : 'a[href*="/auth/callback"]',
+          },
+        );
+        if (!href) return false;
+        const url = new URL(href);
+        if (
+          flow === 'signup'
+            ? url.origin !== authOrigin.origin ||
+              url.pathname !== '/auth/v1/verify'
+            : url.origin !== app.origin ||
+              url.pathname !== '/auth/callback' ||
+              url.searchParams.get('type') !== 'recovery' ||
+              !url.searchParams.get('token_hash')
+        )
+          throw new Error('Destino de correo inesperado');
+        link = url.href;
+        return true;
+      },
+      { timeout: 15000 },
+    )
+    .toBe(true);
+  return link;
 }
 
 export async function signOut(page: Page) {
