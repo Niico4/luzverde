@@ -1,7 +1,7 @@
 import { Typography } from '@heroui/react';
 
 import { formatDateLong } from '@/lib/dates';
-import type { AccountDetail } from '@/modules/finance/queries';
+import type { AccountDetail } from '@/modules/obligations/simple-accounts/queries';
 
 interface AccountInformationProps {
   account: AccountDetail['account'];

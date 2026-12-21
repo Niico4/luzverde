@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { accountSchema, payAccountSchema } from '@/modules/accounts/schema';
-import { creditSchema } from '@/modules/credits/schema';
 import { incomeSchema } from '@/modules/incomes/schema';
+import {
+  creditSchema,
+  creditTermsSchema,
+  settleCreditSchema,
+} from '@/modules/obligations/credits/schema';
+import {
+  accountSchema,
+  payAccountSchema,
+} from '@/modules/obligations/simple-accounts/schema';
 
 const baseCredit = {
   title: 'Crédito',
@@ -39,7 +46,7 @@ describe('financial schemas accept client-resolver and raw form values', () => {
     }
   });
 
-  it('rejects fractional cents and non-finite amounts on both input paths', () => {
+  it('rejects fractional cents, non-finite amounts and ambiguous input on both input paths', () => {
     const payment = {
       accountId: '123e4567-e89b-42d3-a456-426614174000',
       idempotencyKey: '223e4567-e89b-42d3-a456-426614174000',
@@ -51,14 +58,64 @@ describe('financial schemas accept client-resolver and raw form values', () => {
       '100.49,00',
       '1 000',
       '$100',
+      '1e3',
+      '0x10',
+      '1_000',
+      '  ',
       Infinity,
       NaN,
+      Number.MAX_SAFE_INTEGER + 1,
       1_000_000_000_000,
     ]) {
       expect(payAccountSchema.safeParse({ ...payment, amount }).success).toBe(
         false,
       );
     }
+  });
+
+  it('accepts the exact persisted amount boundary on form validation', () => {
+    const payment = {
+      accountId: '123e4567-e89b-42d3-a456-426614174000',
+      idempotencyKey: '223e4567-e89b-42d3-a456-426614174000',
+    };
+
+    const parsed = payAccountSchema.safeParse({
+      ...payment,
+      amount: '999999999999.99',
+    });
+
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.amount).toBe('999999999999.99');
+  });
+
+  it('bounds settlement quote amounts while allowing a null principal', () => {
+    const base = {
+      creditId: '123e4567-e89b-42d3-a456-426614174000',
+      idempotencyKey: '223e4567-e89b-42d3-a456-426614174000',
+      amount: '100.00',
+    };
+
+    expect(
+      settleCreditSchema.safeParse({
+        ...base,
+        principalRemaining: null,
+        contractualRemaining: '999999999999.99',
+      }).success,
+    ).toBe(true);
+    expect(
+      settleCreditSchema.safeParse({
+        ...base,
+        principalRemaining: '1000000000000.00',
+        contractualRemaining: '100.00',
+      }).success,
+    ).toBe(false);
+    expect(
+      settleCreditSchema.safeParse({
+        ...base,
+        principalRemaining: '100.00',
+        contractualRemaining: '-1',
+      }).success,
+    ).toBe(false);
   });
   it('parses the raw strings produced by a browser form', () => {
     const result = creditSchema.safeParse({
@@ -101,7 +158,7 @@ describe('financial schemas accept client-resolver and raw form values', () => {
       knownInstallmentAmount: '185000,01',
       installmentCount: '24',
       historicalPaidInstallments: '4',
-      historicalPaidOn: '2027-05-01',
+      historicalPaidOn: '2026-12-15',
     };
     const parsed = creditSchema.parse(terms);
     expect(parsed).toMatchObject({
@@ -184,6 +241,61 @@ describe('financial schemas accept client-resolver and raw form values', () => {
     });
     expect(income.success).toBe(true);
     if (income.success) expect(income.data.amount).toBe('2500000.00');
+  });
+
+  it('rejects credit plans whose last due date exceeds year 9999', () => {
+    const terms = {
+      ...baseCredit,
+      startDate: '9999-11-01',
+      firstDueDate: '9999-12-31',
+      principal: '100000',
+      interestRate: '0',
+      installmentCount: '1',
+      historicalPaidInstallments: '0',
+    };
+
+    expect(creditSchema.safeParse(terms).success).toBe(true);
+
+    const overflow = creditSchema.safeParse({
+      ...terms,
+      installmentCount: '2',
+    });
+
+    expect(overflow.success).toBe(false);
+    expect(overflow.error?.issues.map((issue) => issue.path)).toContainEqual([
+      'firstDueDate',
+    ]);
+
+    expect(
+      creditSchema.safeParse({
+        ...terms,
+        firstDueDate: '9999-11-30',
+        installmentCount: '2',
+      }).success,
+    ).toBe(true);
+
+    expect(
+      creditSchema.safeParse({
+        ...baseCredit,
+        mode: 'KNOWN',
+        startDate: '9999-11-01',
+        firstDueDate: '9999-12-31',
+        knownInstallmentAmount: '50000',
+        installmentCount: '2',
+        historicalPaidInstallments: '0',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      creditTermsSchema.safeParse({
+        mode: 'CALCULATED',
+        principal: '100000',
+        interestRate: '0',
+        rateType: 'EA',
+        installmentCount: '2',
+        firstDueDate: '9999-12-31',
+      }).success,
+    ).toBe(false);
   });
 
   it('normalizes an ungrouped payment with a decimal comma', () => {

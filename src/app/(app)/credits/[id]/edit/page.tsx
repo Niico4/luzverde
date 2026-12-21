@@ -6,8 +6,8 @@ import { notFound } from 'next/navigation';
 
 import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
 import { requireUser } from '@/modules/auth/session';
-import { CreditForm } from '@/modules/credits/components/credit-form';
-import { getCreditDetail } from '@/modules/finance/queries';
+import { CreditForm } from '@/modules/obligations/credits/components/form/credit-form';
+import { getCreditDetail } from '@/modules/obligations/credits/queries';
 
 export const metadata: Metadata = {
   title: 'Editar crédito',

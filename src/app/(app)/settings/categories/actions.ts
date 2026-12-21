@@ -9,13 +9,12 @@ import {
 import { toUserMessage } from '@/lib/errors';
 import { refreshAppViews } from '@/lib/revalidation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-
 import {
   categorySchema,
   deleteCategorySchema,
   renameCategorySchema,
   setCategoryHiddenSchema,
-} from './schema';
+} from '@/modules/categories/schema';
 
 export async function createCategoryAction(
   input: unknown,

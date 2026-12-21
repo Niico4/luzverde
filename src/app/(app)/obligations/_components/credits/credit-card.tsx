@@ -15,13 +15,13 @@ import { dueDescriptor, formatDateCompact } from '@/lib/dates';
 import { formatCOP, sumMoney } from '@/lib/money';
 import { obligationState } from '@/modules/finance/metrics';
 import type {
-  CreditWithCategory,
-  InstallmentRow,
-} from '@/modules/finance/types';
+  ObligationCredit,
+  ObligationInstallment,
+} from '@/modules/obligations/read-contracts';
 
 interface CreditCardProps {
-  credit: CreditWithCategory;
-  installments: readonly InstallmentRow[];
+  credit: ObligationCredit;
+  installments: readonly ObligationInstallment[];
   today: string;
 }
 
@@ -123,7 +123,7 @@ export const CreditCard = ({
           <dt className="typography--body-xs text-muted">Saldo pendiente</dt>
 
           <dd className="typography--h4 font-semibold wrap-anywhere text-foreground tabular-nums">
-            {formatCOP(pendingBalance.toFixed(2))}
+            {formatCOP(pendingBalance)}
           </dd>
         </div>
 

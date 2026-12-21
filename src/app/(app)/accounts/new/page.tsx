@@ -3,10 +3,9 @@ import { IconArrowLeft } from '@tabler/icons-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
-import { AccountForm } from '@/modules/accounts/components/account-form';
 import { requireUser } from '@/modules/auth/session';
-
-import { getCategoryOptions } from '../../settings/categories/queries';
+import { getCategoryOptions } from '@/modules/categories/queries';
+import { SimpleAccountForm } from '@/modules/obligations/simple-accounts/components/form/simple-account-form';
 
 export const metadata: Metadata = {
   title: 'Nueva cuenta',
@@ -38,7 +37,7 @@ export default async function NewAccountPage() {
         </div>
       </header>
 
-      <AccountForm categories={categories} />
+      <SimpleAccountForm categories={categories} />
     </div>
   );
 }

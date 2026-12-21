@@ -11,14 +11,14 @@ import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
 import { cn } from '@/lib/cn';
 import { dueDescriptor, formatDateLong } from '@/lib/dates';
 import { formatCOPDecimal, money } from '@/lib/money';
-import { PayInstallmentDialog } from '@/modules/credits/components/pay-installment-dialog';
-import { SettleCreditDialog } from '@/modules/credits/components/settle-credit-dialog';
 import { obligationState } from '@/modules/finance/metrics';
-import type { CreditDetail } from '@/modules/finance/queries';
 import type {
   CreditWithCategory,
   InstallmentRow,
 } from '@/modules/finance/types';
+import { PayInstallmentDialog } from '@/modules/obligations/credits/components/pay-installment-dialog';
+import { SettleCreditDialog } from '@/modules/obligations/credits/components/settle-credit-dialog';
+import type { CreditDetail } from '@/modules/obligations/credits/queries';
 
 interface CreditNextPaymentProps {
   credit: CreditWithCategory;

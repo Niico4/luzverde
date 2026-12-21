@@ -62,6 +62,9 @@ select is((select array[(snapshot->'accounts'->0->>'remaining_balance')::numeric
     (snapshot->'registered'->>'outflow')::numeric]
   from extensions.dblink('finance_b','select public.get_finance_overview_snapshot()') as t(snapshot jsonb)),
   array[100.00,0::numeric], 'overview sees the old commitment and registered total together');
+select is((select snapshot->'accounts'->0->>'remaining_balance'
+  from extensions.dblink('finance_b','select public.get_obligations_snapshot()') as t(snapshot jsonb)),
+  '100.00', 'obligations sees the old account balance before payment commits');
 select extensions.dblink_send_query('finance_b', format(
   'select public.pay_simple_account(%L,60,gen_random_uuid())', :'account'));
 select ok(pg_temp.wait_for_finance_b_lock(),'second payment waits on the same account');
@@ -78,6 +81,9 @@ select is((select array[(snapshot->'accounts'->0->>'remaining_balance')::numeric
     (snapshot->'registered'->>'outflow')::numeric]
   from extensions.dblink('finance_b','select public.get_finance_overview_snapshot()') as t(snapshot jsonb)),
   array[40.00,60.00], 'overview sees the committed commitment and registered total together');
+select is((select snapshot->'accounts'->0->>'remaining_balance'
+  from extensions.dblink('finance_b','select public.get_obligations_snapshot()') as t(snapshot jsonb)),
+  '40.00', 'obligations sees the new balance after payment commits');
 
 select format(
   'select public.reschedule_simple_account(%L,public.current_business_date()+20,%L,%L)',
@@ -99,6 +105,18 @@ select id as installment from extensions.dblink('finance_a', format(
   'select id from public.installments where credit_id = %L and installment_number = 1', :'credit'))
   as t(id uuid) \gset
 
+select extensions.dblink_connect('obligations_reader', 'user=postgres dbname=' || current_database());
+select extensions.dblink_exec('obligations_reader', format(
+  'set role authenticated; set request.jwt.claims = %L; set statement_timeout = %L', :'claims','8s'));
+create function pg_temp.obligation_credit_states(p_credit uuid)
+returns text[] language sql as $$
+  select array[(select c->>'state' from jsonb_array_elements(snapshot->'credits') c
+                where c->>'id' = p_credit::text)] ||
+    array(select i->>'state' from jsonb_array_elements(snapshot->'installments') i
+          where i->>'credit_id' = p_credit::text)
+  from extensions.dblink('obligations_reader', 'select public.get_obligations_snapshot()') as t(snapshot jsonb);
+$$;
+
 select extensions.dblink_exec('finance_a','begin');
 select id from extensions.dblink('finance_a', format(
   'select id from public.credits where id = %L for update', :'credit')) as t(id uuid);
@@ -109,7 +127,12 @@ select extensions.dblink_exec('finance_a','set local role authenticated');
 select lives_ok(format($$select * from extensions.dblink('finance_a', %L) as t(id uuid)$$,
   format('select public.settle_credit(%L,gen_random_uuid(),90,%L,%L)', :'credit','100','100')),
   'settlement can lock the installments while payment waits for the parent');
+select is(pg_temp.obligation_credit_states(:'credit'), array['active','pending','pending'],
+  'obligations sees the active credit and both pending installments before settlement commits');
 select extensions.dblink_exec('finance_a','commit');
+select is(pg_temp.obligation_credit_states(:'credit'), array['liquidated','settled','settled'],
+  'obligations sees the liquidated credit and both settled installments after commit');
+select extensions.dblink_disconnect('obligations_reader');
 select * from extensions.dblink_get_result('finance_b',false) as t(id uuid);
 select alike(extensions.dblink_error_message('finance_b'),'%INSTALLMENT_NOT_PAYABLE%',
   'losing payment observes the settled installment rather than recording a second outflow');

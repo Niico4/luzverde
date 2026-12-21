@@ -42,9 +42,16 @@ select is((select state::text from public.simple_accounts where id = :'own_accou
 
 reset role;
 select is((select state::text from public.simple_accounts where id = :'other_account'),'pending','other account untouched by per-user refresh');
+-- Global maintenance is intentionally cross-user, so the expected counter is
+-- every pending overdue account in the database, not only this fixture.
+select count(*) as overdue_candidates from public.simple_accounts
+where state in ('pending','rescheduled')
+  and due_date < public.current_business_date()
+  and remaining_balance > 0 \gset
 set local role service_role;
 select public.run_daily_maintenance(public.current_business_date(),30) as daily \gset
-select is((:'daily'::jsonb->>'accounts_overdue')::int,1,'service-role maintenance transitions remaining accounts');
+select is((:'daily'::jsonb->>'accounts_overdue')::int,:'overdue_candidates'::int,
+  'service-role maintenance transitions every pending overdue account');
 select is(:'daily'::jsonb->>'status','success','global success is explicitly discriminated');
 reset role;
 select is((select summary from public.automation_runs where id=(:'daily'::jsonb->>'run_id')::uuid

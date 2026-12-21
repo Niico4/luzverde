@@ -4,9 +4,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { requireUser } from '@/modules/auth/session';
+import { getAllCategories } from '@/modules/categories/queries';
 
 import { CategoryManager } from './_components/category-manager';
-import { getAllCategories } from './queries';
 
 export const metadata: Metadata = {
   title: 'Categorías',

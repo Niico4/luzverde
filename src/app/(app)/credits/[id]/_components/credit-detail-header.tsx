@@ -7,8 +7,8 @@ import {
 import Link from 'next/link';
 
 import { DetailHeaderActions } from '@/components/detail-header-action';
-import { deleteCreditAction } from '@/modules/credits/actions';
 import type { CreditWithCategory } from '@/modules/finance/types';
+import { deleteCreditAction } from '@/modules/obligations/credits/actions';
 
 interface CreditDetailHeaderProps {
   credit: CreditWithCategory;

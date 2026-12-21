@@ -73,6 +73,10 @@ const login = await user.auth.signInWithPassword(credentials);
 assert.ifError(login.error);
 assert.equal((await user.rpc('has_current_acceptance')).data, false);
 assert.equal((await user.rpc('get_finance_snapshot')).status, 403);
+assert.equal((await user.rpc('get_obligations_snapshot')).status, 403);
+assert.ok(
+  (await client(status.ANON_KEY).rpc('get_obligations_snapshot')).error,
+);
 const acceptance = {
   p_terms: '1',
   p_privacy: '1',
@@ -90,6 +94,7 @@ assert.ok(
 );
 assert.ifError((await user.rpc('accept_current_documents', acceptance)).error);
 assert.ifError((await user.rpc('get_finance_snapshot')).error);
+assert.ifError((await user.rpc('get_obligations_snapshot')).error);
 const account = await user.rpc('create_simple_account', {
   p_description: null,
   p_counterparty_name: null,
@@ -137,4 +142,5 @@ assert.equal(
   otherCount,
 );
 assert.equal((await user.rpc('get_finance_snapshot')).status, 401);
+assert.equal((await user.rpc('get_obligations_snapshot')).status, 401);
 assert.ok((await user.auth.refreshSession()).error);

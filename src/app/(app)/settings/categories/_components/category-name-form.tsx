@@ -7,7 +7,7 @@ import {
   type CategoryNameInput,
   type CategoryNameOutput,
   categoryNameSchema,
-} from '../schema';
+} from '@/modules/categories/schema';
 
 interface CategoryNameFormProps {
   initialName?: string;

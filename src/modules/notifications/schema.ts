@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { Constants, type Database } from '@/lib/supabase/database.types';
+import { moneyText } from '@/modules/finance/validation';
 
 export const notificationIdSchema = z.guid();
 
@@ -36,10 +37,7 @@ export const notificationRowSchema = z.object({
 >;
 
 export const notificationWithAmountSchema = notificationRowSchema.extend({
-  amount_decimal: z
-    .string()
-    .regex(/^\d+(?:\.\d{1,2})?$/)
-    .nullable(),
+  amount_decimal: moneyText.nullable(),
 });
 
 export const notificationHistorySchema = z.object({

@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import { readResult } from '@/lib/supabase/read-result';
 
-import { financeSnapshotSchema, paymentRowSchema } from '../read-contracts';
+import {
+  financeOverviewSchema,
+  financeSnapshotSchema,
+  paymentRowSchema,
+} from '../read-contracts';
 
 describe('PostgreSQL read boundary', () => {
   const empty = {
@@ -56,5 +60,26 @@ describe('PostgreSQL read boundary', () => {
     expect(
       paymentRowSchema.safeParse({ ...payment, amount: undefined }).success,
     ).toBe(false);
+    expect(
+      paymentRowSchema.safeParse({
+        ...payment,
+        amount: '1000000000000.00',
+      }).success,
+    ).toBe(false);
+  });
+
+  it('allows calculated aggregates beyond the individual amount limit', () => {
+    const overview = financeOverviewSchema.parse({
+      ...empty,
+      registered: {
+        inflow: '1000000000000.00',
+        outflow: '2500000000000.50',
+      },
+    });
+
+    expect(overview.registered).toEqual({
+      inflow: '1000000000000.00',
+      outflow: '2500000000000.50',
+    });
   });
 });

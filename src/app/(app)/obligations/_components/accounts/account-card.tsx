@@ -16,10 +16,10 @@ import { cn } from '@/lib/cn';
 import { dueDescriptor, formatDateCompact } from '@/lib/dates';
 import { formatCOP, money } from '@/lib/money';
 import { obligationState } from '@/modules/finance/metrics';
-import type { AccountWithCategory } from '@/modules/finance/types';
+import type { ObligationAccount } from '@/modules/obligations/read-contracts';
 
 interface AccountCardProps {
-  account: AccountWithCategory;
+  account: ObligationAccount;
   today: string;
 }
 
