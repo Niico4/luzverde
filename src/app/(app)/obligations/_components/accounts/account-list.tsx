@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 
 import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
-import type { AccountWithCategory } from '@/modules/finance/types';
+import type { ObligationAccount } from '@/modules/obligations/read-contracts';
 
 import { ObligationsFilter } from '../obligations-filter';
 import { AccountCard } from './account-card';
@@ -39,7 +39,7 @@ const normalizeSearch = (value: string) =>
     .toLocaleLowerCase('es')
     .trim();
 
-const getAccountStatus = (account: AccountWithCategory, today: string) => {
+const getAccountStatus = (account: ObligationAccount, today: string) => {
   if (account.state === 'paid') return 'paid';
 
   if (account.due_date < today) return 'overdue';
@@ -53,7 +53,7 @@ const getAccountStatus = (account: AccountWithCategory, today: string) => {
 
 interface AccountsListProps {
   navigation: ReactNode;
-  accounts: readonly AccountWithCategory[];
+  accounts: readonly ObligationAccount[];
   today: string;
 }
 

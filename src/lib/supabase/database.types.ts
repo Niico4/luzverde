@@ -1760,6 +1760,10 @@ export type Database = {
       };
       get_finance_snapshot: { Args: Record<PropertyKey, never>; Returns: Json };
       get_income_snapshot: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_obligations_snapshot: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       has_current_acceptance: {
         Args: Record<PropertyKey, never>;
         Returns: boolean;

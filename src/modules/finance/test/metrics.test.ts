@@ -4,6 +4,7 @@ import {
   buildIncomeItems,
   buildObligations,
   computeFinanceMetrics,
+  computeObligationMetrics,
   computeOverviewMetrics,
   obligationState,
 } from '../metrics';
@@ -489,6 +490,53 @@ describe('finance metrics', () => {
 });
 
 describe('obligations', () => {
+  it('preserves the four totals and agenda with only the projected rows', () => {
+    const input = {
+      ...baseInput,
+      accounts: [
+        ...baseInput.accounts,
+        asAccount({
+          id: 'receivable-overdue',
+          type: 'ACCOUNT_RECEIVABLE',
+          due_date: '2026-12-19',
+          remaining_balance: '12.34',
+        }),
+        asAccount({ id: 'paid', state: 'paid', remaining_balance: '0.00' }),
+      ],
+    };
+    const original = computeFinanceMetrics(input);
+    const projected = computeObligationMetrics({
+      today: input.today,
+      credits: input.credits,
+      accounts: input.accounts,
+      installments: input.installments.map(
+        ({
+          id,
+          credit_id,
+          installment_number,
+          due_date,
+          total_amount,
+          state,
+        }) => ({
+          id,
+          credit_id,
+          installment_number,
+          due_date,
+          total_amount,
+          state,
+        }),
+      ),
+    });
+
+    expect(projected).toMatchObject({
+      payablePending: original.payablePending,
+      receivablePending: original.receivablePending,
+      overdueAmount: original.overdueAmount,
+      overdueReceivable: '12.34',
+      upcomingObligations: original.upcomingObligations,
+    });
+  });
+
   it('orders open obligations by direction and effective date, linking to the parent', () => {
     const obligations = buildObligations(
       [...baseInput.installments, asInstallment({ state: 'settled' })],

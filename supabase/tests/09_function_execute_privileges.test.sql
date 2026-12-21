@@ -49,6 +49,7 @@ insert into expected_function_execute values
   ('public.get_finance_snapshot()', 'A'),
   ('public.get_finance_overview_snapshot()', 'A'),
   ('public.get_income_snapshot()', 'A'),
+  ('public.get_obligations_snapshot()', 'A'),
   ('public.guard_category_update()', ''),
   ('public.guard_hidden_category()', ''),
   ('public.handle_auth_user_updated()', ''),
