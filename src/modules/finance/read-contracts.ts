@@ -3,13 +3,16 @@ import { z } from 'zod';
 import { Constants, type Database } from '@/lib/supabase/database.types';
 import { categoryRowSchema } from '@/modules/categories/schema';
 
+import { aggregateMoneyText, moneyText } from './validation';
+
+export { moneyText } from './validation';
+
 const enums = Constants.public.Enums;
 const uuid = z.guid();
 
 const date = z.iso.date();
 const text = z.string();
 const integer = z.number().int();
-export const moneyText = z.string().regex(/^\d+(?:\.\d{1,2})?$/);
 const rateText = z.string().regex(/^\d+(?:\.\d{1,6})?$/);
 type Views = Database['public']['Views'];
 
@@ -195,5 +198,8 @@ const financeOverviewRowsSchema = z.object({
 export type FinanceOverviewRows = z.infer<typeof financeOverviewRowsSchema>;
 
 export const financeOverviewSchema = financeOverviewRowsSchema.extend({
-  registered: z.object({ inflow: moneyText, outflow: moneyText }),
+  registered: z.object({
+    inflow: aggregateMoneyText,
+    outflow: aggregateMoneyText,
+  }),
 });

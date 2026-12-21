@@ -179,8 +179,15 @@ export const RescheduleAccountDialog = ({
         isDismissable={false}
         isKeyboardDismissDisabled={isSubmitting}
       >
-        <Modal.Container placement="auto" size="md">
-          <Modal.Dialog aria-describedby={descriptionId}>
+        <Modal.Container
+          placement="auto"
+          size="md"
+          className="max-sm:items-end max-sm:justify-end max-sm:p-0"
+        >
+          <Modal.Dialog
+            aria-describedby={descriptionId}
+            className="max-sm:m-0! max-sm:max-h-[92dvh]! max-sm:w-full! max-sm:max-w-none! max-sm:rounded-t-2xl! max-sm:rounded-b-none!"
+          >
             <Modal.Header>
               <Modal.Icon className="bg-accent/10 text-accent">
                 <IconCalendarTime
@@ -202,8 +209,8 @@ export const RescheduleAccountDialog = ({
               onSubmit={handleSubmit(onSubmit)}
               className="flex min-h-0 min-w-0 flex-col gap-4"
             >
-              <Modal.Body className="space-y-4">
-                <div className="space-y-1 rounded-xl border border-border bg-surface p-4">
+              <Modal.Body className="min-h-0 space-y-5 overflow-y-auto">
+                <div className="min-w-0 space-y-1">
                   <Typography type="body-sm" color="muted">
                     Vencimiento actual
                   </Typography>
@@ -211,7 +218,7 @@ export const RescheduleAccountDialog = ({
                   <Typography
                     type="h3"
                     weight="semibold"
-                    className="tabular-nums"
+                    className="wrap-break-word tabular-nums"
                   >
                     <time dateTime={account.due_date}>
                       {formatDateLong(account.due_date)}
@@ -244,7 +251,7 @@ export const RescheduleAccountDialog = ({
                       validationBehavior="aria"
                       className="w-full"
                     >
-                      <Label>Nueva fecha de vencimiento</Label>
+                      <Label isRequired>Nueva fecha de vencimiento</Label>
 
                       <DateField.Group variant="secondary" fullWidth>
                         <DateField.Input className="tabular-nums">
@@ -283,10 +290,6 @@ export const RescheduleAccountDialog = ({
                     >
                       <div className="flex items-center justify-between gap-2">
                         <Label>Motivo</Label>
-
-                        <span className="typography--body-xs text-muted">
-                          Opcional
-                        </span>
                       </div>
 
                       <TextArea
@@ -302,7 +305,7 @@ export const RescheduleAccountDialog = ({
                   )}
                 />
 
-                <div className="flex items-start gap-2.5 rounded-xl bg-surface-secondary p-3">
+                <div className="flex items-start gap-2.5">
                   <IconInfoCircle
                     size={18}
                     strokeWidth={1.75}
@@ -339,10 +342,11 @@ export const RescheduleAccountDialog = ({
                 )}
               </Modal.Body>
 
-              <Modal.Footer className="flex flex-wrap gap-2">
+              <Modal.Footer className="grid grid-cols-2 gap-2 border-t border-border pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex sm:justify-end">
                 <Button
                   type="button"
                   variant="outline"
+                  className="min-h-11 w-full sm:w-auto"
                   isDisabled={isSubmitting}
                   onPress={() => handleOpenChange(false)}
                 >
@@ -352,6 +356,7 @@ export const RescheduleAccountDialog = ({
                 <Button
                   type="submit"
                   variant="primary"
+                  className="min-h-11 w-full sm:w-auto"
                   isPending={isSubmitting}
                   isDisabled={isSubmitting}
                 >
@@ -368,8 +373,8 @@ export const RescheduleAccountDialog = ({
                   {isSubmitting
                     ? 'Reprogramando…'
                     : uncertain
-                      ? 'Reintentar reprogramación'
-                      : 'Reprogramar'}
+                      ? 'Reintentar'
+                      : 'Confirmar'}
                 </Button>
               </Modal.Footer>
             </form>

@@ -18,16 +18,20 @@ export const FieldHelp = ({ ariaLabel, children }: FieldHelpProps) => (
       size="sm"
       isIconOnly
       aria-label={ariaLabel}
-      className="relative size-6 shrink-0 rounded-full p-0 text-muted after:absolute after:-inset-2.5 after:rounded-full after:content-['']"
+      className="relative size-7 shrink-0 rounded-full p-0 text-muted after:absolute after:-inset-2 after:rounded-full after:content-[''] hover:text-foreground"
     >
-      <IconInfoCircle size={15} strokeWidth={1.75} aria-hidden="true" />
+      <IconInfoCircle size={17} strokeWidth={1.75} aria-hidden="true" />
     </Button>
 
-    <Popover.Content placement="top" offset={8} className="max-w-64">
+    <Popover.Content
+      placement="top"
+      offset={8}
+      className="w-max max-w-[min(18rem,calc(100vw-2rem))]"
+    >
       <Popover.Arrow />
 
-      <Popover.Dialog aria-label={ariaLabel} className="p-3">
-        <p className="typography--body-xs">{children}</p>
+      <Popover.Dialog aria-label={ariaLabel} className="p-3.5">
+        <div className="typography--body-sm text-foreground">{children}</div>
       </Popover.Dialog>
     </Popover.Content>
   </Popover>

@@ -5,7 +5,7 @@ import Link from 'next/link';
 
 import { requireUser } from '@/modules/auth/session';
 import { getCategoryOptions } from '@/modules/categories/queries';
-import { CreditForm } from '@/modules/obligations/credits/components/credit-form';
+import { CreditForm } from '@/modules/obligations/credits/components/form/credit-form';
 
 export const metadata: Metadata = {
   title: 'Nuevo crédito',

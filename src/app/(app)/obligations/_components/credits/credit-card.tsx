@@ -123,7 +123,7 @@ export const CreditCard = ({
           <dt className="typography--body-xs text-muted">Saldo pendiente</dt>
 
           <dd className="typography--h4 font-semibold wrap-anywhere text-foreground tabular-nums">
-            {formatCOP(pendingBalance.toFixed(2))}
+            {formatCOP(pendingBalance)}
           </dd>
         </div>
 

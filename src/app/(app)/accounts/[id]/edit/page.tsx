@@ -7,7 +7,7 @@ import { notFound } from 'next/navigation';
 import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
 import { money } from '@/lib/money';
 import { requireUser } from '@/modules/auth/session';
-import { AccountForm } from '@/modules/obligations/simple-accounts/components/account-form';
+import { SimpleAccountForm } from '@/modules/obligations/simple-accounts/components/form/simple-account-form';
 import { getAccountDetail } from '@/modules/obligations/simple-accounts/queries';
 
 export const metadata: Metadata = {
@@ -70,7 +70,7 @@ export default async function EditAccountPage({
       </header>
 
       {canEdit ? (
-        <AccountForm categories={categoryOptions} account={account} />
+        <SimpleAccountForm categories={categoryOptions} account={account} />
       ) : (
         <section className="rounded-2xl border border-border bg-surface p-6 sm:p-10">
           <IllustratedEmptyState

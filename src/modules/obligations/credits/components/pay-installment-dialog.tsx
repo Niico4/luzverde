@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertDialog, Button, Spinner, Typography, toast } from '@heroui/react';
+import { Button, Modal, Spinner, Typography, toast } from '@heroui/react';
 import {
   IconAlertCircle,
   IconCheck,
@@ -40,6 +40,10 @@ export const PayInstallmentDialog = ({
   const handleOpenChange = (open: boolean) => {
     if (isPending) return;
 
+    if (open) {
+      setError(null);
+    }
+
     setIsOpen(open);
   };
 
@@ -61,16 +65,19 @@ export const PayInstallmentDialog = ({
 
         if (result.status === 'error') {
           setError(result.message ?? 'No pudimos registrar el pago.');
-
           return;
         }
 
         if (result.status === 'success') {
           setCompleted(true);
           setIsOpen(false);
+          idempotencyKeyRef.current = null;
 
           toast.success(result.message ?? 'Pago registrado correctamente.');
+          return;
         }
+
+        throw new Error('Unexpected installment payment result');
       } catch (error) {
         unstable_rethrow(error);
 
@@ -82,62 +89,77 @@ export const PayInstallmentDialog = ({
   };
 
   return (
-    <AlertDialog isOpen={isOpen} onOpenChange={handleOpenChange}>
+    <>
       <Button
         type="button"
         variant="primary"
         size="md"
         fullWidth
         isDisabled={isPending || completed}
+        onPress={() => handleOpenChange(true)}
       >
         <IconCheck size={18} strokeWidth={1.75} aria-hidden="true" />
         Registrar pago
       </Button>
 
-      <AlertDialog.Backdrop
+      <Modal.Backdrop
+        isOpen={isOpen}
+        onOpenChange={handleOpenChange}
         isDismissable={false}
         isKeyboardDismissDisabled={isPending}
       >
-        <AlertDialog.Container placement="auto" size="md">
-          <AlertDialog.Dialog aria-describedby={descriptionId}>
-            <AlertDialog.Header>
-              <AlertDialog.Icon className="bg-accent/10 text-accent">
+        <Modal.Container
+          placement="auto"
+          size="md"
+          className="max-sm:items-end max-sm:justify-end max-sm:p-0"
+        >
+          <Modal.Dialog
+            aria-describedby={descriptionId}
+            className="max-sm:m-0! max-sm:max-h-[92dvh]! max-sm:w-full! max-sm:max-w-none! max-sm:rounded-t-2xl! max-sm:rounded-b-none!"
+          >
+            <Modal.Header>
+              <Modal.Icon className="bg-accent/10 text-accent">
                 <IconWallet size={24} strokeWidth={1.75} aria-hidden="true" />
-              </AlertDialog.Icon>
+              </Modal.Icon>
 
-              <AlertDialog.Heading>Registrar pago</AlertDialog.Heading>
-            </AlertDialog.Header>
+              <Modal.Heading>Registrar pago</Modal.Heading>
 
-            <AlertDialog.Body className="space-y-4">
               <Typography
                 id={descriptionId}
                 type="body-sm"
                 color="muted"
                 className="wrap-break-word"
               >
-                Confirma el pago de la siguiente cuota de{' '}
+                Confirma el pago de una cuota de{' '}
                 <strong className="font-medium text-foreground">
                   {installment.title}
                 </strong>
                 .
               </Typography>
+            </Modal.Header>
 
-              <div className="min-w-0 space-y-3 rounded-xl border border-border bg-surface p-4">
-                <div className="space-y-1">
-                  <Typography type="body-sm" color="muted">
-                    Importe de la cuota
-                  </Typography>
+            <Modal.Body className="min-h-0 space-y-5 overflow-y-auto">
+              <div className="min-w-0 space-y-1">
+                <Typography type="body-sm" color="muted">
+                  Importe de la cuota
+                </Typography>
 
-                  <Typography
-                    type="h2"
-                    className="wrap-break-word tabular-nums"
-                  >
-                    {formatCOPDecimal(installment.total_amount)}
-                  </Typography>
-                </div>
+                <Typography
+                  type="h2"
+                  weight="semibold"
+                  className="wrap-anywhere tabular-nums"
+                >
+                  {formatCOPDecimal(installment.total_amount)}
+                </Typography>
+              </div>
 
-                <dl className="space-y-3 border-t border-border pt-3">
-                  <div className="flex items-center justify-between gap-3">
+              <div className="space-y-3 rounded-xl bg-surface-secondary p-3.5">
+                <Typography type="body-sm" weight="medium">
+                  Detalles de la cuota
+                </Typography>
+
+                <dl className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <dt className="typography--body-sm text-muted">Cuota</dt>
 
                     <dd className="typography--body-sm font-medium tabular-nums">
@@ -146,7 +168,7 @@ export const PayInstallmentDialog = ({
                     </dd>
                   </div>
 
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <dt className="typography--body-sm text-muted">
                       Vencimiento
                     </dt>
@@ -158,7 +180,7 @@ export const PayInstallmentDialog = ({
                     </dd>
                   </div>
 
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <dt className="typography--body-sm text-muted">
                       Fecha de registro
                     </dt>
@@ -168,27 +190,22 @@ export const PayInstallmentDialog = ({
                 </dl>
               </div>
 
-              <div className="flex items-start gap-2.5 rounded-xl bg-amber-50 p-3">
+              <div className="flex items-start gap-2.5">
                 <IconInfoCircle
                   size={18}
                   strokeWidth={1.75}
-                  className="mt-0.5 shrink-0 text-amber-600"
+                  className="mt-0.5 shrink-0 text-muted"
                   aria-hidden="true"
                 />
 
                 <div className="min-w-0 space-y-1">
-                  <Typography
-                    type="body-sm"
-                    weight="medium"
-                    className="text-amber-600"
-                  >
-                    Confirma únicamente si ya realizaste el pago.
+                  <Typography type="body-sm" weight="medium">
+                    Registra solo movimientos que ya se realizaron.
                   </Typography>
 
                   <Typography type="body-xs" color="muted">
-                    LuzVerde registra el movimiento en tu historial financiero,
-                    pero no transfiere dinero. Una vez registrado, el pago no se
-                    puede editar.
+                    Se guardará con la fecha de hoy y no podrás editarlo.
+                    LuzVerde no transfiere dinero.
                   </Typography>
                 </div>
               </div>
@@ -213,15 +230,15 @@ export const PayInstallmentDialog = ({
                   </Typography>
                 </div>
               )}
-            </AlertDialog.Body>
+            </Modal.Body>
 
-            <AlertDialog.Footer>
+            <Modal.Footer className="grid grid-cols-2 gap-2 border-t border-border pt-4 sm:flex sm:justify-end">
               <Button
                 type="button"
-                slot="close"
                 variant="outline"
+                className="min-h-11 w-full sm:w-auto"
                 isDisabled={isPending}
-                autoFocus
+                onPress={() => handleOpenChange(false)}
               >
                 Cancelar
               </Button>
@@ -229,6 +246,7 @@ export const PayInstallmentDialog = ({
               <Button
                 type="button"
                 variant="primary"
+                className="min-h-11 w-full sm:w-auto"
                 isPending={isPending}
                 isDisabled={isPending || completed}
                 onPress={handlePayment}
@@ -239,12 +257,12 @@ export const PayInstallmentDialog = ({
                   <IconCheck size={18} strokeWidth={1.75} aria-hidden="true" />
                 )}
 
-                {isPending ? 'Registrando…' : 'Confirmar pago'}
+                {isPending ? 'Registrando…' : 'Confirmar'}
               </Button>
-            </AlertDialog.Footer>
-          </AlertDialog.Dialog>
-        </AlertDialog.Container>
-      </AlertDialog.Backdrop>
-    </AlertDialog>
+            </Modal.Footer>
+          </Modal.Dialog>
+        </Modal.Container>
+      </Modal.Backdrop>
+    </>
   );
 };

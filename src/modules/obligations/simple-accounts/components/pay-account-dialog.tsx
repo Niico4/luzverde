@@ -270,10 +270,14 @@ export const PayAccountDialog = ({ account }: PayAccountDialogProps) => {
         isDismissable={false}
         isKeyboardDismissDisabled={isSubmitting}
       >
-        <Modal.Container placement="auto" size="md">
+        <Modal.Container
+          placement="auto"
+          size="md"
+          className="max-sm:items-end max-sm:justify-end max-sm:p-0"
+        >
           <Modal.Dialog
             aria-describedby={descriptionId}
-            className="pb-[max(1rem,var(--safe-bottom,env(safe-area-inset-bottom)))]"
+            className="max-sm:m-0! max-sm:max-h-[92dvh]! max-sm:w-full! max-sm:max-w-none! max-sm:rounded-t-2xl! max-sm:rounded-b-none!"
           >
             <Modal.Header>
               <Modal.Icon className="bg-accent/10 text-accent">
@@ -303,10 +307,10 @@ export const PayAccountDialog = ({ account }: PayAccountDialogProps) => {
             <form
               noValidate
               onSubmit={handleSubmit(onSubmit)}
-              className="flex min-h-0 min-w-0 flex-col gap-4"
+              className="flex min-h-0 min-w-0 flex-col"
             >
-              <Modal.Body className="space-y-4">
-                <div className="min-w-0 space-y-1 rounded-xl border border-border bg-surface p-4">
+              <Modal.Body className="min-h-0 space-y-5 overflow-y-auto">
+                <div className="min-w-0 space-y-1">
                   <Typography type="body-sm" color="muted">
                     {receivable ? 'Saldo por cobrar' : 'Saldo pendiente'}
                   </Typography>
@@ -348,8 +352,7 @@ export const PayAccountDialog = ({ account }: PayAccountDialogProps) => {
                         />
 
                         <Description>
-                          Puedes registrar un importe parcial o cubrir el saldo
-                          completo.
+                          Ingresa el importe que ya pagaste o recibiste.
                         </Description>
 
                         <FieldError>{fieldState.error?.message}</FieldError>
@@ -374,7 +377,7 @@ export const PayAccountDialog = ({ account }: PayAccountDialogProps) => {
                 </div>
 
                 {preview && !uncertain && (
-                  <div className="min-w-0 space-y-3 rounded-xl border border-border p-3">
+                  <div className="min-w-0 space-y-3 rounded-xl bg-surface-secondary p-3.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <Typography type="body-sm" color="muted">
                         Saldo después del {kind}
@@ -385,7 +388,7 @@ export const PayAccountDialog = ({ account }: PayAccountDialogProps) => {
                         weight="semibold"
                         className="wrap-anywhere tabular-nums"
                       >
-                        {formatCOPDecimal(preview.remaining.toFixed(2))}
+                        {formatCOPDecimal(preview.remaining)}
                       </Typography>
                     </div>
 
@@ -418,11 +421,11 @@ export const PayAccountDialog = ({ account }: PayAccountDialogProps) => {
                   </div>
                 )}
 
-                <div className="flex items-start gap-2.5 rounded-xl bg-amber-50 p-3">
+                <div className="flex items-start gap-2.5">
                   <IconInfoCircle
                     size={18}
                     strokeWidth={1.75}
-                    className="mt-0.5 shrink-0 text-amber-600"
+                    className="mt-0.5 shrink-0 text-muted"
                     aria-hidden="true"
                   />
 
@@ -430,14 +433,14 @@ export const PayAccountDialog = ({ account }: PayAccountDialogProps) => {
                     <Typography
                       type="body-sm"
                       weight="medium"
-                      className="text-amber-600"
+                      className="text-foreground"
                     >
-                      Confirma únicamente si ya realizaste el {kind}.
+                      Registra solo movimientos que ya se realizaron.
                     </Typography>
 
                     <Typography type="body-xs" color="muted">
-                      El movimiento se registrará con la fecha de hoy y no se
-                      podrá editar. LuzVerde no transfiere dinero.
+                      Se guardará con la fecha de hoy y no podrás editarlo.
+                      LuzVerde no transfiere dinero.
                     </Typography>
                   </div>
                 </div>
@@ -464,11 +467,11 @@ export const PayAccountDialog = ({ account }: PayAccountDialogProps) => {
                 )}
               </Modal.Body>
 
-              <Modal.Footer className="flex flex-wrap gap-2">
+              <Modal.Footer className="grid grid-cols-2 gap-2 border-t border-border pt-4 sm:flex sm:justify-end">
                 <Button
                   type="button"
                   variant="outline"
-                  className="min-h-11 min-w-11"
+                  className="min-h-11 w-full sm:w-auto"
                   isDisabled={isSubmitting}
                   onPress={() => handleOpenChange(false)}
                 >
@@ -478,7 +481,7 @@ export const PayAccountDialog = ({ account }: PayAccountDialogProps) => {
                 <Button
                   type="submit"
                   variant="primary"
-                  className="min-h-11 min-w-11"
+                  className="min-h-11 w-full sm:w-auto"
                   isPending={isSubmitting}
                   isDisabled={isSubmitting || waitingForBalance}
                 >
@@ -495,8 +498,8 @@ export const PayAccountDialog = ({ account }: PayAccountDialogProps) => {
                   {isSubmitting
                     ? 'Registrando…'
                     : uncertain
-                      ? `Reintentar ${kind}`
-                      : `Confirmar ${kind}`}
+                      ? `Reintentar`
+                      : `Confirmar`}
                 </Button>
               </Modal.Footer>
             </form>

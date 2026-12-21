@@ -1,8 +1,13 @@
 import { z } from 'zod';
 
-import { addMonthsCalendar, isValidISODate } from '@/lib/dates';
-import { money } from '@/lib/money';
-import { amount, isoDate, optionalText } from '@/modules/finance/validation';
+import { addMonthsCalendar, isValidISODate, todayInBogota } from '@/lib/dates';
+import { MAX_MONEY_AMOUNT, money } from '@/lib/money';
+import {
+  amount,
+  isoDate,
+  moneyText,
+  optionalText,
+} from '@/modules/finance/validation';
 
 export const deleteCreditSchema = z.uuid();
 
@@ -92,7 +97,7 @@ const creditTerms = z.discriminatedUnion('mode', [
       (terms) =>
         money(terms.knownInstallmentAmount)
           .times(terms.installmentCount)
-          .lte('999999999999.99'),
+          .lte(MAX_MONEY_AMOUNT),
       {
         path: ['knownInstallmentAmount'],
         message: 'El total de las cuotas supera el límite monetario.',
@@ -167,6 +172,7 @@ export const creditSchema = z
     path: ['historicalPaidInstallments'],
     message: 'No puede superar el total de cuotas.',
   })
+
   .refine(
     (data) =>
       data.historicalPaidInstallments === 0 ||
@@ -174,6 +180,23 @@ export const creditSchema = z
     {
       path: ['historicalPaidOn'],
       message: 'Indica la fecha del último pago realizado.',
+    },
+  )
+  .refine(
+    (data) =>
+      data.historicalPaidInstallments === 0 ||
+      data.historicalPaidOn <= todayInBogota(),
+    {
+      path: ['historicalPaidOn'],
+      message: 'La fecha del último pago no puede ser futura.',
+    },
+  )
+  .refine(
+    (data) =>
+      data.historicalPaidInstallments > 0 || data.historicalPaidOn === '',
+    {
+      path: ['historicalPaidOn'],
+      message: 'No debe haber una fecha si no registraste cuotas pagadas.',
     },
   );
 
@@ -196,11 +219,8 @@ export const settleCreditSchema = z.object({
   creditId: z.uuid(),
   idempotencyKey: z.uuid(),
   amount,
-  principalRemaining: z
-    .string()
-    .regex(/^\d+(?:\.\d{1,2})?$/)
-    .nullable(),
-  contractualRemaining: z.string().regex(/^\d+(?:\.\d{1,2})?$/),
+  principalRemaining: moneyText.nullable(),
+  contractualRemaining: moneyText,
 });
 
 export type CreditInput = z.input<typeof creditSchema>;

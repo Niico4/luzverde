@@ -10,7 +10,7 @@ import Link from 'next/link';
 
 import { cn } from '@/lib/cn';
 import { daysBetween, formatDateLong } from '@/lib/dates';
-import { formatCOP, roundMoney, sumMoney } from '@/lib/money';
+import { formatCOP, sumMoney } from '@/lib/money';
 import type { AgendaEntry } from '@/modules/finance/agenda-contracts';
 
 import { OverdueModal } from './overdue-modal';
@@ -107,9 +107,7 @@ const OverdueGroup = ({ today, entries, type }: OverdueGroupProps) => {
     ? 'Total vencido por pagar'
     : 'Total vencido por cobrar';
 
-  const total = formatCOP(
-    roundMoney(sumMoney(orderedEntries, (entry) => entry.amount)).toFixed(2),
-  );
+  const total = formatCOP(sumMoney(orderedEntries, (entry) => entry.amount));
 
   return (
     <section

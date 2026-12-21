@@ -84,7 +84,7 @@ const getObservation = (weeks: readonly Week[]): ProjectionObservation => {
       description:
         tied.length > 1
           ? `La mayor diferencia entre pagos y entradas previstas es de ${formatCOP(
-              peak.difference.toFixed(2),
+              peak.difference,
             )}. Coincide en ${tied
               .map(({ week }) => weekRange(week))
               .join('; ')}.`

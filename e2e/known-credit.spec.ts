@@ -12,25 +12,31 @@ test('known installments preserve contractual amounts through payment and settle
   await page
     .getByRole('textbox', { name: /Nombre del crédito/ })
     .fill('Equipo a cuotas');
-  await page.getByRole('radio', { name: /Cuotas conocidas/ }).press('Space');
+  await expect(
+    page.getByRole('radio', { name: /^Conozco el valor de la cuota/ }),
+  ).toBeChecked();
   await page
     .getByRole('textbox', { name: /Valor de cada cuota/ })
     .fill('185000');
-  await chooseOption(page, /Número de cuotas/, '24 cuotas');
+  await chooseOption(page, /Número de cuotas\*$/, '24 cuotas');
   await fillDate(page, 'Fecha de inicio', addMonthsCalendar(today, -6));
   await fillDate(page, 'Primer vencimiento', addMonthsCalendar(today, -5));
   await page
-    .getByRole('switch', { name: /Registrar pagos anteriores/ })
+    .getByRole('switch', { name: /^¿Ya pagaste algunas cuotas\?/ })
     .press('Space');
   const paidInstallments = page.getByRole('textbox', {
-    name: 'Cuotas ya pagadas',
+    name: /^Cuotas pagadas/,
   });
   await paidInstallments.fill('4');
   await paidInstallments.press('Tab');
   await fillDate(page, 'Fecha del último pago', today);
   await expect(page.getByText('$4.440.000,00', { exact: true })).toBeVisible();
-  await expect(page.getByText('Interés total', { exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Crear crédito' }).click();
+  await expect(
+    page.getByText('Intereses totales', { exact: true }),
+  ).toHaveCount(0);
+  await page
+    .getByRole('button', { name: 'Crear crédito', exact: true })
+    .click();
   await expect(page).toHaveURL(/\/credits\/[0-9a-f-]+$/);
   await expect(page.getByText('$740.000', { exact: true })).toBeVisible();
   await expect(
@@ -54,16 +60,19 @@ test('known installments preserve contractual amounts through payment and settle
   await page.getByRole('button', { name: 'Registrar pago' }).click();
   await expect(
     page
-      .getByRole('alertdialog', { name: 'Registrar pago' })
+      .getByRole('dialog', { name: 'Registrar pago' })
       .getByText('$185.000,00', { exact: true }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Confirmar pago' }).click();
+  await page
+    .getByRole('dialog', { name: 'Registrar pago' })
+    .getByRole('button', { name: 'Confirmar', exact: true })
+    .click();
   await expect(page.getByText('$925.000', { exact: true })).toBeVisible();
 
   await page
     .getByRole('button', { name: 'Liquidar anticipadamente', exact: true })
     .click();
-  const dialog = page.getByRole('dialog');
+  const dialog = page.getByRole('dialog', { name: 'Liquidar crédito' });
   await expect(
     dialog.getByText('Saldo contractual pendiente', { exact: true }),
   ).toBeVisible();
@@ -76,7 +85,7 @@ test('known installments preserve contractual amounts through payment and settle
   await dialog
     .getByRole('textbox', { name: /Importe pagado/ })
     .fill('3300000,49');
-  await dialog.getByRole('button', { name: 'Confirmar liquidación' }).click();
+  await dialog.getByRole('button', { name: 'Confirmar', exact: true }).click();
   await expect(page.getByText(/Liquidado por \$3\.300\.000,49/)).toBeVisible();
   await expect(page.getByText('Pago de cuota', { exact: true })).toHaveCount(5);
   const history = page.getByRole('region', { name: 'Historial de pagos' });
@@ -107,25 +116,32 @@ test('an unpaid known credit can change its amount but not its mode', async ({
   await page
     .getByRole('textbox', { name: /Nombre del crédito/ })
     .fill('Compra sin desglose');
-  await page.getByRole('radio', { name: /Cuotas conocidas/ }).press('Space');
+  await expect(
+    page.getByRole('radio', { name: /^Conozco el valor de la cuota/ }),
+  ).toBeChecked();
   await page
     .getByRole('textbox', { name: /Valor de cada cuota/ })
     .fill('10,49');
-  await chooseOption(page, /Número de cuotas/, 'Otro plazo');
-  await page.getByRole('textbox', { name: /Cuotas personalizadas/ }).fill('1');
+  await chooseOption(page, /Número de cuotas\*$/, 'Otro plazo');
+  await page.getByRole('textbox', { name: /^Cuotas personalizadas/ }).fill('1');
   const today = todayInBogota();
   await fillDate(page, 'Fecha de inicio', addDays(today, -1));
   await fillDate(page, 'Primer vencimiento', today);
-  await page.getByRole('button', { name: 'Crear crédito' }).click();
+  await page
+    .getByRole('button', { name: 'Crear crédito', exact: true })
+    .click();
   await expect(page).toHaveURL(/\/credits\/[0-9a-f-]+$/);
   await page.getByRole('button', { name: 'Más acciones' }).click();
   await page.getByRole('menuitem', { name: 'Editar crédito' }).click();
+  const modes = page.getByRole('radiogroup', { name: 'Modalidad del crédito' });
+  const known = modes.getByRole('radio', {
+    name: /^Conozco el valor de la cuota/,
+  });
+  await expect(known).toBeChecked();
+  await expect(known).toBeDisabled();
   await expect(
-    page.getByText('Cuotas conocidas', { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('radiogroup', { name: 'Modalidad del crédito' }),
-  ).toHaveCount(0);
+    modes.getByRole('radio', { name: /^Quiero calcular mis cuotas/ }),
+  ).toBeDisabled();
   await page
     .getByRole('textbox', { name: /Valor de cada cuota/ })
     .fill('20,51');
@@ -134,9 +150,12 @@ test('an unpaid known credit can change its amount but not its mode', async ({
   await page.getByRole('button', { name: 'Registrar pago' }).click();
   await expect(
     page
-      .getByRole('alertdialog', { name: 'Registrar pago' })
+      .getByRole('dialog', { name: 'Registrar pago' })
       .getByText('$20,51', { exact: true }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Confirmar pago' }).click();
+  await page
+    .getByRole('dialog', { name: 'Registrar pago' })
+    .getByRole('button', { name: 'Confirmar', exact: true })
+    .click();
   await expect(page.getByText('Completado', { exact: true })).toBeVisible();
 });

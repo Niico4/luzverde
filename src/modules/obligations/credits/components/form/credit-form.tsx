@@ -15,18 +15,22 @@ import { unstable_rethrow } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
+import { cn } from '@/lib/cn';
 import { isValidISODate, todayInBogota } from '@/lib/dates';
 import type { CategoryRow } from '@/modules/categories/schema';
 import type { CreditWithCategory } from '@/modules/finance/types';
 
-import { createCreditAction, updateCreditAction } from '../actions';
-import { useCreditPreview } from '../hooks/use-credit-preview';
-import { type CreditInput, type CreditOutput, creditSchema } from '../schema';
-import { CreditGeneralFields } from './credit-general-fields';
-import { CreditHistoryFields } from './credit-history-fields';
-import { CreditModeSelector } from './credit-mode-selector';
-import { CreditPlanSummary } from './credit-plan-summary';
-import { CreditTermsFields } from './credit-terms-fields';
+import { createCreditAction, updateCreditAction } from '../../actions';
+import { useCreditPreview } from '../../hooks/use-credit-preview';
+import {
+  type CreditInput,
+  type CreditOutput,
+  creditSchema,
+} from '../../schema';
+import { CreditAmountSection } from './amount-section';
+import { CreditIdentitySection } from './identity-section';
+import { CreditPlanSummary } from './preview-section';
+import { CreditTypeSection } from './type-section';
 
 interface CreditFormProps {
   categories: CategoryRow[];
@@ -46,6 +50,7 @@ export const CreditForm = ({ categories, credit }: CreditFormProps) => {
 
   const attemptRef = useRef<CreditCreationAttempt | null>(null);
   const [uncertain, setUncertain] = useState(false);
+  const [historyEnabled, setHistoryEnabled] = useState(false);
 
   const form = useForm<CreditInput, unknown, CreditOutput>({
     resolver: zodResolver(creditSchema),
@@ -72,12 +77,15 @@ export const CreditForm = ({ categories, credit }: CreditFormProps) => {
   const {
     control,
     handleSubmit,
+    setValue,
     setError,
     clearErrors,
     formState: { errors, isSubmitting },
   } = form;
 
   const [
+    title,
+    creditorName,
     selectedMode,
     principal,
     interestRate,
@@ -90,6 +98,8 @@ export const CreditForm = ({ categories, credit }: CreditFormProps) => {
   ] = useWatch({
     control,
     name: [
+      'title',
+      'creditorName',
       'mode',
       'principal',
       'interestRate',
@@ -103,7 +113,6 @@ export const CreditForm = ({ categories, credit }: CreditFormProps) => {
   });
 
   const mode = selectedMode ?? 'KNOWN';
-
   const historical = Number(historicalPaidInstallments ?? 0);
 
   const hasValidSchedule =
@@ -129,8 +138,39 @@ export const CreditForm = ({ categories, credit }: CreditFormProps) => {
 
   const locked = isSubmitting || uncertain;
 
+  const handleHistoryChange = (enabled: boolean) => {
+    if (locked) return;
+
+    setHistoryEnabled(enabled);
+
+    if (!enabled) {
+      setValue('historicalPaidInstallments', '0', {
+        shouldDirty: true,
+      });
+
+      setValue('historicalPaidOn', '', {
+        shouldDirty: true,
+      });
+
+      clearErrors(['historicalPaidInstallments', 'historicalPaidOn']);
+    }
+  };
+
   const onSubmit = async (values: CreditOutput) => {
     clearErrors('root.server');
+
+    if (!editing && historyEnabled && values.historicalPaidInstallments < 1) {
+      setError(
+        'historicalPaidInstallments',
+        {
+          type: 'validate',
+          message: 'Indica al menos una cuota pagada.',
+        },
+        { shouldFocus: true },
+      );
+
+      return;
+    }
 
     try {
       let result: Awaited<ReturnType<typeof createCreditAction>>;
@@ -164,14 +204,12 @@ export const CreditForm = ({ categories, credit }: CreditFormProps) => {
         const message = result.message ?? 'No pudimos guardar el crédito.';
 
         setError('root.server', { message });
-
         toast.danger(message);
 
         return;
       }
 
-      // Las acciones de creación y edición redirigen
-      // después de guardar correctamente.
+      // Las acciones redirigen después de guardar correctamente.
       throw new Error('Unexpected credit action result');
     } catch (error) {
       unstable_rethrow(error);
@@ -185,7 +223,6 @@ export const CreditForm = ({ categories, credit }: CreditFormProps) => {
         : 'No pudimos confirmar la creación. Puedes reintentar la misma solicitud sin cambiar sus datos.';
 
       setError('root.server', { message });
-
       toast.danger(message);
     }
   };
@@ -203,8 +240,7 @@ export const CreditForm = ({ categories, credit }: CreditFormProps) => {
 
           const activeElement = document.activeElement;
 
-          // Confirma los campos numéricos de cantidades
-          // antes de que React Hook Form valide sus valores.
+          // Confirma el valor de los NumberField antes de validar.
           if (
             activeElement instanceof HTMLInputElement &&
             activeElement.hasAttribute('data-credit-number')
@@ -248,97 +284,95 @@ export const CreditForm = ({ categories, credit }: CreditFormProps) => {
           </div>
         )}
 
-        <div className="grid min-w-0 items-start gap-4 @min-[860px]:grid-cols-[minmax(0,1fr)_320px] @min-[1100px]:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="flex min-w-0 flex-col gap-4">
-            <Controller
-              name="mode"
-              control={control}
-              render={({ field, fieldState }) => (
-                <CreditModeSelector
-                  name={field.name}
-                  value={mode}
-                  onChange={(value) => {
-                    clearErrors([
-                      'principal',
-                      'interestRate',
-                      'rateType',
-                      'knownInstallmentAmount',
-                    ]);
+        <div className="flex min-w-0 flex-col gap-4">
+          <Controller
+            name="mode"
+            control={control}
+            render={({ field, fieldState }) => (
+              <CreditTypeSection
+                name={field.name}
+                value={mode}
+                onChange={(value) => {
+                  clearErrors([
+                    'principal',
+                    'interestRate',
+                    'rateType',
+                    'knownInstallmentAmount',
+                  ]);
 
-                    field.onChange(value);
-                  }}
-                  onBlur={field.onBlur}
-                  editing={editing}
-                  disabled={locked}
-                  error={fieldState.error?.message}
-                />
-              )}
-            />
-
-            <CreditGeneralFields
-              form={form}
-              categories={categories}
-              locked={locked}
-            />
-
-            <CreditTermsFields
-              form={form}
-              mode={mode}
-              today={today}
-              locked={locked}
-            />
-
-            {!editing && (
-              <CreditHistoryFields form={form} today={today} locked={locked} />
+                  field.onChange(value);
+                }}
+                onBlur={field.onBlur}
+                editing={editing}
+                disabled={locked}
+                error={fieldState.error?.message}
+              />
             )}
-          </div>
+          />
 
-          <aside className="flex min-w-0 flex-col gap-3 @min-[860px]:sticky @min-[860px]:top-24">
-            <CreditPlanSummary
-              mode={mode}
-              preview={preview.state}
-              installmentCount={String(installmentCount ?? '')}
-              firstDueDate={firstDueDate ?? ''}
-              historicalPaidInstallments={historical}
-              onRetry={preview.retry}
-            />
+          <CreditIdentitySection
+            form={form}
+            categories={categories}
+            locked={locked}
+          />
 
-            <div className="grid min-w-0 gap-2">
-              <Button
-                type="submit"
-                variant="primary"
-                size="lg"
-                fullWidth
-                isPending={isSubmitting}
-                isDisabled={isSubmitting}
-              >
-                {isSubmitting ? (
-                  <Spinner size="sm" color="current" aria-hidden="true" />
-                ) : editing ? (
-                  <IconCheck size={18} strokeWidth={1.75} aria-hidden="true" />
-                ) : (
-                  <IconPlus size={18} strokeWidth={1.75} aria-hidden="true" />
-                )}
+          <CreditAmountSection
+            form={form}
+            mode={mode}
+            today={today}
+            locked={locked}
+            historyEnabled={historyEnabled}
+            onHistoryChange={handleHistoryChange}
+          />
 
-                {isSubmitting
-                  ? 'Guardando crédito…'
-                  : uncertain
-                    ? 'Reintentar creación'
-                    : editing
-                      ? 'Guardar cambios'
-                      : 'Crear crédito'}
-              </Button>
+          <CreditPlanSummary
+            title={title ?? ''}
+            creditorName={creditorName ?? ''}
+            mode={mode}
+            preview={preview.state}
+            installmentCount={String(installmentCount ?? '')}
+            firstDueDate={firstDueDate ?? ''}
+            historicalPaidInstallments={historical}
+            onRetry={preview.retry}
+          />
+        </div>
 
-              {!locked && (
-                <Link
-                  href={cancelHref}
-                  className="button button--ghost button--lg w-full"
-                >
-                  Cancelar
-                </Link>
-              )}
-            </div>
-          </aside>
+        <div className="grid grid-cols-2 gap-3 sm:flex sm:justify-end">
+          {!locked && (
+            <Link
+              href={cancelHref as Route}
+              className="button button--outline button--lg flex w-full items-center justify-center sm:w-auto"
+            >
+              Cancelar
+            </Link>
+          )}
+
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            className={cn('w-full sm:w-auto', locked && 'col-span-2')}
+            isPending={isSubmitting}
+            isDisabled={isSubmitting}
+          >
+            {isSubmitting ? (
+              <Spinner size="sm" color="current" aria-hidden="true" />
+            ) : editing ? (
+              <IconCheck size={20} strokeWidth={1.75} aria-hidden="true" />
+            ) : (
+              <IconPlus size={20} strokeWidth={1.75} aria-hidden="true" />
+            )}
+
+            {isSubmitting
+              ? editing
+                ? 'Guardando cambios…'
+                : 'Creando crédito'
+              : uncertain
+                ? 'Reintentar creación'
+                : editing
+                  ? 'Guardar cambios'
+                  : 'Crear crédito'}
+          </Button>
         </div>
       </form>
     </I18nProvider>

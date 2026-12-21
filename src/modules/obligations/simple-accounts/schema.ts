@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { isValidISODate } from '@/lib/dates';
+import { isValidISODate, todayInBogota } from '@/lib/dates';
 import { money, parseAmountInput } from '@/lib/money';
 import { amount, isoDate, optionalText } from '@/modules/finance/validation';
 
@@ -49,12 +49,19 @@ export const accountSchema = accountBaseSchema
     message: 'El monto histórico no puede superar el monto total.',
   })
   .refine(
-    (data) =>
-      money(data.historicalPaidAmount).eq(0) ||
-      isValidISODate(data.historicalPaidOn),
+    (data) => {
+      if (money(data.historicalPaidAmount).eq(0)) {
+        return true;
+      }
+
+      return (
+        isValidISODate(data.historicalPaidOn) &&
+        data.historicalPaidOn <= todayInBogota()
+      );
+    },
     {
       path: ['historicalPaidOn'],
-      message: 'Indica la fecha del movimiento histórico.',
+      message: 'Indica una fecha válida que no sea futura.',
     },
   );
 

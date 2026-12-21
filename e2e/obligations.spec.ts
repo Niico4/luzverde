@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { addDays, todayInBogota } from '../src/lib/dates';
+import { addDays, formatDateLong, todayInBogota } from '../src/lib/dates';
 import { chooseOption, fillDate, registerUser } from './helpers';
 
 async function expectSummary(page: Page, amounts: string[]) {
@@ -38,12 +38,14 @@ test('keeps global balances across panels, filters and normalized search', async
   ] as const) {
     await page.goto('/accounts/new');
     if (receivable)
-      await page.getByRole('radio', { name: /Por cobrar/ }).press('Space');
+      await page
+        .getByRole('radio', { name: /^Cuenta por cobrar/ })
+        .press('Space');
     await page.getByRole('textbox', { name: /Nombre de la cuenta/ }).fill(name);
     await page.getByRole('textbox', { name: /Importe total/ }).fill(amount);
     await fillDate(
       page,
-      'Fecha de vencimiento',
+      receivable ? 'Fecha límite de cobro' : 'Fecha límite de pago',
       addDays(todayInBogota(), days),
     );
     await page.getByRole('button', { name: 'Crear cuenta' }).click();
@@ -71,7 +73,7 @@ test('keeps global balances across panels, filters and normalized search', async
   const search = page.getByLabel('Buscar cuentas');
   await search.fill('  MATRICULA ');
   await expect(items).toHaveCount(1);
-  await expect(items.first()).toContainText('Matrícula');
+  await expect(page.getByRole('link', { name: /Matrícula/ })).toBeVisible();
   await expectSummary(page, totals);
   await search.fill('ninguna');
   await expect(page.getByText('No encontramos cuentas')).toBeVisible();
@@ -80,13 +82,20 @@ test('keeps global balances across panels, filters and normalized search', async
   await page.getByRole('link', { name: /Matrícula/ }).click();
   await expect(page).toHaveURL(receivableUrl);
   await page.getByRole('button', { name: 'Reprogramar', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Reprogramar cuenta' });
+  await expect(dialog).toBeVisible();
   const effective = addDays(todayInBogota(), 8);
   await fillDate(page, 'Nueva fecha de vencimiento', effective);
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Reprogramar', exact: true })
-    .click();
-  await expect(page.getByRole('dialog')).toBeHidden();
+  await dialog.getByRole('button', { name: 'Confirmar', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await page.reload();
+  const reschedule = page
+    .getByRole('region', { name: 'Historial de reprogramaciones' })
+    .getByRole('listitem');
+  await expect(reschedule).toHaveCount(1);
+  await expect(
+    reschedule.getByText(formatDateLong(effective), { exact: true }),
+  ).toHaveAttribute('datetime', effective);
   await page.goto('/obligations');
   await expectSummary(page, ['$75', '$75', '$120', '$0']);
   await expect(items.last()).toContainText('Matrícula');

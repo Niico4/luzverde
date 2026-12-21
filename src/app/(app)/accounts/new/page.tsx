@@ -5,7 +5,7 @@ import Link from 'next/link';
 
 import { requireUser } from '@/modules/auth/session';
 import { getCategoryOptions } from '@/modules/categories/queries';
-import { AccountForm } from '@/modules/obligations/simple-accounts/components/account-form';
+import { SimpleAccountForm } from '@/modules/obligations/simple-accounts/components/form/simple-account-form';
 
 export const metadata: Metadata = {
   title: 'Nueva cuenta',
@@ -37,7 +37,7 @@ export default async function NewAccountPage() {
         </div>
       </header>
 
-      <AccountForm categories={categories} />
+      <SimpleAccountForm categories={categories} />
     </div>
   );
 }

@@ -86,7 +86,7 @@ export const SettleCreditDialog = ({
       : quote;
 
   const handleOpenChange = (open: boolean) => {
-    if (isSubmitting) return;
+    if (isSubmitting || (open && completed)) return;
 
     if (!uncertain) {
       clearErrors('root.server');
@@ -125,10 +125,8 @@ export const SettleCreditDialog = ({
       const result = await settleCreditAction(payload);
 
       if (result.status === 'error') {
-        const message = result.message ?? 'No pudimos liquidar el crédito.';
-
         setError('root.server', {
-          message,
+          message: result.message ?? 'No pudimos liquidar el crédito.',
         });
 
         return;
@@ -138,9 +136,13 @@ export const SettleCreditDialog = ({
         setCompleted(true);
         setUncertain(false);
         setIsOpen(false);
+        attemptRef.current = null;
 
         toast.success('Crédito liquidado correctamente.');
+        return;
       }
+
+      throw new Error('Unexpected credit settlement result');
     } catch (error) {
       unstable_rethrow(error);
 
@@ -173,8 +175,15 @@ export const SettleCreditDialog = ({
         isDismissable={false}
         isKeyboardDismissDisabled={isSubmitting}
       >
-        <Modal.Container placement="auto" size="md">
-          <Modal.Dialog aria-describedby={descriptionId}>
+        <Modal.Container
+          placement="auto"
+          size="md"
+          className="max-sm:items-end max-sm:justify-end max-sm:p-0"
+        >
+          <Modal.Dialog
+            aria-describedby={descriptionId}
+            className="max-sm:m-0! max-sm:max-h-[92dvh]! max-sm:w-full! max-sm:max-w-none! max-sm:rounded-t-2xl! max-sm:rounded-b-none!"
+          >
             <Modal.Header>
               <Modal.Icon className="bg-accent/10 text-accent">
                 <IconWallet size={24} strokeWidth={1.75} aria-hidden="true" />
@@ -197,54 +206,51 @@ export const SettleCreditDialog = ({
             <form
               noValidate
               onSubmit={handleSubmit(onSubmit)}
-              className="flex min-h-0 min-w-0 flex-col gap-4"
+              className="flex min-h-0 min-w-0 flex-col"
             >
-              <Modal.Body className="space-y-4">
-                <div className="min-w-0 space-y-3 rounded-xl border border-border bg-surface p-4">
-                  <div className="space-y-1">
-                    <Typography type="body-sm" color="muted">
-                      Saldo contractual pendiente
-                    </Typography>
+              <Modal.Body className="min-h-0 space-y-5 overflow-y-auto">
+                <div className="min-w-0 space-y-1">
+                  <Typography type="body-sm" color="muted">
+                    Saldo contractual pendiente
+                  </Typography>
 
-                    <Typography
-                      type="h2"
-                      className="wrap-break-word tabular-nums"
-                    >
-                      {formatCOPDecimal(displayedQuote.contractual_remaining)}
-                    </Typography>
-                  </div>
+                  <Typography
+                    type="h2"
+                    weight="semibold"
+                    className="wrap-anywhere tabular-nums"
+                  >
+                    {formatCOPDecimal(displayedQuote.contractual_remaining)}
+                  </Typography>
+                </div>
 
-                  <div className="space-y-3 border-t border-border pt-3">
+                <div className="space-y-3 rounded-xl bg-surface-secondary p-3.5">
+                  <Typography type="body-sm" weight="medium">
+                    Detalles de la liquidación
+                  </Typography>
+
+                  <dl className="space-y-2.5">
                     {displayedQuote.principal_remaining !== null && (
-                      <div className="flex items-center justify-between gap-3">
-                        <Typography type="body-sm" color="muted">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <dt className="typography--body-sm text-muted">
                           Capital pendiente
-                        </Typography>
+                        </dt>
 
-                        <Typography
-                          type="body-sm"
-                          weight="medium"
-                          className="text-right tabular-nums"
-                        >
+                        <dd className="typography--body-sm font-medium tabular-nums">
                           {formatCOPDecimal(displayedQuote.principal_remaining)}
-                        </Typography>
+                        </dd>
                       </div>
                     )}
 
-                    <div className="flex items-center justify-between gap-3">
-                      <Typography type="body-sm" color="muted">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <dt className="typography--body-sm text-muted">
                         Cuotas pendientes
-                      </Typography>
+                      </dt>
 
-                      <Typography
-                        type="body-sm"
-                        weight="medium"
-                        className="tabular-nums"
-                      >
+                      <dd className="typography--body-sm font-medium tabular-nums">
                         {installmentCount}
-                      </Typography>
+                      </dd>
                     </div>
-                  </div>
+                  </dl>
                 </div>
 
                 <Controller
@@ -275,8 +281,8 @@ export const SettleCreditDialog = ({
                       />
 
                       <Description>
-                        Ingresa el importe que realmente pagaste al acreedor
-                        para liquidar el crédito.
+                        Ingresa el importe que realmente pagaste para liquidar
+                        el crédito.
                       </Description>
 
                       <FieldError>{fieldState.error?.message}</FieldError>
@@ -284,26 +290,22 @@ export const SettleCreditDialog = ({
                   )}
                 />
 
-                <div className="flex items-start gap-2.5 rounded-xl bg-amber-50 p-3">
+                <div className="flex items-start gap-2.5">
                   <IconInfoCircle
                     size={18}
                     strokeWidth={1.75}
-                    className="mt-0.5 shrink-0 text-amber-600"
+                    className="mt-0.5 shrink-0 text-muted"
                     aria-hidden="true"
                   />
 
                   <div className="min-w-0 space-y-1">
-                    <Typography
-                      type="body-sm"
-                      weight="medium"
-                      className="text-amber-600"
-                    >
-                      Cierre definitivo del crédito
+                    <Typography type="body-sm" weight="medium">
+                      Este cambio finalizará el crédito.
                     </Typography>
 
                     <Typography type="body-xs" color="muted">
-                      Se registrará un único pago y las cuotas pendientes
-                      quedarán liquidadas, conservando su calendario original.
+                      Se registrará un único pago y todas las cuotas pendientes
+                      quedarán liquidadas. El calendario original se conservará.
                     </Typography>
                   </div>
                 </div>
@@ -330,10 +332,11 @@ export const SettleCreditDialog = ({
                 )}
               </Modal.Body>
 
-              <Modal.Footer className="flex flex-wrap gap-2">
+              <Modal.Footer className="grid grid-cols-2 gap-2 border-t border-border pt-4 sm:flex sm:justify-end">
                 <Button
                   type="button"
                   variant="outline"
+                  className="min-h-11 w-full sm:w-auto"
                   isDisabled={isSubmitting}
                   onPress={() => handleOpenChange(false)}
                 >
@@ -343,6 +346,7 @@ export const SettleCreditDialog = ({
                 <Button
                   type="submit"
                   variant="primary"
+                  className="min-h-11 w-full sm:w-auto"
                   isPending={isSubmitting}
                   isDisabled={isSubmitting || completed}
                 >
@@ -359,8 +363,8 @@ export const SettleCreditDialog = ({
                   {isSubmitting
                     ? 'Liquidando…'
                     : uncertain
-                      ? 'Reintentar liquidación'
-                      : 'Confirmar liquidación'}
+                      ? 'Reintentar'
+                      : 'Confirmar'}
                 </Button>
               </Modal.Footer>
             </form>
