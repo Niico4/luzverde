@@ -141,6 +141,39 @@ select is((select n from extensions.dblink('finance_a',format(
   'select count(*) from public.payments where user_id = %L', :'owner')) as t(n bigint)),
   2::bigint,'only the winning account payment and effective settlement were recorded');
 
+select id as editable_credit from extensions.dblink('finance_a',
+  $$select public.create_credit('Edición concurrente',null,null,null,100,0,'PERIODIC',2,
+    public.current_business_date(),public.current_business_date()+10)$$) as t(id uuid) \gset
+select id as editable_installment from extensions.dblink('finance_a', format(
+  'select id from public.installments where credit_id=%L and installment_number=1',
+  :'editable_credit')) as t(id uuid) \gset
+select format($$select public.update_credit(%L,'Editado',null,null,null,100,0,'PERIODIC',2,
+  public.current_business_date(),public.current_business_date()+10)$$, :'editable_credit')
+  as edit_sql \gset
+select extensions.dblink_exec('finance_a','begin; set local role authenticated');
+select id from extensions.dblink('finance_a', :'edit_sql') as t(id uuid);
+select extensions.dblink_send_query('finance_b', format(
+  'select public.pay_installment(%L,gen_random_uuid())', :'editable_installment'));
+select ok(pg_temp.wait_for_finance_b_lock(),'payment waits for the metadata edit to commit');
+select extensions.dblink_exec('finance_a','commit');
+select id as edited_credit_payment from extensions.dblink_get_result('finance_b') as t(id uuid) \gset
+select * from extensions.dblink_get_result('finance_b') as t(id uuid);
+select is((select installment_id from extensions.dblink('finance_a',format(
+  'select installment_id from public.payments where id=%L', :'edited_credit_payment')) as t(installment_id uuid)),
+  :'editable_installment'::uuid,'payment still references the original installment after metadata edit');
+
+select extensions.dblink_exec('finance_a','begin; set local role authenticated');
+select id from extensions.dblink('finance_a', format(
+  $$select public.pay_installment(id,gen_random_uuid()) from public.installments
+    where credit_id=%L and installment_number=2$$, :'editable_credit')) as t(id uuid);
+select extensions.dblink_send_query('finance_b', :'edit_sql');
+select ok(pg_temp.wait_for_finance_b_lock(),'metadata edit waits while the final payment holds the credit lock');
+select extensions.dblink_exec('finance_a','commit');
+select * from extensions.dblink_get_result('finance_b',false) as t(id uuid);
+select alike(extensions.dblink_error_message('finance_b'),'%CREDIT_NOT_EDITABLE%',
+  'metadata edit observes the credit closed by the winning payment');
+select * from extensions.dblink_get_result('finance_b',false) as t(id uuid);
+
 select gen_random_uuid() as known_payment_key \gset
 select id as known_credit from extensions.dblink('finance_a',
   $$select public.create_credit('Carrera conocida',null,null,null,null,null,null,2,
@@ -163,6 +196,12 @@ select * from extensions.dblink_get_result('finance_b') as t(id uuid);
 select is((select amount from extensions.dblink('finance_a',format(
   'select sum(amount) from public.payments where installment_id=%L', :'known_installment')) as t(amount numeric)),
   50.49::numeric,'known installment generates one exact outflow under contention');
+
+select format($$select public.update_credit(%L,'No editable',null,null,null,null,null,null,2,
+  public.current_business_date(),public.current_business_date()+10,'KNOWN',50.49)$$,
+  :'known_credit') as known_edit_sql \gset
+select throws_ok(format($$select * from extensions.dblink('finance_b', %L) as t(id uuid)$$,
+  :'known_edit_sql'), 'P0001', 'CREDIT_HAS_PAYMENTS', 'metadata edit cannot bypass payment history');
 
 select id as series from extensions.dblink('finance_a',
   $$select public.create_income('Serie concurrente',null,null,100.25,

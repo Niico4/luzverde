@@ -7,9 +7,10 @@ import {
   fieldErrorsFrom,
 } from '@/lib/action-state';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { AUTH_UNAVAILABLE_MESSAGE } from '@/modules/auth/identity';
 import {
+  checkRecoverySession,
   clearRecoverySession,
-  hasRecoverySession,
 } from '@/modules/auth/recovery-session';
 
 import { resetPasswordSchema } from './reset-password.schema';
@@ -28,7 +29,11 @@ export const resetPasswordAction = async (
 
   const supabase = await createSupabaseServerClient();
 
-  if (!(await hasRecoverySession(supabase))) {
+  const recovery = await checkRecoverySession(supabase);
+
+  if (recovery === 'unavailable') return actionError(AUTH_UNAVAILABLE_MESSAGE);
+
+  if (recovery !== 'valid') {
     return actionError(
       'Tu solicitud de recuperación no es válida o ha expirado. Solicita un nuevo enlace.',
     );

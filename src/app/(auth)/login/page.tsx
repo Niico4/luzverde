@@ -15,11 +15,12 @@ export const metadata: Metadata = {
 interface LoginPageProps {
   searchParams: Promise<{
     logout?: string | string[];
+    error?: string | string[];
   }>;
 }
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
-  const { logout } = await searchParams;
+  const { logout, error } = await searchParams;
 
   const providers = enabledProviders();
   const isLogoutUnconfirmed =
@@ -28,6 +29,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   return (
     <div className="w-full space-y-4">
+      {error === 'callback' && (
+        <p role="alert" className="rounded-xl border border-border p-4">
+          No pudimos completar la autenticación. Vuelve a iniciar sesión.
+        </p>
+      )}
       {isLogoutUnconfirmed && (
         <Alert
           status="warning"

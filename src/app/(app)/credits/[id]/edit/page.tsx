@@ -7,7 +7,7 @@ import { notFound } from 'next/navigation';
 import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
 import { requireUser } from '@/modules/auth/session';
 import { CreditForm } from '@/modules/obligations/credits/components/form/credit-form';
-import { getCreditDetail } from '@/modules/obligations/credits/queries';
+import { getCreditForEdit } from '@/modules/obligations/credits/queries';
 
 export const metadata: Metadata = {
   title: 'Editar crédito',
@@ -21,18 +21,13 @@ export default async function EditCreditPage({ params }: EditCreditPageProps) {
   await requireUser();
 
   const { id } = await params;
-  const detail = await getCreditDetail(id);
+  const editData = await getCreditForEdit(id);
 
-  if (!detail) notFound();
+  if (!editData) notFound();
 
-  const { credit, installments, payments, categoryOptions } = detail;
-
-  const hasPayments =
-    payments.length > 0 ||
-    installments.some(({ state }) => state === 'paid' || state === 'paid_late');
+  const { credit, categoryOptions, canEdit } = editData;
 
   const isActive = credit.state === 'active';
-  const canEdit = isActive && !hasPayments;
 
   return (
     <div className="flex min-w-0 flex-col gap-5 pb-6">

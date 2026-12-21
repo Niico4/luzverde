@@ -31,6 +31,21 @@ export class AuthUnavailableError extends Error {
   }
 }
 
+export function isInvalidCredentialError(error: AuthError) {
+  return (
+    isAuthSessionMissingError(error) ||
+    error instanceof AuthInvalidJwtError ||
+    (isAuthApiError(error) &&
+      error.status !== undefined &&
+      error.status >= 400 &&
+      error.status < 500 &&
+      error.status !== 408 &&
+      error.status !== 429 &&
+      error.code !== undefined &&
+      invalidCredentialCodes.has(error.code))
+  );
+}
+
 export async function verifyIdentity(
   getUser: () => Promise<{
     data: { user: User | null };
@@ -47,18 +62,7 @@ export async function verifyIdentity(
       return { status: 'unavailable' };
     }
 
-    if (
-      isAuthSessionMissingError(error) ||
-      error instanceof AuthInvalidJwtError ||
-      (isAuthApiError(error) &&
-        error.status !== undefined &&
-        error.status >= 400 &&
-        error.status < 500 &&
-        error.status !== 408 &&
-        error.status !== 429 &&
-        error.code !== undefined &&
-        invalidCredentialCodes.has(error.code))
-    ) {
+    if (isInvalidCredentialError(error)) {
       return { status: 'unauthenticated' };
     }
   } catch {

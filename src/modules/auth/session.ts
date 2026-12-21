@@ -3,7 +3,10 @@ import 'server-only';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 
-import { throwIfDataAuthorizationError } from '@/lib/supabase/authorization-error';
+import {
+  DataAuthorizationError,
+  throwIfDataAuthorizationError,
+} from '@/lib/supabase/authorization-error';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 import { AuthUnavailableError, verifyIdentity } from './identity';
@@ -73,7 +76,15 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
 });
 
 export async function requireUser(): Promise<SessionUser> {
-  const user = await getSessionUser();
+  const user = await getSessionUser().catch((error: unknown) => {
+    if (
+      error instanceof DataAuthorizationError &&
+      error.reason === 'legal-acceptance-required'
+    ) {
+      redirect('/accept');
+    }
+    throw error;
+  });
 
   if (!user) redirect('/login');
 

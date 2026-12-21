@@ -5,10 +5,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
-import { money } from '@/lib/money';
 import { requireUser } from '@/modules/auth/session';
 import { SimpleAccountForm } from '@/modules/obligations/simple-accounts/components/form/simple-account-form';
-import { getAccountDetail } from '@/modules/obligations/simple-accounts/queries';
+import { getAccountEditMode } from '@/modules/obligations/simple-accounts/edit-mode';
+import { getAccountForEdit } from '@/modules/obligations/simple-accounts/queries';
 
 export const metadata: Metadata = {
   title: 'Editar cuenta',
@@ -26,27 +26,21 @@ export default async function EditAccountPage({
   await requireUser();
 
   const { id } = await params;
-  const detail = await getAccountDetail(id);
+  const detail = await getAccountForEdit(id);
 
   if (!detail) notFound();
 
-  const { account, payments, reschedules, categoryOptions } = detail;
+  const { account, hasPayments, hasReschedules, categoryOptions } = detail;
 
   const receivable = account.type === 'ACCOUNT_RECEIVABLE';
 
-  const isOpen =
-    account.state !== 'paid' && money(account.remaining_balance).gt(0);
-
-  const hasPayments = payments.length > 0;
-  const hasReschedules = reschedules.length > 0;
-
-  const canEdit = isOpen && !hasPayments && !hasReschedules;
-
-  const blockedReason = !isOpen
-    ? 'Esta cuenta está cerrada. Sus datos se conservan como parte de tu historial financiero.'
-    : hasPayments
-      ? `Esta cuenta ya tiene ${receivable ? 'cobros' : 'pagos'} registrados. Para conservar tu historial financiero, no es posible modificar sus condiciones originales.`
-      : 'Esta cuenta ya tiene reprogramaciones registradas. Si necesitas cambiar su vencimiento, utiliza la opción Reprogramar.';
+  const editMode = getAccountEditMode(account, hasPayments, hasReschedules);
+  const canEdit = editMode === 'full' || editMode === 'metadata';
+  const metadataOnly = editMode === 'metadata';
+  const blockedReason =
+    editMode === 'closed'
+      ? 'Esta cuenta está cerrada. Sus datos se conservan como parte de tu historial financiero.'
+      : `Esta cuenta ya tiene ${receivable ? 'cobros' : 'pagos'} registrados. Para conservar tu historial financiero, no es posible modificarla.`;
 
   return (
     <div className="flex min-w-0 flex-col gap-5 pb-6">
@@ -63,14 +57,19 @@ export default async function EditAccountPage({
           <Typography type="h1">Editar cuenta</Typography>
 
           <Typography type="body-sm" color="muted">
-            Actualiza la información y las condiciones de tu cuenta{' '}
-            {receivable ? 'por cobrar' : 'por pagar'}.
+            {metadataOnly
+              ? 'Puedes cambiar el nombre, la contraparte, la descripción y la categoría. El tipo, el importe y las fechas se conservan.'
+              : `Actualiza la información y las condiciones de tu cuenta ${receivable ? 'por cobrar' : 'por pagar'}.`}
           </Typography>
         </div>
       </header>
 
       {canEdit ? (
-        <SimpleAccountForm categories={categoryOptions} account={account} />
+        <SimpleAccountForm
+          categories={categoryOptions}
+          account={account}
+          metadataOnly={metadataOnly}
+        />
       ) : (
         <section className="rounded-2xl border border-border bg-surface p-6 sm:p-10">
           <IllustratedEmptyState

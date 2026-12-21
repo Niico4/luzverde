@@ -18,6 +18,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
+import { LegalLinks } from '@/components/legal-links';
 import { cn } from '@/lib/cn';
 import type { OAuthProvider } from '@/modules/auth/oauth/oauth.schema';
 import { ProviderButtons } from '@/modules/auth/oauth/provider-buttons';
@@ -41,11 +42,11 @@ interface RegisterFormProps {
 
 export const RegisterForm = ({ providers }: RegisterFormProps) => {
   const [legal, setLegal] = useState<Acceptance | null>(null);
-  const router = useRouter();
-
   const [confirmationEmail, setConfirmationEmail] = useState<string | null>(
     null,
   );
+
+  const router = useRouter();
 
   const {
     register,
@@ -101,28 +102,32 @@ export const RegisterForm = ({ providers }: RegisterFormProps) => {
     setConfirmationEmail(values.email);
   };
 
-  if (!legal) return <ConsentForm onAccept={setLegal} />;
+  if (!legal) {
+    return <ConsentForm onAccept={setLegal} />;
+  }
+
   return (
     <>
-      <div className={cn('space-y-6', confirmationEmail && 'hidden')}>
-        <header className="space-y-1">
-          <h1 className="typography--h1 font-semibold">Empecemos por ti.</h1>
+      <div className={cn('space-y-7', confirmationEmail && 'hidden')}>
+        <header className="space-y-2">
+          <h1 className="typography--h1 font-semibold">Crea tu cuenta</h1>
 
           <p className="typography--body text-muted">
-            Crea tu cuenta y empieza a organizar tus compromisos.
+            Organiza tus pagos, cobros e ingresos en un solo lugar.
           </p>
         </header>
 
         <Form
-          className="flex w-full flex-col gap-4"
+          className="flex w-full flex-col gap-5"
           validationBehavior="aria"
           onSubmit={handleSubmit(onSubmit)}
         >
-          <div className="grid w-full grid-cols-1 gap-3 min-[380px]:grid-cols-2">
+          <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField
               fullWidth
               name="firstName"
               isInvalid={Boolean(errors.firstName)}
+              isRequired
             >
               <Label>Nombre</Label>
 
@@ -147,12 +152,7 @@ export const RegisterForm = ({ providers }: RegisterFormProps) => {
               name="lastName"
               isInvalid={Boolean(errors.lastName)}
             >
-              <Label>
-                Apellido{' '}
-                <span className="typography--body-xs font-normal text-muted">
-                  (opcional)
-                </span>
-              </Label>
+              <Label>Apellido</Label>
 
               <InputGroup
                 fullWidth
@@ -171,7 +171,12 @@ export const RegisterForm = ({ providers }: RegisterFormProps) => {
             </TextField>
           </div>
 
-          <TextField fullWidth name="email" isInvalid={Boolean(errors.email)}>
+          <TextField
+            fullWidth
+            name="email"
+            isRequired
+            isInvalid={Boolean(errors.email)}
+          >
             <Label>Correo electrónico</Label>
 
             <InputGroup
@@ -196,22 +201,26 @@ export const RegisterForm = ({ providers }: RegisterFormProps) => {
             <FieldError>{errors.email?.message}</FieldError>
           </TextField>
 
-          <PasswordField
-            label="Contraseña"
-            registration={register('password')}
-            autoComplete="new-password"
-            placeholder="Crea una contraseña"
-            description="Al menos 8 caracteres, una letra y un número."
-            error={errors.password?.message}
-          />
+          <div className="flex w-full flex-col gap-4">
+            <PasswordField
+              label="Contraseña"
+              registration={register('password')}
+              autoComplete="new-password"
+              placeholder="Crea una contraseña"
+              description="Mínimo 8 caracteres, una letra y un número."
+              error={errors.password?.message}
+              isRequired
+            />
 
-          <PasswordField
-            label="Confirma tu contraseña"
-            registration={register('confirmPassword')}
-            autoComplete="new-password"
-            placeholder="Repite tu contraseña"
-            error={errors.confirmPassword?.message}
-          />
+            <PasswordField
+              label="Confirmar contraseña"
+              registration={register('confirmPassword')}
+              autoComplete="new-password"
+              placeholder="Repite tu contraseña"
+              error={errors.confirmPassword?.message}
+              isRequired
+            />
+          </div>
 
           <Button
             fullWidth
@@ -219,7 +228,7 @@ export const RegisterForm = ({ providers }: RegisterFormProps) => {
             variant="primary"
             size="lg"
             isPending={isSubmitting}
-            className="rounded-xl"
+            className="mt-1 rounded-xl"
           >
             {({ isPending }) => (
               <>
@@ -237,7 +246,7 @@ export const RegisterForm = ({ providers }: RegisterFormProps) => {
               <Separator className="flex-1" />
 
               <span className="typography--body-xs shrink-0 text-muted">
-                o bien
+                o continúa con
               </span>
 
               <Separator className="flex-1" />
@@ -248,7 +257,7 @@ export const RegisterForm = ({ providers }: RegisterFormProps) => {
         )}
 
         <p className="typography--body-sm text-center text-muted">
-          ¿Ya tienes cuenta?{' '}
+          ¿Ya tienes una cuenta?{' '}
           <Link
             href="/login"
             className="font-semibold text-accent hover:underline"
@@ -256,13 +265,17 @@ export const RegisterForm = ({ providers }: RegisterFormProps) => {
             Inicia sesión
           </Link>
         </p>
+
+        <footer className="border-t border-border pt-4">
+          <LegalLinks compact />
+        </footer>
       </div>
 
       {confirmationEmail && (
         <EmailConfirmation
           email={confirmationEmail}
-          title="Un paso más y listo."
-          description="Confirma tu correo electrónico para empezar a usar LuzVerde."
+          title="Revisa tu correo"
+          description="Si tu cuenta necesita confirmación, recibirás las instrucciones para activarla."
           onEditEmail={() => setConfirmationEmail(null)}
           onResend={resendConfirmationAction}
         />

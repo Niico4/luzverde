@@ -58,6 +58,8 @@ const MESSAGES: Record<string, string> = {
   NEW_DUE_DATE_MUST_DIFFER: 'La nueva fecha debe ser diferente a la actual.',
   USE_RESCHEDULE_FOR_DUE_DATE_CHANGE:
     'Para cambiar la fecha usa la opción Reprogramar.',
+  RESCHEDULED_ACCOUNT_TERMS_IMMUTABLE:
+    'Esta cuenta ya fue reprogramada. Solo puedes editar sus datos descriptivos.',
   INVALID_SIMPLE_ACCOUNT_DATA: 'Revisa los datos de la cuenta.',
   INCOME_NOT_FOUND: 'No encontramos este ingreso.',
   END_INCOME_RECURRENCE_FIRST:

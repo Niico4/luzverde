@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { clearLogoutNotice } from '@/modules/auth/logout-notice';
 import {
   registrationCookie,
   registrationPath,
@@ -73,6 +74,7 @@ export async function GET(request: NextRequest) {
       access_token: tokens.access_token,
     });
     if (error || !data.session) return finish('/login?error=callback');
+    await clearLogoutNotice();
     if (data.user?.email_confirmed_at) scheduleWelcomeEmail(data.user.id);
     return finish('/dashboard');
   } catch {
