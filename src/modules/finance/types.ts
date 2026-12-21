@@ -1,13 +1,13 @@
 import type { z } from 'zod';
 
+import type { CategoryRef } from '@/modules/categories/schema';
+
 import type {
   accountRowSchema,
-  categoryRefSchema,
   creditRowSchema,
   incomeRowSchema,
   installmentRowSchema,
   paymentRowSchema,
-  rescheduleRowSchema,
 } from './read-contracts';
 
 export type CreditRow = z.infer<typeof creditRowSchema>;
@@ -15,9 +15,6 @@ export type InstallmentRow = z.infer<typeof installmentRowSchema>;
 export type SimpleAccountRow = z.infer<typeof accountRowSchema>;
 export type IncomeRow = z.infer<typeof incomeRowSchema>;
 export type PaymentRow = z.infer<typeof paymentRowSchema>;
-export type ReschedulingRow = z.infer<typeof rescheduleRowSchema>;
-export type CategoryRef = z.infer<typeof categoryRefSchema>;
-
 export type CreditWithCategory = CreditRow & {
   category: CategoryRef | null;
 };

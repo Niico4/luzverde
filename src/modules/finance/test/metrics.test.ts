@@ -4,6 +4,7 @@ import {
   buildIncomeItems,
   buildObligations,
   computeFinanceMetrics,
+  computeObligationMetrics,
   computeOverviewMetrics,
   obligationState,
 } from '../metrics';
@@ -247,6 +248,33 @@ const baseInput = {
   ],
 };
 
+describe('initial agenda window', () => {
+  it.each([
+    ['1001-01-01', ['1000-12-29', '1001-01-05', '1001-01-12']],
+    [
+      '2026-12-20',
+      ['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21', '2026-12-28'],
+    ],
+    ['9998-12-31', ['9998-12-14', '9998-12-21', '9998-12-28']],
+    ['9999-12-31', []],
+  ] as const)(
+    'limits the weeks around %s to the Agenda range',
+    (date, mondays) => {
+      const metrics = computeFinanceMetrics(baseInput);
+      const { weeks, pendingMovements } = getInitialAgendaWindow(
+        { ...baseInput, metrics },
+        date,
+      );
+
+      expect(weeks.map(({ monday }) => monday)).toEqual(mondays);
+      expect(
+        weeks.every(({ byDate }) => Object.keys(byDate).length === 7),
+      ).toBe(true);
+      expect(pendingMovements).toHaveLength(6);
+    },
+  );
+});
+
 describe('finance metrics', () => {
   it('projects known installments using only their contractual amounts', () => {
     const snapshot = {
@@ -462,28 +490,93 @@ describe('finance metrics', () => {
 });
 
 describe('obligations', () => {
-  it('orders payables before receivables and by due date', () => {
+  it('preserves the four totals and agenda with only the projected rows', () => {
+    const input = {
+      ...baseInput,
+      accounts: [
+        ...baseInput.accounts,
+        asAccount({
+          id: 'receivable-overdue',
+          type: 'ACCOUNT_RECEIVABLE',
+          due_date: '2026-12-19',
+          remaining_balance: '12.34',
+        }),
+        asAccount({ id: 'paid', state: 'paid', remaining_balance: '0.00' }),
+      ],
+    };
+    const original = computeFinanceMetrics(input);
+    const projected = computeObligationMetrics({
+      today: input.today,
+      credits: input.credits,
+      accounts: input.accounts,
+      installments: input.installments.map(
+        ({
+          id,
+          credit_id,
+          installment_number,
+          due_date,
+          total_amount,
+          state,
+        }) => ({
+          id,
+          credit_id,
+          installment_number,
+          due_date,
+          total_amount,
+          state,
+        }),
+      ),
+    });
+
+    expect(projected).toMatchObject({
+      payablePending: original.payablePending,
+      receivablePending: original.receivablePending,
+      overdueAmount: original.overdueAmount,
+      overdueReceivable: '12.34',
+      upcomingObligations: original.upcomingObligations,
+    });
+  });
+
+  it('orders open obligations by direction and effective date, linking to the parent', () => {
     const obligations = buildObligations(
-      baseInput.installments,
+      [...baseInput.installments, asInstallment({ state: 'settled' })],
       baseInput.credits,
-      baseInput.accounts,
+      [
+        ...baseInput.accounts,
+        asAccount({ state: 'paid', remaining_balance: '0.00' }),
+        asAccount({
+          id: 'moved',
+          type: 'ACCOUNT_RECEIVABLE',
+          state: 'rescheduled',
+          initial_due_date: '2026-12-28',
+          due_date: '2026-12-18',
+          remaining_balance: '12.34',
+        }),
+      ],
       baseInput.today,
     );
-    expect(obligations[0]?.direction).toBe('OUTFLOW');
-    expect(obligations.at(-1)?.direction).toBe('INFLOW');
-    expect(obligations.find((item) => item.id === 'i-overdue')?.state).toBe(
-      'overdue',
-    );
-    expect(obligations.find((item) => item.id === 'i-pending')?.state).toBe(
-      'soon',
-    );
+    expect(
+      obligations.map(({ direction, dueDate, href, amount, state }) => [
+        direction,
+        dueDate,
+        href,
+        amount,
+        state,
+      ]),
+    ).toEqual([
+      ['OUTFLOW', '2026-12-19', '/credits/credit-1', '500.00', 'overdue'],
+      ['OUTFLOW', '2026-12-23', '/accounts/a-payable', '700.00', 'soon'],
+      ['OUTFLOW', '2026-12-25', '/credits/credit-1', '1000.00', 'soon'],
+      ['INFLOW', '2026-12-18', '/accounts/moved', '12.34', 'overdue'],
+      ['INFLOW', '2026-12-28', '/accounts/a-receivable', '400.00', 'pending'],
+    ]);
   });
 
   it('classifies due dates consistently', () => {
     expect(obligationState('2026-12-19', '2026-12-20')).toBe('overdue');
     expect(obligationState('2026-12-20', '2026-12-20')).toBe('today');
-    expect(obligationState('2026-12-24', '2026-12-20')).toBe('soon');
-    expect(obligationState('2027-01-20', '2026-12-20')).toBe('pending');
+    expect(obligationState('2026-12-27', '2026-12-20')).toBe('soon');
+    expect(obligationState('2026-12-28', '2026-12-20')).toBe('pending');
   });
 
   it('sorts incomes chronologically', () => {

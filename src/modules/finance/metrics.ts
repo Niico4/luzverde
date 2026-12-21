@@ -204,11 +204,12 @@ function sumRegisteredMovements(input: OverviewMetricsInput): RegisteredTotals {
   return { inflow: inflow.toFixed(2), outflow: outflow.toFixed(2) };
 }
 
-export function computeOverviewMetrics(
-  input: OverviewMetricsInput,
-  registered: RegisteredTotals,
+export function computeObligationMetrics(
+  input: Pick<
+    FinanceOverviewRows,
+    'today' | 'credits' | 'accounts' | 'installments'
+  >,
 ) {
-  const { today, monthStart, monthEnd } = input;
   const activeCredits = input.credits.filter(
     (credit) => credit.state === 'active',
   );
@@ -222,13 +223,67 @@ export function computeOverviewMetrics(
     input.installments,
     input.credits,
     input.accounts,
-    today,
+    input.today,
   );
   const pendingInstallments = input.installments.filter(
     (installment) =>
       isOpenInstallment(installment.state) &&
       activeCreditIds.has(installment.credit_id),
   );
+
+  const payablePending = money(
+    sumMoney(pendingInstallments, (installment) => installment.total_amount),
+  ).plus(
+    sumMoney(
+      openAccounts.filter((account) => account.type === 'ACCOUNT_PAYABLE'),
+      (account) => account.remaining_balance,
+    ),
+  );
+  const receivablePending = sumMoney(
+    openAccounts.filter((account) => account.type === 'ACCOUNT_RECEIVABLE'),
+    (account) => account.remaining_balance,
+  );
+  const overdueObligations = obligations.filter(
+    (obligation) =>
+      obligation.direction === 'OUTFLOW' && obligation.state === 'overdue',
+  );
+
+  return {
+    activeCredits,
+    openAccounts,
+    pendingInstallments,
+    upcomingObligations: obligations,
+    payablePending: roundMoney(payablePending).toFixed(2),
+    receivablePending: roundMoney(receivablePending).toFixed(2),
+    overdueAmount: roundMoney(
+      sumMoney(overdueObligations, (item) => item.amount),
+    ).toFixed(2),
+    overdueCount: overdueObligations.length,
+    overdueReceivable: sumMoney(
+      obligations.filter(
+        (obligation) =>
+          obligation.direction === 'INFLOW' && obligation.state === 'overdue',
+      ),
+      (obligation) => obligation.amount,
+    ).toFixed(2),
+  };
+}
+
+export function computeOverviewMetrics(
+  input: OverviewMetricsInput,
+  registered: RegisteredTotals,
+) {
+  const { monthStart, monthEnd } = input;
+  const {
+    activeCredits,
+    openAccounts,
+    pendingInstallments,
+    upcomingObligations: obligations,
+    payablePending,
+    receivablePending,
+    overdueAmount,
+    overdueCount,
+  } = computeObligationMetrics(input);
 
   const payableInstallments = pendingInstallments.filter(
     (installment) =>
@@ -268,24 +323,6 @@ export function computeOverviewMetrics(
     (value) => value,
   );
 
-  const payablePending = money(
-    sumMoney(pendingInstallments, (installment) => installment.total_amount),
-  ).plus(
-    sumMoney(
-      openAccounts.filter((account) => account.type === 'ACCOUNT_PAYABLE'),
-      (account) => account.remaining_balance,
-    ),
-  );
-  const receivablePending = sumMoney(
-    openAccounts.filter((account) => account.type === 'ACCOUNT_RECEIVABLE'),
-    (account) => account.remaining_balance,
-  );
-
-  const overdueObligations = obligations.filter(
-    (obligation) =>
-      obligation.direction === 'OUTFLOW' && obligation.state === 'overdue',
-  );
-
   const distributionTotals = new Map<string, ReturnType<typeof money>>();
   for (const obligation of obligations) {
     if (obligation.direction !== 'OUTFLOW') continue;
@@ -320,12 +357,10 @@ export function computeOverviewMetrics(
     projectedMonth: roundMoney(monthInflow.minus(monthOutflow)).toFixed(2),
     monthInflow: roundMoney(monthInflow).toFixed(2),
     monthOutflow: roundMoney(monthOutflow).toFixed(2),
-    payablePending: roundMoney(payablePending).toFixed(2),
-    receivablePending: roundMoney(receivablePending).toFixed(2),
-    overdueAmount: roundMoney(
-      sumMoney(overdueObligations, (item) => item.amount),
-    ).toFixed(2),
-    overdueCount: overdueObligations.length,
+    payablePending,
+    receivablePending,
+    overdueAmount,
+    overdueCount,
     upcomingObligations: obligations,
     distribution,
     activeCredits: activeCredits.length,

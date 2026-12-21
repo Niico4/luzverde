@@ -24,6 +24,10 @@ import { DeleteConfirmationDialog } from '@/components/delete-confirmation-dialo
 import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
 import type { ActionState } from '@/lib/action-state';
 import { cn } from '@/lib/cn';
+import type {
+  CategoryScope,
+  CategoryWithHidden,
+} from '@/modules/categories/schema';
 
 import {
   createCategoryAction,
@@ -31,7 +35,6 @@ import {
   renameCategoryAction,
   setCategoryHiddenAction,
 } from '../actions';
-import type { CategoryScope, CategoryWithHidden } from '../schema';
 import { CategoryNameForm } from './category-name-form';
 
 interface CategoryPanelProps {

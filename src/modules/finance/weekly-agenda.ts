@@ -1,18 +1,20 @@
-import { addDays } from '@/lib/dates';
+import { addDays, daysBetween } from '@/lib/dates';
 
 import {
+  AGENDA_FIRST_MONDAY,
+  AGENDA_LAST_MONDAY,
   type AgendaEntry,
   type AgendaWeek,
   getAgendaMonday,
 } from './agenda-contracts';
-import type { FinanceSnapshot } from './queries';
+import type { FinanceMetrics } from './metrics';
 import type { FinanceOverviewRows } from './read-contracts';
 
 type AgendaSnapshot = Pick<FinanceOverviewRows, 'installments' | 'incomes'> & {
   payments: (FinanceOverviewRows['payments'][number] & {
     installment_id?: string | null;
   })[];
-  metrics: Pick<FinanceSnapshot['metrics'], 'upcomingObligations'>;
+  metrics: Pick<FinanceMetrics, 'upcomingObligations'>;
 };
 
 const getWeekDays = (monday: string) =>
@@ -136,14 +138,14 @@ export function getInitialAgendaWindow(
 ) {
   const monday = getAgendaMonday(selected);
 
-  const ranges = [-2, -1, 0, 1, 2].map((offset) => {
-    const weekMonday = addDays(monday, offset * 7);
+  const firstOffset = Math.max(-14, daysBetween(monday, AGENDA_FIRST_MONDAY));
+  const lastOffset = Math.min(14, daysBetween(monday, AGENDA_LAST_MONDAY));
+  const ranges = [];
 
-    return {
-      monday: weekMonday,
-      days: getWeekDays(weekMonday),
-    };
-  });
+  for (let offset = firstOffset; offset <= lastOffset; offset += 7) {
+    const weekMonday = addDays(monday, offset);
+    ranges.push({ monday: weekMonday, days: getWeekDays(weekMonday) });
+  }
 
   const { byDate, overdue, pendingMovements } = buildAgenda(
     snapshot,

@@ -23,8 +23,14 @@ test('creates received and future incomes', async ({ page }) => {
   await page.getByRole('button', { name: 'Crear ingreso' }).click();
 
   await expect(page).toHaveURL(/\/incomes$/, { timeout: 20_000 });
-  await expect(page.getByText('Ingreso recibido E2E')).toBeVisible();
-  await expect(page.getByText('Recibido').first()).toBeVisible();
+  const received = page.getByRole('link', {
+    name: 'Ver detalle: Ingreso recibido E2E',
+    exact: true,
+  });
+  await expect(received.getByText('Recibido', { exact: true })).toBeVisible();
+  await expect(
+    received.getByText('$500.000,00', { exact: true }),
+  ).toBeVisible();
 
   await page.goto('/incomes/new');
   await page
@@ -40,17 +46,19 @@ test('creates received and future incomes', async ({ page }) => {
   await page.getByRole('button', { name: 'Crear ingreso' }).click();
 
   await expect(page).toHaveURL(/\/incomes$/, { timeout: 20_000 });
-  await expect(page.getByText('Ingreso futuro E2E')).toBeVisible();
-  await expect(page.getByText('Por recibir').first()).toBeVisible();
+  const pending = page.getByRole('link', {
+    name: 'Ver detalle: Ingreso futuro E2E',
+    exact: true,
+  });
+  await expect(pending.getByText('Por recibir', { exact: true })).toBeVisible();
+  await expect(pending.getByText('$250.000,00', { exact: true })).toBeVisible();
 
   const single = page.getByRole('tab', { name: 'Únicos' });
   await single.click();
   await expect(single).toHaveAttribute('aria-selected', 'true');
   await chooseOption(page, /Estado/, 'Por recibir');
   await expect(page).toHaveURL(/type=single&state=pending/);
-  await page
-    .getByRole('link', { name: 'Ver detalle: Ingreso futuro E2E' })
-    .click();
+  await pending.click();
   await expect(
     page.getByRole('heading', { name: 'Ingreso futuro E2E' }),
   ).toBeVisible();

@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { todayInBogota } from '@/lib/dates';
 import { money } from '@/lib/money';
 import { requireUser } from '@/modules/auth/session';
-import { getAccountDetail } from '@/modules/finance/queries';
+import { getAccountDetail } from '@/modules/obligations/simple-accounts/queries';
 
 import { AccountDetailHeader } from './_components/account-detail-header';
 import { AccountHistory } from './_components/account-history';

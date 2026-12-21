@@ -21,7 +21,19 @@ export const agendaWeekSchema = z
     byDate: z.record(z.iso.date(), z.array(agendaEntrySchema)),
   })
   .superRefine(({ monday, byDate }, ctx) => {
-    const sunday = addDays(monday, 6);
+    let sunday: string;
+
+    try {
+      sunday = addDays(monday, 6);
+    } catch {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['monday'],
+        message: 'La semana no es válida.',
+      });
+
+      return;
+    }
 
     for (const [date, entries] of Object.entries(byDate)) {
       if (date < monday || date > sunday) {
@@ -59,3 +71,6 @@ export const getAgendaMonday = (date: string): string => {
 
   return addDays(date, -((weekday + 6) % 7));
 };
+
+export const AGENDA_FIRST_MONDAY = getAgendaMonday('1001-01-01');
+export const AGENDA_LAST_MONDAY = getAgendaMonday('9998-12-31');

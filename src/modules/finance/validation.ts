@@ -11,6 +11,22 @@ export const isoDate = z
     'Ingresa una fecha válida.',
   );
 
+const MONEY_TEXT_PATTERN = /^\d+(?:\.\d{1,2})?$/;
+
+/**
+ * Canonical nonnegative decimal text for an individual amount.
+ * Calculated totals and sums may exceed MAX_MONEY_AMOUNT and must use
+ * aggregateMoneyText instead.
+ */
+export const moneyText = z
+  .string()
+  .regex(MONEY_TEXT_PATTERN)
+  .refine((value) => parseAmountInput(value) !== null, {
+    message: 'El monto supera el límite monetario.',
+  });
+
+export const aggregateMoneyText = z.string().regex(MONEY_TEXT_PATTERN);
+
 export const amount = z.unknown().transform((value, ctx) => {
   const parsed = parseAmountInput(value);
 

@@ -1760,6 +1760,10 @@ export type Database = {
       };
       get_finance_snapshot: { Args: Record<PropertyKey, never>; Returns: Json };
       get_income_snapshot: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_obligations_snapshot: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       has_current_acceptance: {
         Args: Record<PropertyKey, never>;
         Returns: boolean;
@@ -1974,6 +1978,10 @@ export type Database = {
           p_rate_percent: number;
           p_rate_type: Database['public']['Enums']['rate_type'];
         };
+        Returns: undefined;
+      };
+      validate_credit_schedule_dates: {
+        Args: { p_first_due_date: string; p_installments: number };
         Returns: undefined;
       };
     };

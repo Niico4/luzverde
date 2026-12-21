@@ -13,9 +13,9 @@ import { type ReactNode, useState } from 'react';
 
 import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
 import type {
-  CreditWithCategory,
-  InstallmentRow,
-} from '@/modules/finance/types';
+  ObligationCredit,
+  ObligationInstallment,
+} from '@/modules/obligations/read-contracts';
 
 import { ObligationsFilter } from '../obligations-filter';
 import { CreditCard } from './credit-card';
@@ -29,8 +29,8 @@ const statusOptions = [
 
 interface CreditsListProps {
   navigation: ReactNode;
-  credits: readonly CreditWithCategory[];
-  installments: readonly InstallmentRow[];
+  credits: readonly ObligationCredit[];
+  installments: readonly ObligationInstallment[];
   today: string;
 }
 
@@ -48,7 +48,7 @@ export const CreditsList = ({
     (credit) => status === 'all' || credit.state === status,
   );
 
-  const installmentsByCredit = new Map<string, InstallmentRow[]>();
+  const installmentsByCredit = new Map<string, ObligationInstallment[]>();
 
   for (const installment of installments) {
     const current = installmentsByCredit.get(installment.credit_id);
