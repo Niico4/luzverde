@@ -25,6 +25,7 @@ import { AccountTypeSection } from './type-section';
 interface AccountFormProps {
   categories: CategoryRow[];
   account?: AccountWithCategory;
+  metadataOnly?: boolean;
 }
 
 interface AccountCreationAttempt {
@@ -49,6 +50,7 @@ const accountFields = [
 export const SimpleAccountForm = ({
   categories,
   account,
+  metadataOnly = false,
 }: AccountFormProps) => {
   const today = todayInBogota();
   const editing = Boolean(account);
@@ -225,7 +227,7 @@ export const SimpleAccountForm = ({
         onSubmit={handleSubmit(onSubmit)}
         className="flex min-w-0 flex-col gap-5"
       >
-        <AccountTypeSection control={control} locked={locked} />
+        <AccountTypeSection control={control} locked={locked || metadataOnly} />
 
         <AccountIdentitySection
           control={control}
@@ -239,7 +241,7 @@ export const SimpleAccountForm = ({
           type={type}
           today={today}
           editing={editing}
-          locked={locked}
+          locked={locked || metadataOnly}
           includePreviousPayment={includePreviousPayment}
           onPreviousPaymentChange={(selected) => {
             if (locked) return;

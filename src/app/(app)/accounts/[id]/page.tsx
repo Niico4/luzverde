@@ -4,7 +4,12 @@ import { notFound } from 'next/navigation';
 import { todayInBogota } from '@/lib/dates';
 import { money } from '@/lib/money';
 import { requireUser } from '@/modules/auth/session';
-import { getAccountDetail } from '@/modules/obligations/simple-accounts/queries';
+import { getAccountEditMode } from '@/modules/obligations/simple-accounts/edit-mode';
+import { parseAccountHistoryPage } from '@/modules/obligations/simple-accounts/history-pagination';
+import {
+  getAccountDetail,
+  getAccountTitle,
+} from '@/modules/obligations/simple-accounts/queries';
 
 import { AccountDetailHeader } from './_components/account-detail-header';
 import { AccountHistory } from './_components/account-history';
@@ -16,26 +21,31 @@ interface AccountDetailPageProps {
   params: Promise<{
     id: string;
   }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 export async function generateMetadata({
   params,
 }: AccountDetailPageProps): Promise<Metadata> {
   const { id } = await params;
-  const detail = await getAccountDetail(id);
-
   return {
-    title: detail?.account.title ?? 'Cuenta',
+    title: (await getAccountTitle(id)) ?? 'Cuenta',
   };
 }
 
 export default async function AccountDetailPage({
   params,
+  searchParams,
 }: AccountDetailPageProps) {
   await requireUser();
 
   const { id } = await params;
-  const detail = await getAccountDetail(id);
+  const query = await searchParams;
+  const detail = await getAccountDetail(id, {
+    paymentsPage: parseAccountHistoryPage(query.paymentsPage),
+    reschedulesPage: parseAccountHistoryPage(query.reschedulesPage),
+    movement: typeof query.movement === 'string' ? query.movement : undefined,
+  });
 
   if (!detail) notFound();
 
@@ -61,10 +71,11 @@ export default async function AccountDetailPage({
 
   const isOpen = account.state !== 'paid' && remainingBalance.gt(0);
 
-  const hasPayments = payments.length > 0;
-  const hasReschedules = reschedules.length > 0;
+  const hasPayments = payments.total > 0;
+  const hasReschedules = reschedules.total > 0;
 
-  const canEdit = isOpen && !hasPayments && !hasReschedules;
+  const editMode = getAccountEditMode(account, hasPayments, hasReschedules);
+  const canEdit = editMode === 'full' || editMode === 'metadata';
 
   const canDelete = isOpen && !hasPayments;
 
@@ -91,6 +102,7 @@ export default async function AccountDetailPage({
       <AccountInformation account={account} />
 
       <AccountHistory
+        accountId={id}
         payments={payments}
         reschedules={reschedules}
         receivable={receivable}

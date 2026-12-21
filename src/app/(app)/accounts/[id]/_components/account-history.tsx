@@ -1,3 +1,4 @@
+import type { UrlObject } from 'node:url';
 import { Typography } from '@heroui/react';
 import {
   IconArrowDownLeft,
@@ -6,13 +7,16 @@ import {
   IconReceipt,
   IconRepeat,
 } from '@tabler/icons-react';
+import Link from 'next/link';
 
 import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
-import { formatDateLong } from '@/lib/dates';
+import { BUSINESS_TIME_ZONE, formatDateLong } from '@/lib/dates';
 import { formatCOPDecimal } from '@/lib/money';
+import { accountHistoryLastPage } from '@/modules/obligations/simple-accounts/history-pagination';
 import type { AccountDetail } from '@/modules/obligations/simple-accounts/queries';
 
 interface AccountHistoryProps {
+  accountId: string;
   payments: AccountDetail['payments'];
   reschedules: AccountDetail['reschedules'];
   receivable: boolean;
@@ -20,7 +24,7 @@ interface AccountHistoryProps {
 
 const formatHistoryDate = (value: string) =>
   new Intl.DateTimeFormat('es-CO', {
-    timeZone: 'America/Bogota',
+    timeZone: BUSINESS_TIME_ZONE,
     dateStyle: 'long',
   }).format(new Date(value));
 
@@ -39,12 +43,71 @@ const previousStateLabel = (state: string, receivable: boolean) => {
   }
 };
 
+function HistoryPagination({
+  label,
+  page,
+  total,
+  href,
+}: {
+  label: string;
+  page: number;
+  total: number;
+  href: (page: number) => UrlObject;
+}) {
+  const lastPage = accountHistoryLastPage(total);
+  if (lastPage === 1) return null;
+
+  return (
+    <nav
+      aria-label={label}
+      className="flex flex-wrap items-center justify-between gap-2"
+    >
+      {page > 1 && (
+        <Link
+          className="button button--outline button--sm min-h-11"
+          rel="prev"
+          href={href(page - 1)}
+          prefetch={false}
+        >
+          Anterior
+        </Link>
+      )}
+      <Typography type="body-sm" color="muted">
+        Página {page} de {lastPage}
+      </Typography>
+      {page < lastPage && (
+        <Link
+          className="button button--outline button--sm min-h-11"
+          rel="next"
+          href={href(page + 1)}
+          prefetch={false}
+        >
+          Siguiente
+        </Link>
+      )}
+    </nav>
+  );
+}
+
 export const AccountHistory = ({
+  accountId,
   payments,
   reschedules,
   receivable,
 }: AccountHistoryProps) => {
   const DirectionIcon = receivable ? IconArrowDownLeft : IconArrowUpRight;
+  const historyHref = (
+    paymentsPage: number,
+    reschedulesPage: number,
+    anchor: string,
+  ): UrlObject => ({
+    pathname: `/accounts/${accountId}`,
+    query: {
+      ...(paymentsPage > 1 && { paymentsPage }),
+      ...(reschedulesPage > 1 && { reschedulesPage }),
+    },
+    hash: anchor,
+  });
 
   return (
     <div className="flex min-w-0 flex-col gap-5">
@@ -64,12 +127,14 @@ export const AccountHistory = ({
           </Typography>
 
           <Typography type="body-xs" color="muted" className="tabular-nums">
-            {payments.length}{' '}
-            {payments.length === 1 ? 'movimiento' : 'movimientos'}
+            {payments.total}{' '}
+            {payments.total === 1 ? 'movimiento' : 'movimientos'}
+            {payments.rows.length < payments.total &&
+              ` · ${payments.rows.length} en esta página`}
           </Typography>
         </header>
 
-        {payments.length === 0 ? (
+        {payments.total === 0 ? (
           <IllustratedEmptyState
             icon={IconReceipt}
             title={
@@ -81,7 +146,7 @@ export const AccountHistory = ({
           />
         ) : (
           <ul className="divide-y divide-border">
-            {payments.map((payment) => (
+            {payments.rows.map((payment) => (
               <li
                 key={payment.id}
                 id={`movimiento-${payment.id}`}
@@ -123,7 +188,14 @@ export const AccountHistory = ({
           </ul>
         )}
 
-        {payments.length > 0 && (
+        <HistoryPagination
+          label={receivable ? 'Paginación de cobros' : 'Paginación de pagos'}
+          page={payments.page}
+          total={payments.total}
+          href={(page) => historyHref(page, reschedules.page, 'historial')}
+        />
+
+        {payments.total > 0 && (
           <Typography
             type="body-xs"
             color="muted"
@@ -135,10 +207,11 @@ export const AccountHistory = ({
         )}
       </section>
 
-      {reschedules.length > 0 && (
+      {reschedules.total > 0 && (
         <section
+          id="reprogramaciones"
           aria-labelledby="account-reschedule-history-heading"
-          className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:p-5"
+          className="flex min-w-0 scroll-mt-24 flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:p-5"
         >
           <header className="flex flex-wrap items-center justify-between gap-2">
             <Typography
@@ -150,13 +223,15 @@ export const AccountHistory = ({
             </Typography>
 
             <Typography type="body-xs" color="muted" className="tabular-nums">
-              {reschedules.length}{' '}
-              {reschedules.length === 1 ? 'cambio' : 'cambios'}
+              {reschedules.total}{' '}
+              {reschedules.total === 1 ? 'cambio' : 'cambios'}
+              {reschedules.rows.length < reschedules.total &&
+                ` · ${reschedules.rows.length} en esta página`}
             </Typography>
           </header>
 
           <ul className="divide-y divide-border">
-            {reschedules.map((record) => (
+            {reschedules.rows.map((record) => (
               <li
                 key={record.id}
                 className="flex min-w-0 items-start gap-3 py-3 first:pt-0 last:pb-0"
@@ -219,6 +294,14 @@ export const AccountHistory = ({
               </li>
             ))}
           </ul>
+          <HistoryPagination
+            label="Paginación de reprogramaciones"
+            page={reschedules.page}
+            total={reschedules.total}
+            href={(page) =>
+              historyHref(payments.page, page, 'reprogramaciones')
+            }
+          />
         </section>
       )}
     </div>
