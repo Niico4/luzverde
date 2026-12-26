@@ -1,6 +1,6 @@
 begin;
 
-select plan(12);
+select plan(16);
 
 insert into auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -47,7 +47,7 @@ select public.create_income(
 ) as future_id \gset
 
 select throws_ok(
-  format('select public.receive_income(%L)', :'future_id'),
+  format('select public.receive_income(%L, ''100000.00'', gen_random_uuid())', :'future_id'),
   'P0001',
   'FUTURE_INCOME_CANNOT_BE_RECEIVED',
   'a future income cannot be marked as received'
@@ -58,7 +58,8 @@ select public.create_income(
   gen_random_uuid()
 ) as today_id \gset
 
-select public.receive_income(:'today_id') as today_received \gset
+select gen_random_uuid() as receive_key \gset
+select public.receive_income(:'today_id', '150000.00', :'receive_key') as today_received \gset
 
 select is(
   (select state::text from public.incomes where id = :'today_id'),
@@ -67,7 +68,7 @@ select is(
 );
 
 select is(
-  public.receive_income(:'today_id'),
+  public.receive_income(:'today_id', '150000.00', :'receive_key'),
   :'today_received'::uuid,
   'receiving an income twice is idempotent'
 );
@@ -126,16 +127,30 @@ select throws_ok(
 -- Deleting a received income requires explicit confirmation
 -- ---------------------------------------------------------------------------
 select throws_ok(
-  format('select public.delete_income(%L, false)', :'received_id'),
+  format('select public.delete_income(%L, %L, false)', :'received_id', '1'),
   'P0001',
   'RECEIVED_INCOME_REQUIRES_CONFIRMATION',
   'received income deletion requires confirmation'
 );
 
 select lives_ok(
-  format('select public.delete_income(%L, true)', :'received_id'),
+  format('select public.delete_income(%L, %L, true)', :'received_id', '1'),
   'received income is deleted after confirmation'
 );
+
+select gen_random_uuid() as create_series_key \gset
+select public.create_income('Retry series',null,null,100.49,public.current_business_date(),
+  true,'WEEKLY',false,:'create_series_key') as retry_series \gset
+select is(public.create_income('Retry series',null,null,100.49,public.current_business_date(),
+  true,'WEEKLY',false,:'create_series_key'), :'retry_series'::uuid, 'same series request returns the original ID');
+select throws_ok(format(
+  $$select public.create_income('Retry series',null,null,100.50,public.current_business_date(),
+    true,'WEEKLY',false,%L)$$, :'create_series_key'),
+  'P0001','IDEMPOTENCY_KEY_REUSED','changed amount cannot reuse the creation key');
+select is((select count(*) from public.incomes where request_id=:'create_series_key'),1::bigint,
+  'only one root exists for the creation key');
+select is((select count(*) from public.financial_events where entity_id=:'retry_series' and event_type='INCOME_CREATED'),
+  1::bigint,'only one creation event exists after replay and mismatch');
 
 select * from finish();
 rollback;

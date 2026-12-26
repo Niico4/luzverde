@@ -6,6 +6,8 @@ import { cookies } from 'next/headers';
 import { requireAuthRecoverySecret } from '@/config/server-env';
 import type { createSupabaseServerClient } from '@/lib/supabase/server';
 
+import { isInvalidCredentialError } from './identity';
+
 export const RECOVERY_COOKIE_NAME = 'luzverde-recovery';
 export const RECOVERY_SESSION_TTL = 15 * 60;
 
@@ -26,21 +28,21 @@ export const createRecoverySession = (sessionId: string) => {
   return `${payload}.${sign(payload)}`;
 };
 
-export const hasRecoverySession = async (
+export const checkRecoverySession = async (
   supabase: SupabaseServerClient,
-): Promise<boolean> => {
+): Promise<'valid' | 'invalid' | 'unavailable'> => {
   const cookieStore = await cookies();
   const value = cookieStore.get(RECOVERY_COOKIE_NAME)?.value;
 
-  if (!value) return false;
+  if (!value) return 'invalid';
 
   const parts = value.split('.');
 
-  if (parts.length !== 3) return false;
+  if (parts.length !== 3) return 'invalid';
 
   const [sessionId, expiresAt, signature] = parts;
 
-  if (!sessionId || !expiresAt || !signature) return false;
+  if (!sessionId || !expiresAt || !signature) return 'invalid';
 
   const expiration = Number(expiresAt);
 
@@ -49,7 +51,7 @@ export const hasRecoverySession = async (
     expiration <= Date.now() ||
     !/^[a-f0-9]{64}$/.test(signature)
   ) {
-    return false;
+    return 'invalid';
   }
 
   const expectedSignature = sign(`${sessionId}.${expiresAt}`);
@@ -60,14 +62,17 @@ export const hasRecoverySession = async (
       Buffer.from(expectedSignature, 'hex'),
     )
   ) {
-    return false;
+    return 'invalid';
   }
 
-  const { data, error } = await supabase.auth.getClaims();
-
-  if (error || !data?.claims) return false;
-
-  return data.claims.session_id === sessionId;
+  try {
+    const { data, error } = await supabase.auth.getClaims();
+    if (error)
+      return isInvalidCredentialError(error) ? 'invalid' : 'unavailable';
+    return data?.claims?.session_id === sessionId ? 'valid' : 'invalid';
+  } catch {
+    return 'unavailable';
+  }
 };
 
 export const clearRecoverySession = async () => {

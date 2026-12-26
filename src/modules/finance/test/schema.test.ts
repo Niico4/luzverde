@@ -88,7 +88,7 @@ describe('financial schemas accept client-resolver and raw form values', () => {
     if (parsed.success) expect(parsed.data.amount).toBe('999999999999.99');
   });
 
-  it('bounds settlement quote amounts while allowing a null principal', () => {
+  it('bounds individual settlement amounts while allowing an aggregated contractual quote', () => {
     const base = {
       creditId: '123e4567-e89b-42d3-a456-426614174000',
       idempotencyKey: '223e4567-e89b-42d3-a456-426614174000',
@@ -102,6 +102,36 @@ describe('financial schemas accept client-resolver and raw form values', () => {
         contractualRemaining: '999999999999.99',
       }).success,
     ).toBe(true);
+    for (const contractualRemaining of [
+      '1000000000000.00',
+      '1037190082644.62',
+      '359999999999996.40',
+      '0',
+    ]) {
+      expect(
+        settleCreditSchema.safeParse({
+          ...base,
+          principalRemaining: null,
+          contractualRemaining,
+        }).success,
+      ).toBe(true);
+    }
+    for (const contractualRemaining of [
+      '1000000000000.001',
+      '-1',
+      '1e12',
+      '1,000.00',
+      ' 100.00 ',
+      '',
+    ]) {
+      expect(
+        settleCreditSchema.safeParse({
+          ...base,
+          principalRemaining: '100.00',
+          contractualRemaining,
+        }).success,
+      ).toBe(false);
+    }
     expect(
       settleCreditSchema.safeParse({
         ...base,
@@ -112,8 +142,9 @@ describe('financial schemas accept client-resolver and raw form values', () => {
     expect(
       settleCreditSchema.safeParse({
         ...base,
-        principalRemaining: '100.00',
-        contractualRemaining: '-1',
+        amount: '1000000000000.00',
+        principalRemaining: null,
+        contractualRemaining: '1037190082644.62',
       }).success,
     ).toBe(false);
   });

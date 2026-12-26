@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { addMonthsCalendar, isValidISODate, todayInBogota } from '@/lib/dates';
 import { MAX_MONEY_AMOUNT, money } from '@/lib/money';
 import {
+  aggregateMoneyText,
   amount,
   isoDate,
   moneyText,
@@ -220,7 +221,7 @@ export const settleCreditSchema = z.object({
   idempotencyKey: z.uuid(),
   amount,
   principalRemaining: moneyText.nullable(),
-  contractualRemaining: moneyText,
+  contractualRemaining: aggregateMoneyText,
 });
 
 export type CreditInput = z.input<typeof creditSchema>;

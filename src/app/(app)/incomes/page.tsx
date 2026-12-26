@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { MaintenanceNotice } from '@/app/(app)/dashboard/_components/maintenance-notice';
 import { sumMoney } from '@/lib/money';
 import { getIncomeSnapshot } from '@/modules/finance/queries';
 import {
@@ -62,6 +63,11 @@ export default async function IncomesPage({ searchParams }: IncomesPageProps) {
   return (
     <div className="@container flex min-w-0 flex-col gap-6 pb-6">
       <IncomeHeader />
+
+      <MaintenanceNotice
+        status={snapshot.maintenanceStatus}
+        description="Puedes consultar los ingresos ya guardados. Los totales por recibir y atrasados se calculan con los registros disponibles: pueden faltar ocurrencias de ingresos recurrentes."
+      />
 
       <IncomeSummary
         receivedAmount={snapshot.receivedThisMonth.toString()}

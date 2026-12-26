@@ -1,4 +1,5 @@
 import { createServerClient } from '@supabase/ssr';
+import type { PostgrestSingleResponse } from '@supabase/supabase-js';
 import { type NextRequest, NextResponse } from 'next/server';
 
 import { getPublicEnv } from '@/config/public-env';
@@ -7,6 +8,10 @@ import {
   verifyIdentity,
 } from '@/modules/auth/identity';
 
+import {
+  DATA_AUTHORIZATION_MESSAGE,
+  isExplicitSessionInvalid,
+} from './authorization-error';
 import type { Database } from './database.types';
 
 const PUBLIC_PATHS = new Set([
@@ -180,6 +185,16 @@ export async function updateSession(request: NextRequest) {
 
     url.pathname = '/dashboard';
     url.search = '';
+    const errors = request.nextUrl.searchParams.getAll('error');
+    if (
+      (pathname === '/login' || pathname === '/forgot-password') &&
+      errors.length === 1 &&
+      errors[0] === 'callback'
+    ) {
+      url.pathname = '/auth/error';
+      if (pathname === '/forgot-password')
+        url.searchParams.set('flow', 'recovery');
+    }
 
     return withSession(NextResponse.redirect(url), response, sdkHeaders);
   }
@@ -189,9 +204,28 @@ export async function updateSession(request: NextRequest) {
     !isPublicPath(pathname) &&
     pathname !== '/accept'
   ) {
-    const { data, error } = await supabase.rpc('has_current_acceptance');
+    let result: PostgrestSingleResponse<boolean>;
+    try {
+      result = await supabase.rpc('has_current_acceptance');
+    } catch {
+      return withSession(unavailableResponse(request), response, sdkHeaders);
+    }
 
-    if (error) {
+    const { data, error } = result;
+    if (error && isExplicitSessionInvalid(error)) {
+      // Auth verified this user; block data without triggering a login loop.
+      const denied = pathname.startsWith('/api/')
+        ? NextResponse.json(
+            {
+              code: 'DATA_AUTHORIZATION_REJECTED',
+              error: DATA_AUTHORIZATION_MESSAGE,
+            },
+            { status: 401 },
+          )
+        : new NextResponse(DATA_AUTHORIZATION_MESSAGE, { status: 401 });
+      return withSession(denied, response, sdkHeaders);
+    }
+    if (error || typeof data !== 'boolean') {
       return withSession(unavailableResponse(request), response, sdkHeaders);
     }
 

@@ -18,6 +18,8 @@ import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 
+import { LegalLinks } from '@/components/legal-links';
+
 import { AUTH_INPUT_GROUP_CLASS_NAME } from '../auth.constants';
 import { PasswordField } from '../components/password-field';
 import { loginAction } from './login.action';
@@ -72,11 +74,11 @@ export const LoginForm = ({ providers }: LoginFormProps) => {
 
   return (
     <div className="space-y-6">
-      <header className="space-y-0">
-        <h1 className="typography--h1 font-semibold">Hola de nuevo.</h1>
+      <header className="space-y-2">
+        <h1 className="typography--h1 font-semibold">Hola de nuevo</h1>
 
         <p className="typography--body text-muted">
-          Qué bueno tenerte por aquí.
+          Inicia sesión para continuar organizando tus compromisos.
         </p>
       </header>
 
@@ -86,7 +88,12 @@ export const LoginForm = ({ providers }: LoginFormProps) => {
         validationBehavior="aria"
         onSubmit={handleSubmit(onSubmit)}
       >
-        <TextField fullWidth name="email" isInvalid={Boolean(errors.email)}>
+        <TextField
+          fullWidth
+          name="email"
+          isRequired
+          isInvalid={Boolean(errors.email)}
+        >
           <Label>Correo electrónico</Label>
 
           <InputGroup
@@ -111,21 +118,23 @@ export const LoginForm = ({ providers }: LoginFormProps) => {
           <FieldError>{errors.email?.message}</FieldError>
         </TextField>
 
-        <PasswordField
-          label="Contraseña"
-          registration={register('password')}
-          autoComplete="current-password"
-          placeholder="Tu contraseña"
-          error={errors.password?.message}
-          labelAction={
-            <Link
-              href="/forgot-password"
-              className="typography--body-sm font-medium text-accent hover:underline"
-            >
-              ¿La olvidaste?
-            </Link>
-          }
-        />
+        <div className="flex w-full flex-col gap-2">
+          <PasswordField
+            isRequired
+            label="Contraseña"
+            registration={register('password')}
+            autoComplete="current-password"
+            placeholder="Tu contraseña"
+            error={errors.password?.message}
+          />
+
+          <Link
+            href="/forgot-password"
+            className="typography--body-sm self-end font-medium text-accent hover:underline"
+          >
+            ¿Olvidaste tu contraseña?
+          </Link>
+        </div>
 
         <Button
           fullWidth
@@ -134,13 +143,13 @@ export const LoginForm = ({ providers }: LoginFormProps) => {
           size="lg"
           isDisabled={!isReady}
           isPending={isSubmitting}
-          className="rounded-xl"
+          className="mt-2 rounded-xl"
         >
           {({ isPending }) => (
             <>
               {isPending && <Spinner size="sm" color="current" />}
 
-              {isPending ? 'Ingresando…' : 'Iniciar sesión'}
+              {isPending ? 'Iniciando sesión…' : 'Iniciar sesión'}
             </>
           )}
         </Button>
@@ -152,7 +161,7 @@ export const LoginForm = ({ providers }: LoginFormProps) => {
             <Separator className="flex-1" />
 
             <span className="typography--body-xs shrink-0 text-muted">
-              o bien
+              o continúa con
             </span>
 
             <Separator className="flex-1" />
@@ -163,7 +172,7 @@ export const LoginForm = ({ providers }: LoginFormProps) => {
       )}
 
       <p className="typography--body-sm text-center text-muted">
-        ¿Aún no tienes cuenta?{' '}
+        ¿No tienes una cuenta?{' '}
         <Link
           href="/register"
           className="font-semibold text-accent hover:underline"
@@ -171,6 +180,10 @@ export const LoginForm = ({ providers }: LoginFormProps) => {
           Crear cuenta
         </Link>
       </p>
+
+      <footer className="border-t border-border pt-4">
+        <LegalLinks compact />
+      </footer>
     </div>
   );
 };

@@ -96,6 +96,9 @@ test('known installments preserve contractual amounts through payment and settle
   await expect(
     history.getByText('$3.300.000,49', { exact: true }),
   ).toBeVisible();
+  await expect(history.getByRole('listitem').first()).toContainText(
+    'Liquidación del crédito',
+  );
   await page.goto('/obligations?view=credits');
   const closed = page.getByRole('link', { name: /Equipo a cuotas/ });
   await expect(closed).toContainText('Sin cuotas pendientes');
@@ -106,6 +109,9 @@ test('known installments preserve contractual amounts through payment and settle
   await expect(closed).toContainText('Cuotas pagadas · 5 de 24');
   await closed.click();
   await expect(page).toHaveURL(creditUrl);
+  await expect(history.getByRole('listitem').first()).toContainText(
+    'Liquidación del crédito',
+  );
 });
 
 test('an unpaid known credit can change its amount but not its mode', async ({

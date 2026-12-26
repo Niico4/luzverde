@@ -13,6 +13,7 @@ interface IncomeHeaderActionsProps {
     id: string;
     title: string;
     received: boolean;
+    editRevision: string;
     isSeriesRoot: boolean;
   };
   back: string;
@@ -27,7 +28,11 @@ export const IncomeHeaderActions = ({
   const canDelete = !income.isSeriesRoot;
 
   const handleDelete = async () => {
-    const result = await deleteIncomeAction(income.id, income.received);
+    const result = await deleteIncomeAction({
+      id: income.id,
+      expectedRevision: income.editRevision,
+      confirmReceived: income.received,
+    });
 
     if (result.status === 'success') {
       toast.success('Ingreso eliminado correctamente.');
@@ -66,6 +71,15 @@ export const IncomeHeaderActions = ({
           : undefined
       }
       deleteAction={canDelete ? handleDelete : undefined}
+      deleteRecovery={
+        canDelete
+          ? {
+              currentHref: `/incomes/${income.id}` as Route,
+              currentLabel: 'Consultar ingreso vigente (nueva pestaña)',
+              reloadLabel: 'Descartar confirmación y recargar versión vigente',
+            }
+          : undefined
+      }
     />
   );
 };

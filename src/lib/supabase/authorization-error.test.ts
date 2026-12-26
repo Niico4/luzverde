@@ -35,6 +35,7 @@ describe('Data API authorization errors', () => {
   });
   it.each([
     ['PT401', 'SESSION_INVALID', 'session-invalid'],
+    ['PT403', 'LEGAL_ACCEPTANCE_REQUIRED', 'legal-acceptance-required'],
     ['42501', 'AUTH_REQUIRED', 'session-invalid'],
     ['PGRST301', 'Invalid JWT', 'credential-rejected'],
     ['PGRST303', 'Invalid claims', 'credential-rejected'],
@@ -60,6 +61,8 @@ describe('Data API authorization errors', () => {
   it.each([
     { code: '42501', message: 'permission denied for table incomes' },
     { code: 'PT401', message: 'UNRELATED' },
+    { code: 'PT403', message: 'UNRELATED' },
+    { code: '42501', message: 'LEGAL_ACCEPTANCE_REQUIRED' },
     { code: '57014', message: 'statement timeout' },
     { code: 'XX000', message: 'internal error' },
     new TypeError('fetch failed'),

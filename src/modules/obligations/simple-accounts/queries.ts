@@ -15,6 +15,8 @@ import {
   paymentRowSchema,
 } from '@/modules/finance/read-contracts';
 
+import { ACCOUNT_HISTORY_PAGE_SIZE } from './history-pagination';
+
 const rescheduleRowSchema = z.object({
   id: z.guid(),
   simple_account_id: z.guid(),
@@ -30,59 +32,185 @@ const rescheduleRowSchema = z.object({
   Database['public']['Tables']['rescheduling_records']['Row']
 >;
 
-export async function getAccountDetail(accountId: string) {
+async function accountLookup(accountId: string) {
+  if (!accountRowSchema.shape.id.safeParse(accountId).success) return null;
+
   const supabase = await createSupabaseServerClient();
+  return { supabase, query: supabase.from('simple_accounts_decimal') };
+}
 
-  const [categories, accountResult, paymentsResult, reschedulesResult] =
-    await Promise.all([
-      loadCategories(supabase),
+export async function getAccountTitle(accountId: string) {
+  const lookup = await accountLookup(accountId);
+  if (!lookup) return null;
 
-      supabase
-        .from('simple_accounts_decimal')
-        .select('*')
-        .eq('id', accountId)
-        .maybeSingle(),
+  const result = await lookup.query
+    .select('title')
+    .eq('id', accountId)
+    .maybeSingle();
 
-      supabase
-        .from('payments_decimal')
-        .select('*')
-        .eq('simple_account_id', accountId)
-        .order('business_date', { ascending: false }),
+  return readResult(result, 'cargar el título de la cuenta')?.title ?? null;
+}
 
-      supabase
-        .from('rescheduling_records')
-        .select('*')
-        .eq('simple_account_id', accountId)
-        .order('created_at', { ascending: false }),
-    ]);
+async function readAccount(
+  query: NonNullable<Awaited<ReturnType<typeof accountLookup>>>['query'],
+  accountId: string,
+) {
+  const accountResult = await query
+    .select('*')
+    .eq('id', accountId)
+    .maybeSingle();
 
-  const account = accountRowSchema
+  return accountRowSchema
     .nullable()
     .parse(readResult(accountResult, 'cargar la cuenta'));
+}
 
-  const payments = paymentRowSchema
-    .array()
-    .parse(readResult(paymentsResult, 'cargar los pagos de la cuenta'));
+export async function getAccountForEdit(accountId: string) {
+  const lookup = await accountLookup(accountId);
+  if (!lookup) return null;
 
-  const reschedules = rescheduleRowSchema
-    .array()
-    .parse(readResult(reschedulesResult, 'cargar las reprogramaciones'));
-
+  const { supabase, query } = lookup;
+  const account = await readAccount(query, accountId);
   if (!account) return null;
+
+  const [payments, reschedules, categoryOptions] = await Promise.all([
+    supabase
+      .from('payments_decimal')
+      .select('id')
+      .eq('simple_account_id', accountId)
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from('rescheduling_records')
+      .select('id')
+      .eq('simple_account_id', accountId)
+      .limit(1)
+      .maybeSingle(),
+    getCategoryOptions('SIMPLE_ACCOUNT', account.category_id),
+  ]);
+
+  return {
+    account: {
+      ...account,
+      category:
+        categoryOptions.find(({ id }) => id === account.category_id) ?? null,
+    },
+    categoryOptions,
+    hasPayments: readResult(payments, 'comprobar los pagos') !== null,
+    hasReschedules:
+      readResult(reschedules, 'comprobar las reprogramaciones') !== null,
+  };
+}
+
+export async function getAccountDetail(
+  accountId: string,
+  {
+    paymentsPage,
+    reschedulesPage,
+    movement,
+  }: {
+    paymentsPage: number;
+    reschedulesPage: number;
+    movement?: string;
+  },
+) {
+  const lookup = await accountLookup(accountId);
+  if (!lookup) return null;
+
+  const { supabase, query } = lookup;
+  const account = await readAccount(query, accountId);
+  if (!account) return null;
+  if (movement && z.guid().safeParse(movement).success) {
+    const target = readResult(
+      await supabase
+        .from('payments_decimal')
+        .select('id,business_date,recorded_at')
+        .eq('simple_account_id', accountId)
+        .eq('id', movement)
+        .maybeSingle(),
+      'buscar el movimiento',
+    );
+    if (target) {
+      const { business_date: day, recorded_at: recorded, id } = target;
+      const newer = await supabase
+        .from('payments_decimal')
+        .select('id', { count: 'exact', head: true })
+        .eq('simple_account_id', accountId)
+        .or(
+          `business_date.gt.${day},and(business_date.eq.${day},recorded_at.gt.${recorded}),and(business_date.eq.${day},recorded_at.eq.${recorded},id.gt.${id})`,
+        );
+      readResult(newer, 'localizar la página del movimiento');
+      paymentsPage =
+        Math.floor(
+          historyCount.parse(newer.count) / ACCOUNT_HISTORY_PAGE_SIZE,
+        ) + 1;
+    }
+  }
+
+  const [categories, payments, reschedules] = await Promise.all([
+    loadCategories(supabase),
+    readHistoryPage(
+      paymentsPage,
+      (from, to) =>
+        supabase
+          .from('payments_decimal')
+          .select('*', { count: 'exact' })
+          .eq('simple_account_id', accountId)
+          .order('business_date', { ascending: false })
+          .order('recorded_at', { ascending: false })
+          .order('id', { ascending: false })
+          .range(from, to),
+      paymentRowSchema.array(),
+      'cargar los pagos de la cuenta',
+    ),
+    readHistoryPage(
+      reschedulesPage,
+      (from, to) =>
+        supabase
+          .from('rescheduling_records')
+          .select('*', { count: 'exact' })
+          .eq('simple_account_id', accountId)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .range(from, to),
+      rescheduleRowSchema.array(),
+      'cargar las reprogramaciones',
+    ),
+  ]);
 
   return {
     account: withCategory(account, categories),
-    payments: payments.map((payment) => ({
-      ...payment,
-      account_type: account.type,
-      account_title: account.title,
-      credit_title: null,
-    })),
+    payments,
     reschedules,
-    categoryOptions: await getCategoryOptions(
-      'SIMPLE_ACCOUNT',
-      account.category_id,
-    ),
+  };
+}
+
+const historyCount = z.int().nonnegative();
+
+async function readHistoryPage<T>(
+  page: number,
+  query: (
+    from: number,
+    to: number,
+  ) => PromiseLike<{
+    data: unknown;
+    status: number;
+    error: { code: string } | null;
+    count: number | null;
+  }>,
+  schema: z.ZodType<T>,
+  operation: string,
+) {
+  const offset = (page - 1) * ACCOUNT_HISTORY_PAGE_SIZE;
+  let result = await query(offset, offset + ACCOUNT_HISTORY_PAGE_SIZE - 1);
+  if (page > 1 && result.status === 416 && result.error?.code === 'PGRST103') {
+    page = 1;
+    result = await query(0, ACCOUNT_HISTORY_PAGE_SIZE - 1);
+  }
+  return {
+    rows: schema.parse(readResult(result, operation)),
+    page,
+    total: historyCount.parse(result.count),
   };
 }
 

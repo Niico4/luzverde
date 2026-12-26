@@ -3,9 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GET } from './route';
 
-const { exchange, clear } = vi.hoisted(() => ({
+const { exchange, clear, verifyOtp, getClaims } = vi.hoisted(() => ({
   exchange: vi.fn(),
   clear: vi.fn(),
+  verifyOtp: vi.fn(),
+  getClaims: vi.fn(),
 }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/modules/auth/origin', () => ({
@@ -17,7 +19,7 @@ vi.mock('@/modules/emails/welcome.service', () => ({
 }));
 vi.mock('@/lib/supabase/server', () => ({
   createSupabaseServerClient: async () => ({
-    auth: { exchangeCodeForSession: exchange },
+    auth: { exchangeCodeForSession: exchange, verifyOtp, getClaims },
   }),
 }));
 
@@ -47,4 +49,26 @@ describe('OAuth callback logout notice', () => {
     );
     expect(clear).not.toHaveBeenCalled();
   });
+});
+
+it('does not issue a recovery marker if claims cannot be verified after the OTP exchange', async () => {
+  verifyOtp.mockResolvedValue({
+    data: { session: { access_token: 'fixture' } },
+    error: null,
+  });
+  getClaims.mockResolvedValue({ data: null, error: { status: 503 } });
+  const response = await GET(
+    new NextRequest(
+      'http://localhost/auth/callback?type=recovery&token_hash=fixture',
+    ),
+  );
+  expect(verifyOtp).toHaveBeenCalledExactlyOnceWith({
+    type: 'recovery',
+    token_hash: 'fixture',
+  });
+  expect(getClaims).toHaveBeenCalledExactlyOnceWith('fixture');
+  expect(response.headers.get('location')).toBe(
+    'http://localhost/forgot-password?error=callback',
+  );
+  expect(response.cookies.has('luzverde-recovery')).toBe(false);
 });

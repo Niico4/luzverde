@@ -97,7 +97,7 @@ function buildAgenda(snapshot: AgendaSnapshot, days: string[]) {
         type: payment.account_type === 'ACCOUNT_RECEIVABLE' ? 'Cobro' : 'Pago',
         title: payment.account_title ?? payment.credit_title ?? 'Movimiento',
         date: payment.business_date,
-        href: `${href}#movimiento-${payment.id}`,
+        href: `${href}${payment.simple_account_id ? `?movement=${payment.id}` : ''}#movimiento-${payment.id}`,
         amount: payment.amount,
         description: 'Registrado',
         overdue: false,

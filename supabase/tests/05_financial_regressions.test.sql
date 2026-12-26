@@ -100,20 +100,41 @@ select is((select initial_due_date from public.simple_accounts where id = :'acco
 
 select public.create_simple_account('Editable', null, null, null, 'ACCOUNT_PAYABLE', 10,
   public.current_business_date()+10, 0, null, gen_random_uuid()) as editable \gset
-select public.reschedule_simple_account(:'editable',public.current_business_date()+20,null,gen_random_uuid());
-select lives_ok(format(
-  $$select public.update_simple_account(%L,'Editada',null,null,null,'ACCOUNT_PAYABLE',10,
-    public.current_business_date()+20)$$, :'editable'), 'metadata edit after reschedule works');
+select public.update_simple_account(:'editable','Antes',null,null,null,'ACCOUNT_RECEIVABLE',12,
+  public.current_business_date()+10);
+select ok((select type='ACCOUNT_RECEIVABLE' and initial_amount=12 and remaining_balance=12
+  from public.simple_accounts where id=:'editable'), 'ordinary edit can change type and amount');
+select public.reschedule_simple_account(:'editable',public.current_business_date()+20,'Acuerdo',gen_random_uuid()) as editable_history \gset
 select throws_ok(format(
-  $$select public.update_simple_account(%L,'Editada',null,null,null,'ACCOUNT_PAYABLE',10,
+  $$select public.update_simple_account(%L,'Editada',null,null,null,'ACCOUNT_RECEIVABLE',11,
+    public.current_business_date()+20)$$, :'editable'),
+  'P0001','RESCHEDULED_ACCOUNT_TERMS_IMMUTABLE','cannot change amount after rescheduling');
+select throws_ok(format(
+  $$select public.update_simple_account(%L,'Editada',null,null,null,'ACCOUNT_PAYABLE',12,
+    public.current_business_date()+20)$$, :'editable'),
+  'P0001','RESCHEDULED_ACCOUNT_TERMS_IMMUTABLE','cannot change type after rescheduling');
+select public.create_category('Metadatos de cuenta', 'SIMPLE_ACCOUNT') as edit_category \gset
+select lives_ok(format(
+  $$select public.update_simple_account(%L,'Editada','Descripción','Contraparte',%L,'ACCOUNT_RECEIVABLE',12,
+    public.current_business_date()+20)$$, :'editable', :'edit_category'), 'metadata edit after reschedule works');
+select ok((select title='Editada' and description='Descripción' and counterparty_name='Contraparte'
+  and category_id=:'edit_category'::uuid
+  and type='ACCOUNT_RECEIVABLE' and initial_amount=12 and remaining_balance=12 and state='rescheduled'
+  and initial_due_date=public.current_business_date()+10 and due_date=public.current_business_date()+20
+  from public.simple_accounts where id=:'editable'), 'metadata edit preserves financial conditions and dates');
+select ok((select reason='Acuerdo' and previous_due_date=public.current_business_date()+10
+  and new_due_date=public.current_business_date()+20 from public.rescheduling_records
+  where id=:'editable_history'), 'the original reschedule record survives the edit');
+select throws_ok(format(
+  $$select public.update_simple_account(%L,'Editada',null,null,null,'ACCOUNT_RECEIVABLE',12,
     public.current_business_date()+10)$$, :'editable'),
   'P0001','USE_RESCHEDULE_FOR_DUE_DATE_CHANGE','ordinary edit cannot restore initial due date');
 
 select public.create_income('Ingreso tardío',null,null,20,public.current_business_date()-5,
   false,null,false,:'income_key') as income \gset
-select public.receive_income(:'income');
+select public.receive_income(:'income', '20.00', gen_random_uuid());
 select public.update_income(:'income','Editado',null,null,20, public.current_business_date()+5,
-  false,null,true);
+  false,null,'2',true);
 select is((select received_business_date from public.incomes where id = :'income'),
   public.current_business_date(), 'edit never substitutes scheduled date for actual cash date');
 select throws_ok(
@@ -123,14 +144,14 @@ select throws_ok(
 
 select public.create_income('Mensual',null,null,100,'2028-01-31',true,'MONTHLY',false,
   gen_random_uuid()) as monthly \gset
-select public.update_income(:'monthly','Raíz editada',null,null,100,'2028-07-20',true,'MONTHLY',false);
+select public.update_income(:'monthly','Raíz editada',null,null,100,'2028-07-20',true,'MONTHLY','1',false);
 reset role;
 select public.generate_recurring_incomes('2028-02-29',0,:'owner');
 select is((select generated_through from public.incomes where id = :'monthly'),
   date '2028-02-29', 'moving the root before the first generation does not advance the cursor');
 set local role authenticated;
 select id as february from public.incomes where parent_recurring_id = :'monthly' \gset
-select public.update_income(:'february','Fecha editada',null,null,100,'2028-07-20',true,'MONTHLY',false);
+select public.update_income(:'february','Fecha editada',null,null,100,'2028-07-20',true,'MONTHLY','1',false);
 reset role;
 select public.generate_recurring_incomes('2028-03-31',0,:'owner');
 select is((select array[root.recurrence_anchor, child.generated_period, child.scheduled_date]
@@ -150,8 +171,8 @@ select public.generate_recurring_incomes(public.current_business_date(),14,:'own
 set local role authenticated;
 select id as child from public.incomes where parent_recurring_id = :'weekly'
   and scheduled_date = public.current_business_date() \gset
-select public.receive_income(:'child');
-select throws_ok(format('select public.delete_income(%L,true)', :'weekly'),
+select public.receive_income(:'child', (select amount::text from public.incomes where id=:'child'), gen_random_uuid());
+select throws_ok(format('select public.delete_income(%L,%L,true)', :'weekly', '1'),
   'P0001','END_INCOME_RECURRENCE_FIRST','deleting cash is not the series-ending operation');
 select public.end_income_recurrence(:'weekly');
 select public.end_income_recurrence(:'weekly');
@@ -163,16 +184,23 @@ select is((select count(*) from public.incomes where parent_recurring_id in (:'w
   0::bigint,'terminated series cannot regenerate under either root');
 
 set local role authenticated;
-select throws_ok(format('select public.delete_income(%L,false)', :'weekly'),
+select throws_ok(format('select public.delete_income(%L,%L,false)', :'weekly', '2'),
   'P0001','RECEIVED_INCOME_REQUIRES_CONFIRMATION','a stopped root still requires cash deletion confirmation');
-select public.delete_income(:'weekly',true);
+select public.delete_income(:'weekly','2',true);
 select is((select sum(amount) from public.incomes where id in (:'weekly', :'child')),100::numeric,
   'deleting the former root preserves the other received occurrence');
 select is((select details->>'received_business_date' from public.financial_events
   where entity_id = :'weekly' and event_type = 'INCOME_DELETED'),
   (public.current_business_date()-7)::text,'cash deletion preserves the original movement date in the audit trail');
+select is((select details->>'edit_revision' from public.financial_events
+  where entity_id = :'weekly' and event_type = 'INCOME_DELETED'),
+  '2','cash deletion audits the confirmed revision');
 
 select set_config('request.jwt.claims',json_build_object('sub',:'stranger','session_id',:'stranger_session','role','authenticated')::text,true);
+select throws_ok(format(
+  $$select public.update_simple_account(%L,'Ajena',null,null,null,'ACCOUNT_RECEIVABLE',12,
+    public.current_business_date()+20)$$, :'editable'),
+  'P0001','SIMPLE_ACCOUNT_NOT_FOUND','another user cannot edit the account');
 select is(jsonb_array_length(public.get_finance_snapshot()->'payments'),0,
   'snapshot is filtered by caller RLS');
 select set_config('request.jwt.claims',json_build_object('sub',:'owner','session_id',:'owner_session','role','authenticated')::text,true);
@@ -245,6 +273,11 @@ select is((select p->>'credit_id' from jsonb_array_elements(:'overview'::jsonb->
 select is((select p->>'amount' from jsonb_array_elements(:'overview'::jsonb->'payments') p
   where p->>'id'=:'settlement'),'90.00','agenda keeps the actual settlement amount');
 
+select public.pay_simple_account(:'editable',1,gen_random_uuid());
+select throws_ok(format(
+  $$select public.update_simple_account(%L,'Bloqueada',null,null,null,'ACCOUNT_RECEIVABLE',12,
+    public.current_business_date()+20)$$, :'editable'),
+  'P0001','SIMPLE_ACCOUNT_HAS_PAYMENTS','metadata edit is rejected after a payment');
 select set_config('request.jwt.claims',json_build_object('sub',:'stranger','session_id',:'stranger_session','role','authenticated')::text,true);
 select is(public.get_finance_overview_snapshot()->'registered',
   '{"inflow":"0","outflow":"0"}'::jsonb,'empty account sees zero exact totals, without another user''s history');

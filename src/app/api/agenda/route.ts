@@ -6,7 +6,6 @@ import {
   AuthUnavailableError,
   verifyIdentity,
 } from '@/modules/auth/identity';
-import { getSessionUser } from '@/modules/auth/session';
 import { getAgendaMonday } from '@/modules/finance/agenda-contracts';
 import { getAgendaWeek } from '@/modules/finance/queries';
 
@@ -24,11 +23,15 @@ function invalidSessionResponse() {
   );
 }
 
+async function verifyCurrentIdentity() {
+  const supabase = await createSupabaseServerClient();
+
+  return verifyIdentity(() => supabase.auth.getUser());
+}
+
 async function isSessionInvalid(): Promise<boolean> {
   try {
-    const supabase = await createSupabaseServerClient();
-
-    const identity = await verifyIdentity(() => supabase.auth.getUser());
+    const identity = await verifyCurrentIdentity();
 
     return identity.status === 'unauthenticated';
   } catch {
@@ -41,9 +44,13 @@ export async function GET(request: Request) {
   const week = new URL(request.url).searchParams.get('week');
 
   try {
-    const user = await getSessionUser();
+    const identity = await verifyCurrentIdentity();
 
-    if (!user) {
+    if (identity.status === 'unavailable') {
+      throw new AuthUnavailableError();
+    }
+
+    if (identity.status === 'unauthenticated') {
       return invalidSessionResponse();
     }
 
@@ -65,6 +72,12 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     if (error instanceof DataAuthorizationError) {
+      if (error.reason === 'legal-acceptance-required') {
+        return Response.json(
+          { code: 'LEGAL_ACCEPTANCE_REQUIRED' },
+          { status: 403, headers },
+        );
+      }
       if (await isSessionInvalid()) {
         return invalidSessionResponse();
       }

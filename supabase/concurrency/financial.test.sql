@@ -141,6 +141,39 @@ select is((select n from extensions.dblink('finance_a',format(
   'select count(*) from public.payments where user_id = %L', :'owner')) as t(n bigint)),
   2::bigint,'only the winning account payment and effective settlement were recorded');
 
+select id as editable_credit from extensions.dblink('finance_a',
+  $$select public.create_credit('Edición concurrente',null,null,null,100,0,'PERIODIC',2,
+    public.current_business_date(),public.current_business_date()+10)$$) as t(id uuid) \gset
+select id as editable_installment from extensions.dblink('finance_a', format(
+  'select id from public.installments where credit_id=%L and installment_number=1',
+  :'editable_credit')) as t(id uuid) \gset
+select format($$select public.update_credit(%L,'Editado',null,null,null,100,0,'PERIODIC',2,
+  public.current_business_date(),public.current_business_date()+10)$$, :'editable_credit')
+  as edit_sql \gset
+select extensions.dblink_exec('finance_a','begin; set local role authenticated');
+select id from extensions.dblink('finance_a', :'edit_sql') as t(id uuid);
+select extensions.dblink_send_query('finance_b', format(
+  'select public.pay_installment(%L,gen_random_uuid())', :'editable_installment'));
+select ok(pg_temp.wait_for_finance_b_lock(),'payment waits for the metadata edit to commit');
+select extensions.dblink_exec('finance_a','commit');
+select id as edited_credit_payment from extensions.dblink_get_result('finance_b') as t(id uuid) \gset
+select * from extensions.dblink_get_result('finance_b') as t(id uuid);
+select is((select installment_id from extensions.dblink('finance_a',format(
+  'select installment_id from public.payments where id=%L', :'edited_credit_payment')) as t(installment_id uuid)),
+  :'editable_installment'::uuid,'payment still references the original installment after metadata edit');
+
+select extensions.dblink_exec('finance_a','begin; set local role authenticated');
+select id from extensions.dblink('finance_a', format(
+  $$select public.pay_installment(id,gen_random_uuid()) from public.installments
+    where credit_id=%L and installment_number=2$$, :'editable_credit')) as t(id uuid);
+select extensions.dblink_send_query('finance_b', :'edit_sql');
+select ok(pg_temp.wait_for_finance_b_lock(),'metadata edit waits while the final payment holds the credit lock');
+select extensions.dblink_exec('finance_a','commit');
+select * from extensions.dblink_get_result('finance_b',false) as t(id uuid);
+select alike(extensions.dblink_error_message('finance_b'),'%CREDIT_NOT_EDITABLE%',
+  'metadata edit observes the credit closed by the winning payment');
+select * from extensions.dblink_get_result('finance_b',false) as t(id uuid);
+
 select gen_random_uuid() as known_payment_key \gset
 select id as known_credit from extensions.dblink('finance_a',
   $$select public.create_credit('Carrera conocida',null,null,null,null,null,null,2,
@@ -163,6 +196,85 @@ select * from extensions.dblink_get_result('finance_b') as t(id uuid);
 select is((select amount from extensions.dblink('finance_a',format(
   'select sum(amount) from public.payments where installment_id=%L', :'known_installment')) as t(amount numeric)),
   50.49::numeric,'known installment generates one exact outflow under contention');
+
+select format($$select public.update_credit(%L,'No editable',null,null,null,null,null,null,2,
+  public.current_business_date(),public.current_business_date()+10,'KNOWN',50.49)$$,
+  :'known_credit') as known_edit_sql \gset
+select throws_ok(format($$select * from extensions.dblink('finance_b', %L) as t(id uuid)$$,
+  :'known_edit_sql'), 'P0001', 'CREDIT_HAS_PAYMENTS', 'metadata edit cannot bypass payment history');
+
+select * from extensions.dblink('finance_a', $sql$
+  select public.create_income('Recepción concurrente',null,null,10.49,public.current_business_date()),
+         public.create_income('Edición primero',null,null,10.49,public.current_business_date())
+$sql$) as t(receipt_income uuid, edited_income uuid) \gset
+select gen_random_uuid() as receipt_key \gset
+select format('select public.receive_income(%L,''10.49'',%L)', :'receipt_income', :'receipt_key') as receipt_sql,
+  format('select public.update_income(%L,''Editado'',null,null,20,public.current_business_date(),false,null,''1'')', :'edited_income') as edit_pending_sql,
+  format('select public.receive_income(%L,''10.49'',gen_random_uuid())', :'edited_income') as stale_receipt_sql
+\gset
+select extensions.dblink_exec('finance_a','begin; set local role authenticated');
+select id from extensions.dblink('finance_a', :'receipt_sql') as t(id uuid);
+select extensions.dblink_send_query('finance_b', :'receipt_sql');
+select ok(pg_temp.wait_for_finance_b_lock(),'same receipt key waits for the first confirmation');
+select extensions.dblink_exec('finance_a','commit');
+select is((select id from extensions.dblink_get_result('finance_b') as t(id uuid)),
+  :'receipt_income'::uuid, 'same key replays committed receipt');
+select * from extensions.dblink_get_result('finance_b') as t(id uuid);
+
+-- Use a fresh pending row so the second key waits on the row, not a prior receipt.
+select id as distinct_income from extensions.dblink('finance_a',
+  $$select public.create_income('Llaves distintas',null,null,10.49,public.current_business_date())$$) as t(id uuid) \gset
+select format('select public.receive_income(%L,''10.49'',gen_random_uuid())', :'distinct_income') as distinct_sql \gset
+select extensions.dblink_exec('finance_a','begin; set local role authenticated');
+select id from extensions.dblink('finance_a', :'distinct_sql') as t(id uuid);
+select extensions.dblink_send_query('finance_b', :'distinct_sql');
+select ok(pg_temp.wait_for_finance_b_lock(),'different receipt key waits on the income');
+select extensions.dblink_exec('finance_a','commit');
+select * from extensions.dblink_get_result('finance_b',false) as t(id uuid);
+select alike(extensions.dblink_error_message('finance_b'),'%INCOME_ALREADY_RECEIVED%',
+  'different key cannot claim the committed receipt');
+select * from extensions.dblink_get_result('finance_b',false) as t(id uuid);
+
+select id as receive_first_income from extensions.dblink('finance_a',
+  $$select public.create_income('Recepción primero',null,null,10.49,public.current_business_date())$$) as t(id uuid) \gset
+select format('select public.receive_income(%L,''10.49'',gen_random_uuid())', :'receive_first_income') as receive_first_sql,
+  format('select public.update_income(%L,''Editado'',null,null,20,public.current_business_date(),false,null,''1'')', :'receive_first_income') as edit_after_sql \gset
+select extensions.dblink_exec('finance_a','begin; set local role authenticated');
+select id from extensions.dblink('finance_a', :'receive_first_sql') as t(id uuid);
+select extensions.dblink_send_query('finance_b', :'edit_after_sql');
+select ok(pg_temp.wait_for_finance_b_lock(),'editing waits while receiving holds the row');
+select extensions.dblink_exec('finance_a','commit');
+select * from extensions.dblink_get_result('finance_b',false) as t(id uuid);
+select alike(extensions.dblink_error_message('finance_b'),'%INCOME_EDIT_CONFLICT%',
+  'pending edit cannot overwrite a newly received income');
+select * from extensions.dblink_get_result('finance_b',false) as t(id uuid);
+
+select extensions.dblink_exec('finance_a','begin; set local role authenticated');
+select id from extensions.dblink('finance_a', :'edit_pending_sql') as t(id uuid);
+select extensions.dblink_send_query('finance_b', :'stale_receipt_sql');
+select ok(pg_temp.wait_for_finance_b_lock(),'receiving waits while editing holds the row');
+select extensions.dblink_exec('finance_a','commit');
+select * from extensions.dblink_get_result('finance_b',false) as t(id uuid);
+select alike(extensions.dblink_error_message('finance_b'),'%INCOME_AMOUNT_CHANGED%',
+  'waiting confirmation compares against the newly committed amount');
+select * from extensions.dblink_get_result('finance_b',false) as t(id uuid);
+select is((select n from extensions.dblink('finance_a', format(
+  'select count(*) from public.financial_events where user_id=%L and event_type=''INCOME_RECEIVED''', :'owner'))
+  as t(n bigint)), 3::bigint, 'three winning receipts create three events in total');
+
+select format('select public.update_income(%L,''Ganador'',null,null,30,public.current_business_date(),false,null,''2'')', :'edited_income') as winner_edit,
+  format('select public.update_income(%L,''Desactualizado'',null,null,40,public.current_business_date(),false,null,''2'')', :'edited_income') as stale_edit \gset
+select extensions.dblink_exec('finance_a','begin; set local role authenticated');
+select id from extensions.dblink('finance_a', :'winner_edit') as t(id uuid);
+select extensions.dblink_send_query('finance_b', :'stale_edit');
+select ok(pg_temp.wait_for_finance_b_lock(),'second editor waits for the same row');
+select extensions.dblink_exec('finance_a','commit');
+select * from extensions.dblink_get_result('finance_b',false) as t(id uuid);
+select alike(extensions.dblink_error_message('finance_b'),'%INCOME_EDIT_CONFLICT%','second editor cannot overwrite first');
+select * from extensions.dblink_get_result('finance_b',false) as t(id uuid);
+select is((select amount from extensions.dblink('finance_a',format(
+  'select amount from public.incomes where id=%L', :'edited_income')) as t(amount numeric)),
+  30::numeric,'winner amount survives');
 
 select id as series from extensions.dblink('finance_a',
   $$select public.create_income('Serie concurrente',null,null,100.25,
@@ -205,7 +317,7 @@ select id as pending_series from extensions.dblink('finance_a',
 select extensions.dblink_exec('finance_a','begin; set local role authenticated');
 select id from extensions.dblink('finance_a', format(
   $$select public.update_income(%L,'Serie editada',null,null,12.25,
-    public.current_business_date()+1,true,'WEEKLY')$$, :'pending_series')) as t(id uuid);
+    public.current_business_date()+1,true,'WEEKLY','1')$$, :'pending_series')) as t(id uuid);
 select extensions.dblink_exec('finance_b','begin; set local role authenticated');
 select extensions.dblink_send_query('finance_b','select public.refresh_my_financial_state()');
 select ok(pg_temp.wait_for_finance_b_lock(),'individual refresh waits for an edit on a pending root');
@@ -221,9 +333,34 @@ select is((select n from extensions.dblink('finance_b',format(
   'generation uses edited terms on the original calendar');
 select extensions.dblink_exec('finance_b','rollback');
 
+select format($$select public.update_income(%L,'Después de generar',null,null,15,
+  public.current_business_date()+1,true,'WEEKLY','2')$$, :'pending_series') as edit_after_generation \gset
+select extensions.dblink_exec('finance_a','begin; set local role authenticated');
+select * from extensions.dblink('finance_a','select public.refresh_my_financial_state()') as t(result jsonb);
+select extensions.dblink_send_query('finance_b', :'edit_after_generation');
+select ok(pg_temp.wait_for_finance_b_lock(),'edit waits for generation on the same root');
+select extensions.dblink_exec('finance_a','commit');
+select is((select id from extensions.dblink_get_result('finance_b') as t(id uuid)),
+  :'pending_series'::uuid,'committed cursor changes do not cause an edit conflict');
+select * from extensions.dblink_get_result('finance_b') as t(id uuid);
+select format($$select public.update_income(%L,'Serie abierta',null,null,20,
+  public.current_business_date()+1,true,'WEEKLY','3')$$, :'pending_series') as edit_before_close \gset
 select extensions.dblink_exec('finance_a','begin; set local role authenticated');
 select * from extensions.dblink('finance_a', format(
   'select public.end_income_recurrence(%L)::text', :'pending_series')) as t(result text);
+select extensions.dblink_send_query('finance_b', :'edit_before_close');
+select ok(pg_temp.wait_for_finance_b_lock(),'edit waits for finalization on the same root');
+select extensions.dblink_exec('finance_a','commit');
+select * from extensions.dblink_get_result('finance_b',false) as t(id uuid);
+select alike(extensions.dblink_error_message('finance_b'),'%INCOME_NOT_FOUND%','a stale edit cannot write a future root deleted by finalization');
+select * from extensions.dblink_get_result('finance_b',false) as t(id uuid);
+
+select id as closing_series from extensions.dblink('finance_a',
+  $$select public.create_income('Serie por cerrar',null,null,10,
+    public.current_business_date(),true,'WEEKLY')$$) as t(id uuid) \gset
+select extensions.dblink_exec('finance_a','begin; set local role authenticated');
+select * from extensions.dblink('finance_a', format(
+  'select public.end_income_recurrence(%L)::text', :'closing_series')) as t(result text);
 select extensions.dblink_exec('finance_b','begin; set local role authenticated');
 select extensions.dblink_send_query('finance_b','select public.refresh_my_financial_state()');
 select ok(pg_temp.wait_for_finance_b_lock(),'individual refresh waits for an end operation on a pending root');
@@ -233,6 +370,86 @@ select is((select (result->>'incomes_generated')::int
   'READ COMMITTED recheck skips the ended series');
 select * from extensions.dblink_get_result('finance_b') as t(result jsonb);
 select extensions.dblink_exec('finance_b','rollback');
+
+select id as receipt_series from extensions.dblink('finance_a',
+  $$select public.create_income('Serie de recepción',null,null,10,
+    public.current_business_date()-14,true,'WEEKLY')$$) as t(id uuid) \gset
+select * from extensions.dblink('finance_a','select public.refresh_my_financial_state()') as t(result jsonb);
+select id as receipt_child from extensions.dblink('finance_a',format(
+  'select id from public.incomes where parent_recurring_id=%L and scheduled_date=public.current_business_date()',
+  :'receipt_series')) as t(id uuid) \gset
+select extensions.dblink_exec('finance_a','begin; set local role authenticated');
+select id from extensions.dblink('finance_a',format(
+  'select public.receive_income(%L,''10.00'',gen_random_uuid())', :'receipt_child')) as t(id uuid);
+select extensions.dblink_send_query('finance_b',format(
+  'select public.end_income_recurrence(%L)', :'receipt_series'));
+select ok(pg_temp.wait_for_finance_b_lock(),'close waits for the pending child receipt');
+select extensions.dblink_exec('finance_a','commit');
+select * from extensions.dblink_get_result('finance_b') as t(result jsonb);
+select * from extensions.dblink_get_result('finance_b') as t(result jsonb);
+select ok((select preserved from extensions.dblink('finance_a',format(
+  'select state=''received'' and parent_recurring_id is null and not is_recurring and edit_revision=3
+   from public.incomes where id=%L', :'receipt_child')) as t(preserved boolean)),
+  'close preserves a child received while it waited');
+
+select id as close_first from extensions.dblink('finance_a',
+  $$select public.create_income('Cierre primero',null,null,10,
+    public.current_business_date()-7,true,'WEEKLY')$$) as t(id uuid) \gset
+select * from extensions.dblink('finance_a','select public.refresh_my_financial_state()') as t(result jsonb);
+select id as removed_child from extensions.dblink('finance_a',format(
+  'select id from public.incomes where parent_recurring_id=%L and scheduled_date=public.current_business_date()',
+  :'close_first')) as t(id uuid) \gset
+select extensions.dblink_exec('finance_a','begin; set local role authenticated');
+select * from extensions.dblink('finance_a',format(
+  'select public.end_income_recurrence(%L)', :'close_first')) as t(result jsonb);
+select extensions.dblink_send_query('finance_b',format(
+  'select public.receive_income(%L,''10.00'',gen_random_uuid())', :'removed_child'));
+select ok(pg_temp.wait_for_finance_b_lock(),'receipt waits for close deleting the child');
+select extensions.dblink_exec('finance_a','commit');
+select * from extensions.dblink_get_result('finance_b',false) as t(id uuid);
+select alike(extensions.dblink_error_message('finance_b'),'%INCOME_NOT_FOUND%',
+  'receipt cannot record a child deleted by the winning close');
+select * from extensions.dblink_get_result('finance_b',false) as t(id uuid);
+
+select id as generated_root from extensions.dblink('finance_a',
+  $$select public.create_income('Generación primero',null,null,10,
+    public.current_business_date()+1,true,'WEEKLY')$$) as t(id uuid) \gset
+select extensions.dblink_exec('finance_a','begin; set local role authenticated');
+select * from extensions.dblink('finance_a','select public.refresh_my_financial_state()') as t(result jsonb);
+select format('select public.end_income_recurrence(%L)', :'generated_root') as close_generated_sql \gset
+select extensions.dblink_send_query('finance_b', :'close_generated_sql');
+select ok(pg_temp.wait_for_finance_b_lock(),'close waits for generation on the root');
+select extensions.dblink_exec('finance_a','commit');
+select is((select result from extensions.dblink_get_result('finance_b') as t(result jsonb)),
+  '{"root_deleted":true,"already_finalized":false}'::jsonb,'close deletes the future root after generation');
+select * from extensions.dblink_get_result('finance_b') as t(result jsonb);
+select ok((select removed > 0 and removed = generated from extensions.dblink('finance_a',format(
+  'select jsonb_array_length(details->''removed_occurrences''),
+   (select count(*) from public.financial_events where event_type=''INCOME_GENERATED''
+     and details->>''parent_recurring_id''=%1$L)
+   from public.financial_events
+   where entity_id=%1$L and details @> ''{"recurrence_ended":true}''', :'generated_root')) as t(removed integer, generated bigint)),
+  'all newly materialized future children are included in the close');
+
+select id as twice_root from extensions.dblink('finance_a',
+  $$select public.create_income('Dos cierres',null,null,10,
+    public.current_business_date(),true,'WEEKLY')$$) as t(id uuid) \gset
+select format('select public.end_income_recurrence(%L)', :'twice_root') as close_twice_sql \gset
+select extensions.dblink_exec('finance_a','begin; set local role authenticated');
+select id from extensions.dblink('finance_a',format(
+  'select public.update_income(%L,''Ahora futuro'',null,null,10,public.current_business_date()+1,true,''WEEKLY'',''1'')',
+  :'twice_root')) as t(id uuid);
+select extensions.dblink_send_query('finance_b', :'close_twice_sql');
+select ok(pg_temp.wait_for_finance_b_lock(),'close waits for an edit changing the root date');
+select is((select result from extensions.dblink('finance_a', :'close_twice_sql') as t(result jsonb)),
+  '{"root_deleted":true,"already_finalized":false}'::jsonb,'close uses the edited future date');
+select extensions.dblink_exec('finance_a','commit');
+select is((select result from extensions.dblink_get_result('finance_b') as t(result jsonb)),
+  '{"root_deleted":true,"already_finalized":true}'::jsonb,'concurrent second close replays the deleted root');
+select * from extensions.dblink_get_result('finance_b') as t(result jsonb);
+select is((select n from extensions.dblink('finance_a',format(
+  'select count(*) from public.financial_events where entity_id=%L and details @> ''{"recurrence_ended":true}''',
+  :'twice_root')) as t(n bigint)),1::bigint,'concurrent closes emit one event');
 
 select id from extensions.dblink('finance_a',
   $$select public.create_income('Segunda serie concurrente',null,null,25,
@@ -268,6 +485,88 @@ select is((select (result->>'incomes_generated')::int
   'the waiting worker sees the committed cursor and adds no periods');
 select * from extensions.dblink_get_result('finance_b') as t(result jsonb);
 select extensions.dblink_exec('finance_b','rollback');
+
+-- Concurrent deletion with the same confirmed revision: one winner, one event.
+select id as delete_race from extensions.dblink('finance_a',
+  $$select public.create_income('Eliminación concurrente',null,null,25,
+    public.current_business_date())$$) as t(id uuid) \gset
+select format('select public.delete_income(%L,%L)::text', :'delete_race', '1')
+  as delete_race_sql \gset
+select extensions.dblink_exec('finance_a','begin; set local role authenticated');
+select * from extensions.dblink('finance_a', :'delete_race_sql') as t(result text);
+select extensions.dblink_send_query('finance_b', :'delete_race_sql');
+select ok(pg_temp.wait_for_finance_b_lock(),
+  'second concurrent deletion waits for the winning row lock');
+select extensions.dblink_exec('finance_a','commit');
+select * from extensions.dblink_get_result('finance_b',false) as t(result text);
+select alike(extensions.dblink_error_message('finance_b'),'%INCOME_NOT_FOUND%',
+  'losing concurrent deletion observes the committed delete');
+select * from extensions.dblink_get_result('finance_b',false) as t(result text);
+select is((select n from extensions.dblink('finance_a',format(
+  $$select count(*) from public.financial_events
+    where user_id=%L and entity_id=%L and event_type='INCOME_DELETED'
+      and details->>'edit_revision'='1'$$, :'owner', :'delete_race')) as t(n bigint)),
+  1::bigint,'concurrent double deletion writes one audit event for the deleted revision');
+select is((select n from extensions.dblink('finance_a',format(
+  'select count(*) from public.incomes where id=%L', :'delete_race')) as t(n bigint)),
+  0::bigint,'concurrent double deletion removes the row exactly once');
+
+-- A deletion waiting on an edit compares against the committed revision.
+select id as delete_edit_race from extensions.dblink('finance_a',
+  $$select public.create_income('Edición gana',null,null,20,
+    public.current_business_date())$$) as t(id uuid) \gset
+select format($$select public.update_income(%L,'Editado antes',null,null,30,
+  public.current_business_date(),false,null,'1')$$, :'delete_edit_race') as edit_winner_sql \gset
+select format('select public.delete_income(%L,%L)::text', :'delete_edit_race', '1')
+  as delete_stale_sql \gset
+select extensions.dblink_exec('finance_a','begin; set local role authenticated');
+select * from extensions.dblink('finance_a', :'edit_winner_sql') as t(id uuid);
+select extensions.dblink_send_query('finance_b', :'delete_stale_sql');
+select ok(pg_temp.wait_for_finance_b_lock(),
+  'stale deletion waits for the concurrent edit on the row');
+select extensions.dblink_exec('finance_a','commit');
+select * from extensions.dblink_get_result('finance_b',false) as t(result text);
+select alike(extensions.dblink_error_message('finance_b'),'%INCOME_DELETE_CONFLICT%',
+  'waiting deletion observes the revised row after the winning edit commits');
+select * from extensions.dblink_get_result('finance_b',false) as t(result text);
+select ok((select amount=30 and edit_revision=2 from extensions.dblink('finance_a',format(
+  'select amount, edit_revision from public.incomes where id=%L', :'delete_edit_race'))
+  as t(amount numeric, edit_revision bigint)),
+  'winning edit survives the rejected concurrent deletion');
+select is((select n from extensions.dblink('finance_a',format(
+  $$select count(*) from public.financial_events
+    where user_id=%L and entity_id=%L and event_type='INCOME_DELETED'$$,
+  :'owner', :'delete_edit_race')) as t(n bigint)), 0::bigint,
+  'conflicting concurrent deletion writes no audit event');
+
+-- A deletion waiting on a receipt compares against the received revision.
+select id as delete_receipt_race from extensions.dblink('finance_a',
+  $$select public.create_income('Recepción gana',null,null,20,
+    public.current_business_date())$$) as t(id uuid) \gset
+select format($$select public.receive_income(%L,'20.00',gen_random_uuid())$$,
+  :'delete_receipt_race') as receipt_winner_sql \gset
+select format('select public.delete_income(%L,%L)::text', :'delete_receipt_race', '1')
+  as delete_receipt_stale_sql \gset
+select extensions.dblink_exec('finance_a','begin; set local role authenticated');
+select * from extensions.dblink('finance_a', :'receipt_winner_sql') as t(id uuid);
+select extensions.dblink_send_query('finance_b', :'delete_receipt_stale_sql');
+select ok(pg_temp.wait_for_finance_b_lock(),
+  'stale deletion waits for the concurrent receipt on the row');
+select extensions.dblink_exec('finance_a','commit');
+select * from extensions.dblink_get_result('finance_b',false) as t(result text);
+select alike(extensions.dblink_error_message('finance_b'),'%INCOME_DELETE_CONFLICT%',
+  'waiting deletion observes the received revision after commit');
+select * from extensions.dblink_get_result('finance_b',false) as t(result text);
+select ok((select state='received' and edit_revision=2 from extensions.dblink('finance_a',format(
+  'select state::text as state, edit_revision from public.incomes where id=%L',
+  :'delete_receipt_race')) as t(state text, edit_revision bigint)),
+  'winning receipt survives the rejected concurrent deletion');
+select is((select n from extensions.dblink('finance_a',format(
+  $$select count(*) from public.financial_events
+    where user_id=%L and entity_id=%L and event_type='INCOME_DELETED'$$,
+  :'owner', :'delete_receipt_race')) as t(n bigint)), 0::bigint,
+  'receipt-conflicting deletion writes no audit event');
+
 select extensions.dblink_exec('finance_b', format(
   'begin; delete from public.notification_preferences where user_id=%L; delete from public.users where id=%L;
     delete from auth.users where id=%L; commit', :'other_owner', :'other_owner', :'other_owner'));
