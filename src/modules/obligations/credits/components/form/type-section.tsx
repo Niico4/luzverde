@@ -3,7 +3,7 @@ import { IconCalculator, IconListCheck } from '@tabler/icons-react';
 import {
   SelectionCardGroup,
   type SelectionCardOption,
-} from '@/modules/obligations/components/selection-card-group';
+} from '@/modules/components/selection-card-group';
 
 const creditModes = [
   {

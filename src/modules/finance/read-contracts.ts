@@ -99,6 +99,7 @@ export const incomeRowSchema = z.object({
   generated_period: date.nullable(),
   recurrence_ended_at: text.nullable(),
   recurrence_anchor: date.nullable(),
+  edit_revision: text,
 }) satisfies z.ZodType<Views['incomes_decimal']['Row']>;
 
 export const paymentRowSchema = z.object({

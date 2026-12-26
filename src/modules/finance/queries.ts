@@ -127,6 +127,8 @@ export async function getIncomeSnapshot() {
 export async function getIncomeDetail(
   incomeId: string,
 ): Promise<IncomeWithCategory | null> {
+  if (!incomeRowSchema.shape.id.safeParse(incomeId).success) return null;
+
   const supabase = await createSupabaseServerClient();
 
   const [categories, incomeResult] = await Promise.all([

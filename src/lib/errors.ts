@@ -1,6 +1,7 @@
 const MESSAGES: Record<string, string> = {
   AUTH_REQUIRED: 'Tu sesión ya no es válida. Vuelve a iniciar sesión.',
   SESSION_INVALID: 'Tu sesión ya no es válida. Vuelve a iniciar sesión.',
+  LEGAL_ACCEPTANCE_REQUIRED: 'Revisa y acepta los términos para continuar.',
   TITLE_REQUIRED: 'Ingresa un nombre para continuar.',
   INVALID_PRINCIPAL: 'Ingresa un monto mayor a $0.',
   INVALID_AMOUNT: 'Ingresa un monto mayor a $0.',
@@ -62,6 +63,14 @@ const MESSAGES: Record<string, string> = {
     'Esta cuenta ya fue reprogramada. Solo puedes editar sus datos descriptivos.',
   INVALID_SIMPLE_ACCOUNT_DATA: 'Revisa los datos de la cuenta.',
   INCOME_NOT_FOUND: 'No encontramos este ingreso.',
+  INCOME_EDIT_CONFLICT:
+    'El ingreso cambió desde que abriste el formulario. Revisa la versión vigente antes de volver a editar.',
+  INCOME_DELETE_CONFLICT:
+    'El ingreso cambió desde que abriste la confirmación (por ejemplo, su importe, fecha, recepción o recurrencia). Consulta la versión vigente antes de volver a eliminarlo.',
+  INCOME_AMOUNT_CHANGED:
+    'El importe cambió. Actualiza el ingreso y vuelve a confirmar.',
+  INCOME_ALREADY_RECEIVED:
+    'El ingreso ya fue recibido. Actualiza para consultar su estado.',
   END_INCOME_RECURRENCE_FIRST:
     'Termina la serie antes de eliminar este ingreso.',
   INCOME_NOT_RECURRING_ROOT: 'Este ingreso no inicia una serie activa.',
@@ -71,6 +80,8 @@ const MESSAGES: Record<string, string> = {
     'Este ingreso ya fue recibido. Confirma que quieres ajustar tus métricas.',
   FREQUENCY_REQUIRED: 'Selecciona una frecuencia para el ingreso recurrente.',
   FREQUENCY_NOT_ALLOWED: 'Los ingresos únicos no llevan frecuencia.',
+  RECURRENCE_CHANGE_REQUIRES_NEW_SERIES:
+    'Para cambiar el tipo o la frecuencia, crea un nuevo ingreso con la configuración deseada.',
   INVALID_INCOME_DATA: 'Revisa los datos del ingreso.',
   CATEGORY_NAME_REQUIRED: 'Ingresa un nombre para la categoría.',
   CATEGORY_SCOPE_REQUIRED: 'Selecciona el tipo de entidad.',
@@ -87,7 +98,10 @@ const MESSAGES: Record<string, string> = {
     'Este registro hace parte del historial financiero y no se puede modificar.',
 };
 
-export function toUserMessage(error: unknown): string {
+export function toUserMessage(
+  error: unknown,
+  fallback = 'No pudimos completar la acción. Inténtalo nuevamente.',
+): string {
   const message =
     typeof error === 'string'
       ? error
@@ -106,5 +120,5 @@ export function toUserMessage(error: unknown): string {
     return 'Ese registro ya existe. Actualiza la página e inténtalo de nuevo.';
   }
 
-  return 'No pudimos completar la acción. Inténtalo nuevamente.';
+  return fallback;
 }

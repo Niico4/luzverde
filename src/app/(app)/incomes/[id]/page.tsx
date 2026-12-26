@@ -1,4 +1,4 @@
-import { Chip, Typography } from '@heroui/react';
+import { Chip } from '@heroui/react';
 import {
   IconArrowDownLeft,
   IconArrowLeft,
@@ -34,9 +34,7 @@ export const metadata: Metadata = {
 };
 
 interface IncomeDetailPageProps {
-  params: Promise<{
-    id: string;
-  }>;
+  params: Promise<{ id: string }>;
   searchParams: Promise<IncomeSearchParams>;
 }
 
@@ -47,21 +45,17 @@ export default async function IncomeDetailPage({
   await requireUser();
 
   const [{ id }, filters] = await Promise.all([params, searchParams]);
-
   const income = await getIncomeDetail(id);
 
   if (!income) notFound();
 
   const today = todayInBogota();
   const { state, type } = incomeFilters(filters);
-  const back = incomeHref(state, type);
+  const back = incomeHref(state, type) as Route;
 
   const received = income.state === 'received';
-
   const canReceive = !received && income.scheduled_date <= today;
-
   const isSeriesRoot = income.is_recurring && !income.parent_recurring_id;
-
   const belongsToSeries = Boolean(
     income.is_recurring ||
       income.recurring_frequency ||
@@ -69,47 +63,35 @@ export default async function IncomeDetailPage({
       income.recurrence_anchor ||
       income.generated_period,
   );
-
   const frequency = getIncomeFrequencyLabel(income.recurring_frequency);
-
   const status = getIncomeStatus({
     received,
     scheduledDate: income.scheduled_date,
     today,
   });
-
   const StatusIcon = status.icon;
 
   const information = [
-    {
-      label: 'Categoría',
-      value: income.category?.name ?? 'Sin categoría',
-    },
+    { label: 'Categoría', value: income.category?.name ?? 'Sin categoría' },
     {
       label: 'Tipo de ingreso',
       value: belongsToSeries ? 'Recurrente' : 'Único',
     },
-    ...(frequency
-      ? [
-          {
-            label: 'Frecuencia',
-            value: frequency,
-          },
-        ]
-      : []),
+    ...(frequency ? [{ label: 'Frecuencia', value: frequency }] : []),
   ];
 
   return (
-    <div className="@container mx-auto flex min-w-0 flex-col gap-5 pb-6">
-      {/* Encabezado */}
-      <header className="min-w-0 space-y-4">
+    <main className="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-6 pb-8">
+      <header className="min-w-0 space-y-5">
         <div className="flex min-w-0 items-center justify-between gap-3">
           <Link
-            href={back as Route}
-            className="typography--body-sm inline-flex min-h-10 items-center gap-2 rounded-lg font-medium text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:transition-colors"
+            href={back}
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <IconArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
-            Mis ingresos
+            <span className="typography--body-sm font-medium">
+              Mis ingresos
+            </span>
           </Link>
 
           <IncomeHeaderActions
@@ -119,41 +101,25 @@ export default async function IncomeDetailPage({
               id: income.id,
               title: income.title,
               received,
+              editRevision: income.edit_revision,
               isSeriesRoot,
             }}
           />
         </div>
 
         <div className="flex min-w-0 items-start gap-3">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-muted">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-surface-secondary text-muted sm:size-12">
             <IconArrowDownLeft
-              size={26}
+              size={24}
               strokeWidth={1.75}
               aria-hidden="true"
             />
           </div>
 
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <Typography type="h1" className="wrap-break-word">
-              {income.title}
-            </Typography>
+          <div className="min-w-0 flex-1 space-y-2">
+            <h1 className="typography--h1 wrap-break-word">{income.title}</h1>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-1.5 text-muted">
-                {belongsToSeries && (
-                  <IconRepeat
-                    size={16}
-                    strokeWidth={1.75}
-                    className="shrink-0"
-                    aria-hidden="true"
-                  />
-                )}
-
-                <span className="typography--body-sm">
-                  {belongsToSeries ? 'Ingreso recurrente' : 'Ingreso único'}
-                </span>
-              </div>
-
               <Chip
                 color={status.color}
                 variant="soft"
@@ -161,131 +127,112 @@ export default async function IncomeDetailPage({
                 className={status.className}
               >
                 <StatusIcon size={14} strokeWidth={1.75} aria-hidden="true" />
-
                 {status.label}
               </Chip>
+
+              <span className="inline-flex items-center gap-1.5 text-muted">
+                {belongsToSeries && (
+                  <IconRepeat size={15} strokeWidth={1.75} aria-hidden="true" />
+                )}
+                <span className="typography--body-xs">
+                  {belongsToSeries ? 'Recurrente' : 'Ingreso único'}
+                </span>
+              </span>
             </div>
           </div>
         </div>
       </header>
 
-      {/* Resumen financiero y recepción */}
-      <div className="grid min-w-0 items-stretch gap-3 @min-[760px]:grid-cols-2">
-        <section className="min-w-0 space-y-4 rounded-2xl border border-border bg-surface p-4 sm:p-5">
-          <div className="space-y-1">
-            <Typography type="body-sm" color="muted">
-              Importe del ingreso
-            </Typography>
-
-            <p className="typography--h1 font-semibold wrap-anywhere tabular-nums">
-              {formatCOPDecimal(income.amount)}
-            </p>
-          </div>
-
-          <Typography type="body-sm" color="muted">
+      <section className="min-w-0 space-y-5 rounded-2xl border border-border bg-surface p-4 sm:p-5">
+        <div className="min-w-0 space-y-1.5">
+          <p className="typography--body-sm text-muted">
+            {received ? 'Importe recibido' : 'Importe previsto'}
+          </p>
+          <p className="typography--h1 font-semibold wrap-anywhere text-foreground tabular-nums">
+            {formatCOPDecimal(income.amount)}
+          </p>
+          <p className="typography--body-xs text-muted">
             {received
-              ? 'Este ingreso ya fue registrado como recibido.'
-              : 'Este es el importe que esperas recibir.'}
-          </Typography>
-        </section>
+              ? 'Este ingreso ya forma parte de tus ingresos reales.'
+              : 'Este importe aún no se ha registrado como recibido.'}
+          </p>
+        </div>
 
-        <section className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:p-5">
-          <Typography type="h4" weight="semibold">
-            Recepción del ingreso
-          </Typography>
-
-          <div className="flex items-start gap-3">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-muted">
-              <IconCalendar size={20} strokeWidth={1.75} aria-hidden="true" />
-            </div>
-
+        <div className="grid gap-4 rounded-xl bg-surface-secondary p-3.5 sm:grid-cols-2">
+          <div className="flex min-w-0 items-start gap-2.5">
+            <IconCalendar
+              size={19}
+              strokeWidth={1.75}
+              className="mt-0.5 shrink-0 text-muted"
+              aria-hidden="true"
+            />
             <div className="min-w-0 space-y-1">
-              <Typography type="body-xs" color="muted">
-                Fecha prevista
-              </Typography>
-
-              <Typography type="body" weight="medium" className="tabular-nums">
+              <p className="typography--body-xs text-muted">Fecha prevista</p>
+              <p className="typography--body-sm font-medium tabular-nums">
                 <time dateTime={income.scheduled_date}>
                   {formatDateLong(income.scheduled_date)}
                 </time>
-              </Typography>
+              </p>
             </div>
           </div>
 
           {received && income.received_business_date && (
-            <div className="flex items-start gap-3 border-t border-border pt-4">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
-                <IconCircleCheck
-                  size={20}
-                  strokeWidth={1.75}
-                  aria-hidden="true"
-                />
-              </div>
-
+            <div className="flex min-w-0 items-start gap-2.5">
+              <IconCircleCheck
+                size={19}
+                strokeWidth={1.75}
+                className="mt-0.5 shrink-0 text-success"
+                aria-hidden="true"
+              />
               <div className="min-w-0 space-y-1">
-                <Typography type="body-xs" color="muted">
+                <p className="typography--body-xs text-muted">
                   Fecha de recepción
-                </Typography>
-
-                <Typography
-                  type="body"
-                  weight="medium"
-                  className="tabular-nums"
-                >
+                </p>
+                <p className="typography--body-sm font-medium tabular-nums">
                   <time dateTime={income.received_business_date}>
                     {formatDateLong(income.received_business_date)}
                   </time>
-                </Typography>
+                </p>
               </div>
             </div>
           )}
+        </div>
 
-          {!received && (
-            <div className="mt-auto border-t border-border pt-4">
-              {canReceive ? (
-                <ReceiveIncomeDialog
-                  key={`receive-${income.id}`}
-                  income={{
-                    id: income.id,
-                    title: income.title,
-                    amount: income.amount,
-                  }}
-                />
-              ) : (
-                <div className="flex items-start gap-2.5 text-muted">
-                  <IconInfoCircle
-                    size={18}
-                    strokeWidth={1.75}
-                    className="mt-0.5 shrink-0"
-                    aria-hidden="true"
-                  />
-
-                  <Typography type="body-sm" color="muted">
-                    Podrás registrar este ingreso cuando llegue su fecha
-                    prevista de recepción.
-                  </Typography>
-                </div>
-              )}
+        {!received &&
+          (canReceive ? (
+            <ReceiveIncomeDialog
+              key={`receive-${income.id}`}
+              income={{
+                id: income.id,
+                title: income.title,
+                amount: income.amount,
+              }}
+            />
+          ) : (
+            <div className="flex items-start gap-2.5">
+              <IconInfoCircle
+                size={18}
+                strokeWidth={1.75}
+                className="mt-0.5 shrink-0 text-muted"
+                aria-hidden="true"
+              />
+              <p className="typography--body-sm text-muted">
+                Podrás registrar la recepción cuando llegue la fecha prevista.
+              </p>
             </div>
-          )}
-        </section>
-      </div>
+          ))}
+      </section>
 
-      {/* Información general */}
       <section className="min-w-0 space-y-4 rounded-2xl border border-border bg-surface p-4 sm:p-5">
-        <Typography type="h4" weight="semibold">
+        <h2 className="typography--h4 font-semibold">
           Información del ingreso
-        </Typography>
+        </h2>
 
-        <dl className="divide-y divide-border">
+        <dl className="grid min-w-0 gap-x-6 gap-y-4 sm:grid-cols-2">
           {information.map((item) => (
-            <div
-              key={item.label}
-              className="flex flex-wrap items-start justify-between gap-2 py-3 first:pt-0 last:pb-0"
-            >
-              <dt className="typography--body-sm text-muted">{item.label}</dt>
-
-              <dd className="typography--body-sm min-w-0 text-right font-medium wrap-break-word text-foreground">
+            <div key={item.label} className="min-w-0 space-y-1">
+              <dt className="typography--body-xs text-muted">{item.label}</dt>
+              <dd className="typography--body-sm font-medium wrap-break-word text-foreground">
                 {item.value}
               </dd>
             </div>
@@ -293,94 +240,71 @@ export default async function IncomeDetailPage({
         </dl>
 
         {income.description && (
-          <div className="space-y-2 border-t border-border pt-4">
-            <Typography type="body-sm" weight="medium">
-              Descripción
-            </Typography>
-
-            <Typography
-              type="body-sm"
-              color="muted"
-              className="wrap-break-word whitespace-pre-wrap"
-            >
+          <div className="space-y-1.5 border-t border-border pt-4">
+            <h3 className="typography--body-sm font-medium">
+              Notas adicionales
+            </h3>
+            <p className="typography--body-sm wrap-break-word whitespace-pre-wrap text-muted">
               {income.description}
-            </Typography>
+            </p>
           </div>
         )}
       </section>
 
-      {/* Gestión de la recurrencia */}
       {isSeriesRoot && (
         <section className="min-w-0 space-y-4 rounded-2xl border border-border bg-surface p-4 sm:p-5">
           <div className="flex items-start gap-3">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-secondary text-muted">
-              <IconRepeat size={22} strokeWidth={1.75} aria-hidden="true" />
+              <IconRepeat size={21} strokeWidth={1.75} aria-hidden="true" />
             </div>
-
-            <div className="min-w-0 flex-1 space-y-1">
+            <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <Typography type="h4" weight="semibold">
-                  Recurrencia
-                </Typography>
-
-                <Chip
-                  color="success"
-                  variant="soft"
-                  size="sm"
-                  className="bg-accent-soft text-accent"
-                >
+                <h2 className="typography--h4 font-semibold">Recurrencia</h2>
+                <Chip color="success" variant="soft" size="sm">
                   Activa
                 </Chip>
               </div>
-
-              <Typography type="body-sm" color="muted">
-                Este ingreso tiene una recurrencia activa. Puedes finalizarla
-                cuando dejes de esperar nuevos ingresos de esta serie.
-              </Typography>
+              <p className="typography--body-sm text-muted">
+                Seguirás teniendo ingresos previstos de esta serie hasta que
+                finalices su recurrencia.
+              </p>
             </div>
           </div>
 
-          <div className="border-t border-border pt-4">
-            <EndIncomeRecurrenceDialog
-              key={`recurrence-${income.id}`}
-              income={{
-                id: income.id,
-                title: income.title,
-              }}
-            />
-          </div>
+          <EndIncomeRecurrenceDialog
+            key={`recurrence-${income.id}`}
+            back={back}
+            income={{ id: income.id, title: income.title }}
+          />
         </section>
       )}
 
-      {/* Ingreso generado por una recurrencia */}
       {income.parent_recurring_id && (
         <section className="min-w-0 space-y-4 rounded-2xl border border-border bg-surface p-4 sm:p-5">
           <div className="flex items-start gap-3">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-secondary text-muted">
-              <IconRepeat size={22} strokeWidth={1.75} aria-hidden="true" />
+              <IconRepeat size={21} strokeWidth={1.75} aria-hidden="true" />
             </div>
-
-            <div className="min-w-0 space-y-1">
-              <Typography type="h4" weight="semibold">
-                Serie recurrente
-              </Typography>
-
-              <Typography type="body-sm" color="muted">
-                Este movimiento forma parte de una serie de ingresos. Puedes
-                consultar su ingreso de origen para gestionar la recurrencia.
-              </Typography>
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <h2 className="typography--h4 font-semibold">
+                Ingreso de una serie
+              </h2>
+              <p className="typography--body-sm text-muted">
+                Este ingreso se generó a partir de una recurrencia. Puedes
+                consultar el ingreso de origen para gestionar la serie.
+              </p>
             </div>
           </div>
 
           <Link
             href={incomeHref(state, type, income.parent_recurring_id) as Route}
-            className="button button--outline button--md w-full sm:w-auto"
+            className="button button--outline button--md inline-flex w-full items-center justify-center gap-2 sm:w-auto"
           >
             Ver ingreso de origen
             <IconArrowUpRight size={18} strokeWidth={1.75} aria-hidden="true" />
           </Link>
         </section>
       )}
-    </div>
+    </main>
   );
 }

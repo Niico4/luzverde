@@ -91,7 +91,7 @@ create temp table events_before as select * from public.financial_events
   where event_type='INCOME_GENERATED' and details->>'parent_recurring_id'=:'weekly';
 select is((select count(*) from events_before),4::bigint,'one generation event per weekly period');
 set local role authenticated;
-select public.update_income(:'weekly','Nueva tarifa',null,null,125,'2028-01-04',true,'WEEKLY',true);
+select public.update_income(:'weekly','Nueva tarifa',null,null,125,'2028-01-04',true,'WEEKLY','1',true);
 select is((public.refresh_my_financial_state()->>'incomes_generated')::int,0,
   'repeating individual maintenance creates no new periods');
 reset role;
@@ -115,7 +115,7 @@ select results_eq(
 
 set local role authenticated;
 select id as removed from public.incomes where parent_recurring_id=:'weekly' and generated_period='2028-01-08' \gset
-select public.delete_income(:'removed');
+select public.delete_income(:'removed','1');
 select public.refresh_my_financial_state();
 select is((select count(*) from public.incomes where parent_recurring_id=:'weekly' and generated_period='2028-01-08'),
   0::bigint,'deleted occurrence is not regenerated');

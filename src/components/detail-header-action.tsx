@@ -8,7 +8,12 @@ import { type ReactNode, useState } from 'react';
 
 import type { ActionState } from '@/lib/action-state';
 
-import { DeleteConfirmationDialog } from './delete-confirmation-dialog';
+import {
+  DeleteConfirmationDialog,
+  type DeleteConflictRecovery,
+} from './delete-confirmation-dialog';
+
+export type { DeleteConflictRecovery } from './delete-confirmation-dialog';
 
 interface DetailHeaderActionsProps {
   editHref?: string;
@@ -19,7 +24,10 @@ interface DetailHeaderActionsProps {
     confirmLabel: string;
     confirmationLabel?: string;
   };
-  deleteAction?: () => Promise<ActionState>;
+  deleteAction?: () => Promise<
+    ActionState & { reason?: 'conflict' | 'uncertain' }
+  >;
+  deleteRecovery?: DeleteConflictRecovery;
 }
 
 export const DetailHeaderActions = ({
@@ -27,6 +35,7 @@ export const DetailHeaderActions = ({
   editLabel = 'Editar',
   deleteConfirmation,
   deleteAction,
+  deleteRecovery,
 }: DetailHeaderActionsProps) => {
   const router = useRouter();
 
@@ -102,6 +111,7 @@ export const DetailHeaderActions = ({
           confirmLabel={deleteConfirmation.confirmLabel}
           confirmationLabel={deleteConfirmation.confirmationLabel}
           deleteAction={deleteAction}
+          recovery={deleteRecovery}
         />
       )}
     </>

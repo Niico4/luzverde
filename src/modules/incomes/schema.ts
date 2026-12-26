@@ -1,6 +1,12 @@
 import { z } from 'zod';
 
-import { amount, isoDate, optionalText } from '@/modules/finance/validation';
+import { money } from '@/lib/money';
+import {
+  amount,
+  isoDate,
+  moneyText,
+  optionalText,
+} from '@/modules/finance/validation';
 
 export const incomeSchema = z
   .object({
@@ -43,8 +49,11 @@ export const incomeSchema = z
     message: 'Selecciona una frecuencia.',
   });
 
+const editRevisionSchema = z.string().regex(/^[1-9][0-9]{0,18}$/);
+
 export const updateIncomeSchema = incomeSchema.safeExtend({
   id: z.uuid(),
+  expectedRevision: editRevisionSchema,
 });
 
 export const incomeIdSchema = z.object({
@@ -52,7 +61,22 @@ export const incomeIdSchema = z.object({
 });
 
 export const deleteIncomeSchema = incomeIdSchema.extend({
+  expectedRevision: editRevisionSchema,
   confirmReceived: z.boolean(),
+});
+
+export const endIncomeRecurrenceResultSchema = z.object({
+  root_deleted: z.boolean(),
+  already_finalized: z.boolean(),
+});
+
+export const receiveIncomeSchema = incomeIdSchema.extend({
+  expectedAmount: moneyText.pipe(
+    z.string().refine((value) => money(value).gt(0), {
+      message: 'El importe esperado debe ser mayor a $0.',
+    }),
+  ),
+  idempotencyKey: z.uuid(),
 });
 
 export type IncomeInput = z.input<typeof incomeSchema>;
