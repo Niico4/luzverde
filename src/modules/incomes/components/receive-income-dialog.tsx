@@ -1,13 +1,15 @@
 'use client';
 
-import { AlertDialog, Button, Spinner, Typography, toast } from '@heroui/react';
+import { Button, Modal, Spinner, Typography, toast } from '@heroui/react';
 import {
+  IconAlertCircle,
   IconArrowDownLeft,
   IconCheck,
   IconCircleCheck,
+  IconRefresh,
 } from '@tabler/icons-react';
 import { unstable_rethrow, useRouter } from 'next/navigation';
-import { useId, useState, useTransition } from 'react';
+import { useId, useRef, useState, useTransition } from 'react';
 
 import { formatCOPDecimal } from '@/lib/money';
 
@@ -21,6 +23,12 @@ interface ReceiveIncomeDialogProps {
   };
 }
 
+interface ReceiveAttempt {
+  id: string;
+  expectedAmount: string;
+  idempotencyKey: string;
+}
+
 export const ReceiveIncomeDialog = ({ income }: ReceiveIncomeDialogProps) => {
   const router = useRouter();
   const descriptionId = useId();
@@ -28,13 +36,17 @@ export const ReceiveIncomeDialog = ({ income }: ReceiveIncomeDialogProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [completed, setCompleted] = useState(false);
   const [uncertain, setUncertain] = useState(false);
+  const [needsRefresh, setNeedsRefresh] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const handleOpenChange = (open: boolean) => {
-    if (isPending) return;
+  const submitting = useRef(false);
+  const attempt = useRef<ReceiveAttempt | null>(null);
 
-    if (!uncertain) {
+  const handleOpenChange = (open: boolean) => {
+    if (submitting.current || isPending) return;
+
+    if (!uncertain && !needsRefresh) {
       setError(null);
     }
 
@@ -42,15 +54,40 @@ export const ReceiveIncomeDialog = ({ income }: ReceiveIncomeDialogProps) => {
   };
 
   const handleReceive = () => {
-    if (isPending || completed || uncertain) return;
+    if (submitting.current || isPending || completed || needsRefresh) {
+      return;
+    }
 
     setError(null);
 
+    // Conservamos el mismo payload para los reintentos.
+    const payload = attempt.current ?? {
+      id: income.id,
+      expectedAmount: income.amount,
+      idempotencyKey: crypto.randomUUID(),
+    };
+
+    attempt.current = payload;
+    submitting.current = true;
+
     startTransition(async () => {
       try {
-        const result = await receiveIncomeAction(income.id);
+        const result = await receiveIncomeAction(payload);
 
         if (result.status === 'error') {
+          if (result.reason === 'uncertain') {
+            setUncertain(true);
+            setError(
+              'No pudimos confirmar la recepción. Puedes reintentar la misma solicitud sin cambiar el importe.',
+            );
+            return;
+          }
+
+          if (result.reason === 'refresh') {
+            setNeedsRefresh(true);
+            setUncertain(false);
+          }
+
           setError(result.message ?? 'No pudimos registrar el ingreso.');
 
           return;
@@ -58,12 +95,12 @@ export const ReceiveIncomeDialog = ({ income }: ReceiveIncomeDialogProps) => {
 
         if (result.status === 'success') {
           setCompleted(true);
+          setUncertain(false);
           setIsOpen(false);
 
           toast.success('Ingreso registrado como recibido.');
 
           router.refresh();
-
           return;
         }
 
@@ -74,8 +111,10 @@ export const ReceiveIncomeDialog = ({ income }: ReceiveIncomeDialogProps) => {
         setUncertain(true);
 
         setError(
-          'No pudimos confirmar la recepción. Actualiza la página y verifica el estado del ingreso antes de volver a intentarlo.',
+          'No pudimos confirmar la recepción. Puedes reintentar la misma solicitud sin cambiar el importe.',
         );
+      } finally {
+        submitting.current = false;
       }
     });
   };
@@ -94,34 +133,39 @@ export const ReceiveIncomeDialog = ({ income }: ReceiveIncomeDialogProps) => {
 
         {completed
           ? 'Ingreso recibido'
-          : uncertain
-            ? 'Verificar recepción'
-            : 'Registrar ingreso recibido'}
+          : needsRefresh
+            ? 'Actualizar ingreso'
+            : uncertain
+              ? 'Verificar recepción'
+              : 'Registrar ingreso recibido'}
       </Button>
 
-      <AlertDialog.Backdrop
+      <Modal.Backdrop
         isOpen={isOpen}
         onOpenChange={handleOpenChange}
         isDismissable={false}
         isKeyboardDismissDisabled={isPending}
       >
-        <AlertDialog.Container placement="auto" size="sm">
-          <AlertDialog.Dialog aria-describedby={descriptionId}>
-            <AlertDialog.Header>
-              <AlertDialog.Icon status="accent">
+        <Modal.Container
+          placement="auto"
+          size="md"
+          className="max-sm:items-end max-sm:justify-end max-sm:p-0"
+        >
+          <Modal.Dialog
+            aria-describedby={descriptionId}
+            className="max-sm:m-0! max-sm:max-h-[92dvh]! max-sm:w-full! max-sm:max-w-none! max-sm:rounded-t-2xl! max-sm:rounded-b-none!"
+          >
+            <Modal.Header>
+              <Modal.Icon className="bg-accent/10 text-accent">
                 <IconArrowDownLeft
-                  size={26}
+                  size={24}
                   strokeWidth={1.75}
                   aria-hidden="true"
                 />
-              </AlertDialog.Icon>
+              </Modal.Icon>
 
-              <AlertDialog.Heading>
-                ¿Registrar ingreso recibido?
-              </AlertDialog.Heading>
-            </AlertDialog.Header>
+              <Modal.Heading>Registrar ingreso recibido</Modal.Heading>
 
-            <AlertDialog.Body className="space-y-4">
               <Typography
                 id={descriptionId}
                 type="body-sm"
@@ -134,71 +178,154 @@ export const ReceiveIncomeDialog = ({ income }: ReceiveIncomeDialogProps) => {
                 </strong>
                 .
               </Typography>
+            </Modal.Header>
 
-              <div className="space-y-2 rounded-xl border border-border bg-surface-secondary p-4">
+            <Modal.Body className="min-h-0 space-y-5 overflow-y-auto">
+              <div className="min-w-0 space-y-1">
                 <Typography type="body-sm" color="muted">
                   Importe recibido
                 </Typography>
 
-                <p className="typography--h2 font-semibold wrap-anywhere tabular-nums">
-                  {formatCOPDecimal(income.amount)}
-                </p>
-              </div>
-
-              <div className="flex items-start gap-2.5 text-muted">
-                <IconCircleCheck
-                  size={18}
-                  strokeWidth={1.75}
-                  className="mt-0.5 shrink-0"
-                  aria-hidden="true"
-                />
-
-                <Typography type="body-xs" color="muted">
-                  El ingreso se registrará como recibido y actualizará tus
-                  métricas financieras.
+                <Typography
+                  type="h2"
+                  weight="semibold"
+                  className="wrap-anywhere tabular-nums"
+                >
+                  {formatCOPDecimal(
+                    attempt.current?.expectedAmount ?? income.amount,
+                  )}
                 </Typography>
               </div>
 
-              {error && (
-                <p
-                  role="alert"
-                  className="typography--body-sm wrap-break-word text-red-600"
-                >
-                  {error}
-                </p>
-              )}
-            </AlertDialog.Body>
+              <div className="flex items-start gap-3 rounded-xl bg-surface-secondary p-3.5">
+                <IconCircleCheck
+                  size={20}
+                  strokeWidth={1.75}
+                  className="mt-0.5 shrink-0 text-success"
+                  aria-hidden="true"
+                />
 
-            <AlertDialog.Footer>
+                <div className="min-w-0 space-y-1">
+                  <Typography type="body-sm" weight="medium">
+                    ¿Qué sucederá al confirmar?
+                  </Typography>
+
+                  <Typography type="body-xs" color="muted">
+                    El ingreso quedará registrado como recibido y se incluirá en
+                    tus totales reales y métricas financieras.
+                  </Typography>
+                </div>
+              </div>
+
+              {needsRefresh && (
+                <div className="flex items-start gap-2.5 rounded-xl bg-surface-secondary p-3.5">
+                  <IconRefresh
+                    size={19}
+                    strokeWidth={1.75}
+                    className="mt-0.5 shrink-0 text-muted"
+                    aria-hidden="true"
+                  />
+
+                  <div className="min-w-0 space-y-1">
+                    <Typography type="body-sm" weight="medium">
+                      Los datos del ingreso cambiaron
+                    </Typography>
+
+                    <Typography type="body-xs" color="muted">
+                      Actualiza la página para consultar la información vigente
+                      antes de intentar otra operación.
+                    </Typography>
+                  </div>
+                </div>
+              )}
+
+              {uncertain && !needsRefresh && (
+                <div className="flex items-start gap-2.5 rounded-xl bg-surface-secondary p-3.5">
+                  <IconAlertCircle
+                    size={19}
+                    strokeWidth={1.75}
+                    className="mt-0.5 shrink-0 text-amber-600"
+                    aria-hidden="true"
+                  />
+
+                  <div className="min-w-0 space-y-1">
+                    <Typography type="body-sm" weight="medium">
+                      Recepción pendiente de verificación
+                    </Typography>
+
+                    <Typography type="body-xs" color="muted">
+                      Reintentar conserva el importe y la solicitud original
+                      para evitar registros duplicados.
+                    </Typography>
+                  </div>
+                </div>
+              )}
+
+              {error && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3"
+                >
+                  <IconAlertCircle
+                    size={18}
+                    strokeWidth={1.75}
+                    className="mt-0.5 shrink-0 text-red-600"
+                    aria-hidden="true"
+                  />
+
+                  <p className="typography--body-sm wrap-break-word text-red-600">
+                    {error}
+                  </p>
+                </div>
+              )}
+            </Modal.Body>
+
+            <Modal.Footer className="grid grid-cols-2 gap-2 border-t border-border pt-4 sm:flex sm:justify-end">
               <Button
                 type="button"
                 variant="outline"
+                className="min-h-11 w-full sm:w-auto"
                 isDisabled={isPending}
                 onPress={() => handleOpenChange(false)}
                 autoFocus
               >
-                {uncertain ? 'Cerrar' : 'Cancelar'}
+                {uncertain || needsRefresh ? 'Cerrar' : 'Cancelar'}
               </Button>
 
               <Button
                 type="button"
                 variant="primary"
+                className="min-h-11 w-full sm:w-auto"
                 isPending={isPending}
-                isDisabled={isPending || completed || uncertain}
-                onPress={handleReceive}
+                isDisabled={isPending || completed}
+                onPress={
+                  needsRefresh ? () => window.location.reload() : handleReceive
+                }
               >
                 {isPending ? (
                   <Spinner size="sm" color="current" aria-hidden="true" />
+                ) : needsRefresh ? (
+                  <IconRefresh
+                    size={18}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
                 ) : (
                   <IconCheck size={18} strokeWidth={1.75} aria-hidden="true" />
                 )}
 
-                {isPending ? 'Registrando…' : 'Confirmar recepción'}
+                {isPending
+                  ? 'Registrando…'
+                  : needsRefresh
+                    ? 'Actualizar'
+                    : uncertain
+                      ? 'Reintentar'
+                      : 'Confirmar'}
               </Button>
-            </AlertDialog.Footer>
-          </AlertDialog.Dialog>
-        </AlertDialog.Container>
-      </AlertDialog.Backdrop>
+            </Modal.Footer>
+          </Modal.Dialog>
+        </Modal.Container>
+      </Modal.Backdrop>
     </>
   );
 };

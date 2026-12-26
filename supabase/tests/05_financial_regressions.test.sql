@@ -132,9 +132,9 @@ select throws_ok(format(
 
 select public.create_income('Ingreso tardío',null,null,20,public.current_business_date()-5,
   false,null,false,:'income_key') as income \gset
-select public.receive_income(:'income');
+select public.receive_income(:'income', '20.00', gen_random_uuid());
 select public.update_income(:'income','Editado',null,null,20, public.current_business_date()+5,
-  false,null,true);
+  false,null,'2',true);
 select is((select received_business_date from public.incomes where id = :'income'),
   public.current_business_date(), 'edit never substitutes scheduled date for actual cash date');
 select throws_ok(
@@ -144,14 +144,14 @@ select throws_ok(
 
 select public.create_income('Mensual',null,null,100,'2028-01-31',true,'MONTHLY',false,
   gen_random_uuid()) as monthly \gset
-select public.update_income(:'monthly','Raíz editada',null,null,100,'2028-07-20',true,'MONTHLY',false);
+select public.update_income(:'monthly','Raíz editada',null,null,100,'2028-07-20',true,'MONTHLY','1',false);
 reset role;
 select public.generate_recurring_incomes('2028-02-29',0,:'owner');
 select is((select generated_through from public.incomes where id = :'monthly'),
   date '2028-02-29', 'moving the root before the first generation does not advance the cursor');
 set local role authenticated;
 select id as february from public.incomes where parent_recurring_id = :'monthly' \gset
-select public.update_income(:'february','Fecha editada',null,null,100,'2028-07-20',true,'MONTHLY',false);
+select public.update_income(:'february','Fecha editada',null,null,100,'2028-07-20',true,'MONTHLY','1',false);
 reset role;
 select public.generate_recurring_incomes('2028-03-31',0,:'owner');
 select is((select array[root.recurrence_anchor, child.generated_period, child.scheduled_date]
@@ -171,8 +171,8 @@ select public.generate_recurring_incomes(public.current_business_date(),14,:'own
 set local role authenticated;
 select id as child from public.incomes where parent_recurring_id = :'weekly'
   and scheduled_date = public.current_business_date() \gset
-select public.receive_income(:'child');
-select throws_ok(format('select public.delete_income(%L,true)', :'weekly'),
+select public.receive_income(:'child', (select amount::text from public.incomes where id=:'child'), gen_random_uuid());
+select throws_ok(format('select public.delete_income(%L,%L,true)', :'weekly', '1'),
   'P0001','END_INCOME_RECURRENCE_FIRST','deleting cash is not the series-ending operation');
 select public.end_income_recurrence(:'weekly');
 select public.end_income_recurrence(:'weekly');
@@ -184,14 +184,17 @@ select is((select count(*) from public.incomes where parent_recurring_id in (:'w
   0::bigint,'terminated series cannot regenerate under either root');
 
 set local role authenticated;
-select throws_ok(format('select public.delete_income(%L,false)', :'weekly'),
+select throws_ok(format('select public.delete_income(%L,%L,false)', :'weekly', '2'),
   'P0001','RECEIVED_INCOME_REQUIRES_CONFIRMATION','a stopped root still requires cash deletion confirmation');
-select public.delete_income(:'weekly',true);
+select public.delete_income(:'weekly','2',true);
 select is((select sum(amount) from public.incomes where id in (:'weekly', :'child')),100::numeric,
   'deleting the former root preserves the other received occurrence');
 select is((select details->>'received_business_date' from public.financial_events
   where entity_id = :'weekly' and event_type = 'INCOME_DELETED'),
   (public.current_business_date()-7)::text,'cash deletion preserves the original movement date in the audit trail');
+select is((select details->>'edit_revision' from public.financial_events
+  where entity_id = :'weekly' and event_type = 'INCOME_DELETED'),
+  '2','cash deletion audits the confirmed revision');
 
 select set_config('request.jwt.claims',json_build_object('sub',:'stranger','session_id',:'stranger_session','role','authenticated')::text,true);
 select throws_ok(format(

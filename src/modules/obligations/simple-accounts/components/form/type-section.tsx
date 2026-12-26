@@ -4,7 +4,7 @@ import { type Control, Controller } from 'react-hook-form';
 import {
   SelectionCardGroup,
   type SelectionCardOption,
-} from '../../../components/selection-card-group';
+} from '../../../../components/selection-card-group';
 import type { AccountInput } from '../../schema';
 
 interface AccountTypeSectionProps {

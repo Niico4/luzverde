@@ -420,6 +420,7 @@ export type Database = {
           category_id: string | null;
           created_at: string;
           description: string | null;
+          edit_revision: number;
           generated_period: string | null;
           generated_through: string | null;
           id: string;
@@ -446,6 +447,7 @@ export type Database = {
           category_id?: string | null;
           created_at?: string;
           description?: string | null;
+          edit_revision?: number;
           generated_period?: string | null;
           generated_through?: string | null;
           id?: string;
@@ -471,6 +473,7 @@ export type Database = {
           category_id?: string | null;
           created_at?: string;
           description?: string | null;
+          edit_revision?: number;
           generated_period?: string | null;
           generated_through?: string | null;
           id?: string;
@@ -1181,6 +1184,7 @@ export type Database = {
           category_id: string | null;
           created_at: string;
           description: string | null;
+          edit_revision: string | null;
           generated_period: string | null;
           generated_through: string | null;
           id: string;
@@ -1207,6 +1211,7 @@ export type Database = {
           category_id?: string | null;
           created_at?: string | null;
           description?: string | null;
+          edit_revision?: never;
           generated_period?: string | null;
           generated_through?: string | null;
           id?: string | null;
@@ -1232,6 +1237,7 @@ export type Database = {
           category_id?: string | null;
           created_at?: string | null;
           description?: string | null;
+          edit_revision?: never;
           generated_period?: string | null;
           generated_through?: string | null;
           id?: string | null;
@@ -1686,17 +1692,18 @@ export type Database = {
       delete_category: { Args: { p_category_id: string }; Returns: undefined };
       delete_credit: { Args: { p_credit_id: string }; Returns: undefined };
       delete_income: {
-        Args: { p_confirm_received?: boolean; p_income_id: string };
+        Args: {
+          p_confirm_received?: boolean;
+          p_expected_revision: string;
+          p_income_id: string;
+        };
         Returns: undefined;
       };
       delete_simple_account: {
         Args: { p_account_id: string };
         Returns: undefined;
       };
-      end_income_recurrence: {
-        Args: { p_income_id: string };
-        Returns: undefined;
-      };
+      end_income_recurrence: { Args: { p_income_id: string }; Returns: Json };
       enqueue_notification: {
         Args: {
           n: Omit<
@@ -1839,7 +1846,14 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
       };
-      receive_income: { Args: { p_income_id: string }; Returns: string };
+      receive_income: {
+        Args: {
+          p_expected_amount: string;
+          p_idempotency_key: string;
+          p_income_id: string;
+        };
+        Returns: string;
+      };
       record_financial_event: {
         Args: {
           p_details?: Json;
@@ -1935,6 +1949,7 @@ export type Database = {
           p_category_id: string;
           p_confirm_received?: boolean;
           p_description: string;
+          p_expected_revision: string;
           p_frequency: Database['public']['Enums']['recurring_frequency'];
           p_income_id: string;
           p_is_recurring: boolean;

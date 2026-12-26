@@ -64,6 +64,17 @@ createServer((incoming, outgoing) => {
       headers,
     },
     (response) => {
+      if (
+        fault === 'income-create-drop-response' &&
+        incoming.method === 'POST' &&
+        incoming.url === '/rest/v1/rpc/create_income' &&
+        response.statusCode >= 200 &&
+        response.statusCode < 300
+      ) {
+        response.on('end', () => outgoing.destroy());
+        response.resume();
+        return;
+      }
       outgoing.writeHead(response.statusCode, response.headers);
       response.pipe(outgoing);
     },
