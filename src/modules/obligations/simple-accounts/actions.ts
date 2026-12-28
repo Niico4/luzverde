@@ -9,7 +9,7 @@ import {
   fieldErrorsFrom,
 } from '@/lib/action-state';
 import { toUserMessage } from '@/lib/errors';
-import { refreshAppViews } from '@/lib/revalidation';
+import { refreshCurrentRoute } from '@/lib/revalidation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 import {
@@ -52,7 +52,7 @@ export async function createAccountAction(
     return actionError(toUserMessage(error));
   }
 
-  refreshAppViews();
+  refreshCurrentRoute();
 
   if (!accountId) {
     return actionError(
@@ -102,7 +102,7 @@ export async function updateAccountAction(
     return actionError(toUserMessage(error));
   }
 
-  refreshAppViews();
+  refreshCurrentRoute();
 
   redirect(`/accounts/${id}`);
 }
@@ -138,7 +138,7 @@ export async function deleteAccountAction(
     return actionError(toUserMessage(error));
   }
 
-  refreshAppViews();
+  refreshCurrentRoute();
 
   redirect('/obligations?view=accounts');
 }
@@ -165,7 +165,7 @@ export async function payAccountAction(input: unknown): Promise<ActionState> {
     return actionError(toUserMessage(error));
   }
 
-  refreshAppViews();
+  refreshCurrentRoute();
 
   return actionSuccess('Movimiento registrado correctamente.');
 }
@@ -204,7 +204,7 @@ export async function rescheduleAccountAction(
     return actionError(toUserMessage(error));
   }
 
-  refreshAppViews();
+  refreshCurrentRoute();
 
   return actionSuccess(
     'Cuenta reprogramada. La fecha anterior queda en el historial.',

@@ -1,7 +1,5 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
-
 import {
   type ActionState,
   actionError,
@@ -9,7 +7,7 @@ import {
   fieldErrorsFrom,
 } from '@/lib/action-state';
 import { toUserMessage } from '@/lib/errors';
-import { refreshAppViews } from '@/lib/revalidation';
+import { refreshCurrentRoute } from '@/lib/revalidation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 import { notificationIdSchema, notificationPreferencesSchema } from './schema';
@@ -34,7 +32,7 @@ export async function updateNotificationPreferencesAction(
     return actionError(toUserMessage(error));
   }
 
-  revalidatePath('/settings');
+  refreshCurrentRoute();
 
   return actionSuccess(
     data.emailEnabled
@@ -62,7 +60,7 @@ export async function markNotificationReadAction(
     return actionError(toUserMessage(error));
   }
 
-  refreshAppViews();
+  refreshCurrentRoute();
 
   return actionSuccess();
 }
@@ -76,7 +74,7 @@ export async function markAllNotificationsReadAction(): Promise<ActionState> {
     return actionError(toUserMessage(error));
   }
 
-  refreshAppViews();
+  refreshCurrentRoute();
 
   return actionSuccess('Todas las notificaciones quedaron como leídas.');
 }

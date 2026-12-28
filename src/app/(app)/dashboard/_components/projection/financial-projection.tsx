@@ -6,6 +6,7 @@ import {
 } from '@tabler/icons-react';
 import Link from 'next/link';
 
+import { NavigationPendingHint } from '@/components/navigation-pending-hint';
 import { formatDateCompact } from '@/lib/dates';
 import { formatCOP } from '@/lib/money';
 import type { MaintenanceStatus } from '@/modules/finance/maintenance-contracts';
@@ -105,8 +106,9 @@ export const FinancialProjection = ({
         <Link
           href="/dashboard/metrics"
           prefetch={false}
-          className="group flex min-h-11 items-center justify-between gap-3 rounded-xl px-2 py-2 text-sm font-medium text-accent hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-default motion-safe:transition-colors"
+          className="group relative flex min-h-11 items-center justify-between gap-3 rounded-xl px-2 py-2 text-sm font-medium text-accent hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-default motion-safe:transition-colors"
         >
+          <NavigationPendingHint />
           Ver panorama financiero
           <IconArrowRight
             size={18}

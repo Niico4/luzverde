@@ -9,7 +9,7 @@ import {
   fieldErrorsFrom,
 } from '@/lib/action-state';
 import { toUserMessage } from '@/lib/errors';
-import { refreshAppViews } from '@/lib/revalidation';
+import { refreshCurrentRoute } from '@/lib/revalidation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 import {
@@ -64,7 +64,7 @@ export async function createIncomeAction(
     return actionError(toUserMessage(error));
   }
 
-  refreshAppViews();
+  refreshCurrentRoute();
 
   redirect('/incomes');
 }
@@ -109,7 +109,7 @@ export async function updateIncomeAction(
     return actionError(toUserMessage(error));
   }
 
-  refreshAppViews();
+  refreshCurrentRoute();
 
   redirect('/incomes');
 }
@@ -146,7 +146,7 @@ export async function deleteIncomeAction(
     return actionError(toUserMessage(error));
   }
 
-  refreshAppViews();
+  refreshCurrentRoute();
 
   return actionSuccess('Ingreso eliminado.');
 }
@@ -181,7 +181,7 @@ export async function endIncomeRecurrenceAction(
   }
 
   const result = endIncomeRecurrenceResultSchema.parse(data);
-  refreshAppViews();
+  refreshCurrentRoute();
 
   return {
     ...actionSuccess(
@@ -239,7 +239,7 @@ export async function receiveIncomeAction(
     return actionError(toUserMessage(error));
   }
 
-  refreshAppViews();
+  refreshCurrentRoute();
 
   return actionSuccess('Ingreso marcado como recibido.');
 }

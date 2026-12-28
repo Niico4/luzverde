@@ -7,7 +7,7 @@ import {
   fieldErrorsFrom,
 } from '@/lib/action-state';
 import { toUserMessage } from '@/lib/errors';
-import { refreshAppViews } from '@/lib/revalidation';
+import { refreshCurrentRoute } from '@/lib/revalidation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import {
   categorySchema,
@@ -37,7 +37,7 @@ export async function createCategoryAction(
     return actionError(toUserMessage(error));
   }
 
-  refreshAppViews();
+  refreshCurrentRoute();
 
   return actionSuccess('Categoría creada.');
 }
@@ -67,7 +67,7 @@ export async function renameCategoryAction(
     return actionError(toUserMessage(error));
   }
 
-  refreshAppViews();
+  refreshCurrentRoute();
 
   return actionSuccess('Categoría actualizada.');
 }
@@ -91,7 +91,7 @@ export async function deleteCategoryAction(
     return actionError(toUserMessage(error));
   }
 
-  refreshAppViews();
+  refreshCurrentRoute();
 
   return actionSuccess('Categoría eliminada.');
 }
@@ -124,7 +124,7 @@ export async function setCategoryHiddenAction(
     return actionError(toUserMessage(error));
   }
 
-  refreshAppViews();
+  refreshCurrentRoute();
 
   return actionSuccess(
     data.hidden ? 'Categoría oculta.' : 'Categoría visible de nuevo.',

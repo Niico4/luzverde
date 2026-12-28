@@ -9,6 +9,7 @@ import {
 import type { Route } from 'next';
 import Link from 'next/link';
 
+import { NavigationPendingHint } from '@/components/navigation-pending-hint';
 import { cn } from '@/lib/cn';
 import { dueDescriptor, formatDateCompact } from '@/lib/dates';
 import { formatCOP } from '@/lib/money';
@@ -58,8 +59,10 @@ export const ObligationCard = ({
   return (
     <Link
       href={obligation.href as Route}
-      className="group @container block min-w-0 rounded-xl border border-border bg-surface px-3 py-3 hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:transition-colors"
+      prefetch={false}
+      className="group @container relative block min-w-0 rounded-xl border border-border bg-surface px-3 py-3 hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:transition-colors"
     >
+      <NavigationPendingHint />
       <div className="flex min-w-0 items-center gap-3">
         <div className="hidden size-10 shrink-0 items-center justify-center rounded-xl bg-background text-muted @min-[640px]:flex">
           <DirectionIcon size={20} strokeWidth={1.75} aria-hidden="true" />
