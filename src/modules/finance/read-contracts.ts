@@ -38,6 +38,7 @@ export const creditRowSchema = z.object({
   settlement_total: moneyText.nullable(),
   created_at: text,
   updated_at: text,
+  edit_revision: text,
 }) satisfies z.ZodType<Views['credits_decimal']['Row']>;
 
 export const installmentRowSchema = z.object({
@@ -75,6 +76,7 @@ export const accountRowSchema = z.object({
   paid_business_date: date.nullable(),
   created_at: text,
   updated_at: text,
+  edit_revision: text,
 }) satisfies z.ZodType<Views['simple_accounts_decimal']['Row']>;
 
 export const incomeRowSchema = z.object({

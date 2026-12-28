@@ -128,10 +128,11 @@ export const AccountNextPayment = ({
             />
 
             <RescheduleAccountDialog
-              key={`reschedule-${account.id}`}
+              key={`reschedule-${account.id}-${account.edit_revision}`}
               account={{
                 id: account.id,
                 due_date: account.due_date,
+                edit_revision: account.edit_revision,
               }}
             />
           </div>

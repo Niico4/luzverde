@@ -8,6 +8,7 @@ import {
   IconClock,
   IconRepeat,
 } from '@tabler/icons-react';
+import type { Route } from 'next';
 import Link from 'next/link';
 
 import { DetailHeaderActions } from '@/components/detail-header-action';
@@ -64,7 +65,7 @@ export const AccountDetailHeader = ({
         </Link>
 
         <DetailHeaderActions
-          key={account.id}
+          key={`${account.id}:${account.edit_revision}`}
           editHref={canEdit ? `/accounts/${account.id}/edit` : undefined}
           editLabel="Editar cuenta"
           deleteConfirmation={
@@ -86,7 +87,17 @@ export const AccountDetailHeader = ({
               : undefined
           }
           deleteAction={
-            canDelete ? deleteAccountAction.bind(null, account.id) : undefined
+            canDelete
+              ? deleteAccountAction.bind(null, {
+                  id: account.id,
+                  expectedRevision: account.edit_revision,
+                })
+              : undefined
+          }
+          deleteRecovery={
+            canDelete
+              ? { currentHref: `/accounts/${account.id}` as Route }
+              : undefined
           }
         />
       </div>

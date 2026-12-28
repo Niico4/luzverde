@@ -4,6 +4,7 @@ import {
   IconCircleCheck,
   IconCreditCard,
 } from '@tabler/icons-react';
+import type { Route } from 'next';
 import Link from 'next/link';
 
 import { DetailHeaderActions } from '@/components/detail-header-action';
@@ -42,7 +43,7 @@ export const CreditDetailHeader = ({
         </Link>
 
         <DetailHeaderActions
-          key={credit.id}
+          key={`${credit.id}:${credit.edit_revision}`}
           editHref={canEdit ? `/credits/${credit.id}/edit` : undefined}
           editLabel="Editar crédito"
           deleteConfirmation={
@@ -64,7 +65,17 @@ export const CreditDetailHeader = ({
               : undefined
           }
           deleteAction={
-            canDelete ? deleteCreditAction.bind(null, credit.id) : undefined
+            canDelete
+              ? deleteCreditAction.bind(null, {
+                  id: credit.id,
+                  expectedRevision: credit.edit_revision,
+                })
+              : undefined
+          }
+          deleteRecovery={
+            canDelete
+              ? { currentHref: `/credits/${credit.id}` as Route }
+              : undefined
           }
         />
       </div>

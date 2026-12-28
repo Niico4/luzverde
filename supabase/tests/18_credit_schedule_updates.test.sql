@@ -36,7 +36,7 @@ select ok(exists(select from original_notices), 'fixture has installment notific
 
 select public.update_credit(id, 'Nuevo', 'Acreedor', 'Descripción', :'category',
   principal, rate, rate_type, 2, public.current_business_date()-2,
-  public.current_business_date()-1, mode, known_amount) from edited_credits;
+  public.current_business_date()-1, mode, known_amount, '1') from edited_credits;
 select set_eq('select i.* from public.installments i join edited_credits c on c.id=i.credit_id',
   'select * from original_schedule', 'metadata edits preserve entire schedule in both modes');
 select ok(title = 'Nuevo' and creditor_name = 'Acreedor' and description = 'Descripción'
@@ -45,19 +45,19 @@ from public.credits where id in (select id from edited_credits);
 
 select public.update_credit(id, 'Nuevo', 'Acreedor', 'Descripción', :'category',
   principal, rate, rate_type, 2, public.current_business_date()-2,
-  public.current_business_date()-1, mode, known_amount) from edited_credits;
+  public.current_business_date()-1, mode, known_amount, '2') from edited_credits;
 select set_eq('select i.* from public.installments i join edited_credits c on c.id=i.credit_id',
   'select * from original_schedule', 'repeated edits preserve entire schedule');
 select is_empty('select * from original_notices o where not exists (
   select from public.notifications n where n.id=o.id and n.installment_id=o.installment_id)',
   'notification IDs and installment references survive both edits');
 select is((select count(*) from public.financial_events e join edited_credits c
-  on e.entity_id=c.id where e.event_type='CREDIT_UPDATED'), 4::bigint,
-  'each successful edit still records its event');
+  on e.entity_id=c.id where e.event_type='CREDIT_UPDATED'), 2::bigint,
+  'repeated no-op edits do not record redundant events');
 
 select public.update_credit(id, 'Nuevo', 'Acreedor', 'Descripción', :'category',
   principal, rate, rate_type, 2, public.current_business_date()-3,
-  public.current_business_date()-1, mode, known_amount) from edited_credits;
+  public.current_business_date()-1, mode, known_amount, '2') from edited_credits;
 select set_eq('select i.* from public.installments i join edited_credits c on c.id=i.credit_id',
   'select * from original_schedule', 'changing only the start date preserves the schedule anchor');
 select is((select count(*) from public.financial_events e join edited_credits c on e.entity_id=c.id
@@ -68,10 +68,10 @@ select is((select count(*) from public.financial_events e join edited_credits c 
 
 select public.update_credit(id, 'Nuevo', 'Acreedor', 'Descripción', :'category',
   principal, rate, rate_type, 3, public.current_business_date()-2,
-  public.current_business_date()-1, mode, 65.25) from edited_credits where mode='KNOWN';
+  public.current_business_date()-1, mode, 65.25, '3') from edited_credits where mode='KNOWN';
 select public.update_credit(id, 'Nuevo', 'Acreedor', 'Descripción', :'category',
   principal, 10, rate_type, 2, public.current_business_date()-2,
-  public.current_business_date(), mode, known_amount) from edited_credits where mode='CALCULATED';
+  public.current_business_date(), mode, known_amount, '3') from edited_credits where mode='CALCULATED';
 select is_empty('select i.id from public.installments i join original_schedule o on o.id=i.id',
   'contract changes rebuild installments in both modes');
 select results_eq(

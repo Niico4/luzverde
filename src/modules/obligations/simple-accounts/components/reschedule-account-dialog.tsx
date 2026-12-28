@@ -18,12 +18,15 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { parseDate } from '@internationalized/date';
 import {
   IconAlertCircle,
+  IconArrowUpRight,
   IconCalendarTime,
   IconCheck,
   IconInfoCircle,
+  IconRefresh,
 } from '@tabler/icons-react';
+import Link from 'next/link';
 import { unstable_rethrow } from 'next/navigation';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import type { z } from 'zod';
 
@@ -46,12 +49,14 @@ interface ReschedulePayload {
   newDueDate: string;
   reason: string;
   requestId: string;
+  expectedRevision: string;
 }
 
 interface RescheduleAccountDialogProps {
   account: {
     id: string;
     due_date: string;
+    edit_revision: string;
   };
 }
 
@@ -60,9 +65,12 @@ export const RescheduleAccountDialog = ({
 }: RescheduleAccountDialogProps) => {
   const descriptionId = useId();
   const attemptRef = useRef<ReschedulePayload | null>(null);
+  const originalRevision = useRef(account.edit_revision);
+  const reloadRef = useRef<HTMLButtonElement>(null);
 
   const [isOpen, setIsOpen] = useState(false);
   const [uncertain, setUncertain] = useState(false);
+  const [conflict, setConflict] = useState(false);
 
   const {
     control,
@@ -80,11 +88,16 @@ export const RescheduleAccountDialog = ({
       reason: '',
     },
   });
+  const locked = isSubmitting || uncertain || conflict;
+
+  useEffect(() => {
+    if (conflict && isOpen) reloadRef.current?.focus();
+  }, [conflict, isOpen]);
 
   const handleOpenChange = (open: boolean) => {
     if (isSubmitting) return;
 
-    if (!uncertain) {
+    if (!uncertain && !conflict) {
       clearErrors('root.server');
 
       if (!open) {
@@ -96,6 +109,7 @@ export const RescheduleAccountDialog = ({
   };
 
   const onSubmit = async (values: RescheduleOutput) => {
+    if (conflict) return;
     clearErrors('root.server');
 
     if (!uncertain && values.newDueDate === account.due_date) {
@@ -111,6 +125,7 @@ export const RescheduleAccountDialog = ({
 
     const isSameAttempt =
       previous?.accountId === account.id &&
+      previous.expectedRevision === originalRevision.current &&
       previous.newDueDate === values.newDueDate &&
       previous.reason === reason;
 
@@ -119,6 +134,7 @@ export const RescheduleAccountDialog = ({
         ? previous
         : {
             accountId: account.id,
+            expectedRevision: originalRevision.current,
             newDueDate: values.newDueDate,
             reason,
             requestId: crypto.randomUUID(),
@@ -130,6 +146,11 @@ export const RescheduleAccountDialog = ({
       const result = await rescheduleAccountAction(payload);
 
       if (result.status === 'error') {
+        if (result.reason === 'conflict') {
+          setConflict(true);
+          attemptRef.current = null;
+        }
+        if (result.reason === 'uncertain') setUncertain(true);
         setError('root.server', {
           message: result.message ?? 'No pudimos reprogramar la cuenta.',
         });
@@ -206,7 +227,13 @@ export const RescheduleAccountDialog = ({
 
             <form
               noValidate
-              onSubmit={handleSubmit(onSubmit)}
+              onSubmit={(event) => {
+                if (conflict) {
+                  event.preventDefault();
+                  return;
+                }
+                void handleSubmit(onSubmit)(event);
+              }}
               className="flex min-h-0 min-w-0 flex-col gap-4"
             >
               <Modal.Body className="min-h-0 space-y-5 overflow-y-auto">
@@ -246,7 +273,7 @@ export const RescheduleAccountDialog = ({
                       granularity="day"
                       shouldForceLeadingZeros
                       isRequired
-                      isDisabled={isSubmitting || uncertain}
+                      isDisabled={locked}
                       isInvalid={fieldState.invalid}
                       validationBehavior="aria"
                       className="w-full"
@@ -283,7 +310,7 @@ export const RescheduleAccountDialog = ({
                       value={field.value ?? ''}
                       onChange={field.onChange}
                       onBlur={field.onBlur}
-                      isDisabled={isSubmitting || uncertain}
+                      isDisabled={locked}
                       isInvalid={fieldState.invalid}
                       validationBehavior="aria"
                       className="w-full"
@@ -340,6 +367,37 @@ export const RescheduleAccountDialog = ({
                     </Typography>
                   </div>
                 )}
+
+                {(conflict || uncertain) && (
+                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                    <Link
+                      href={`/accounts/${account.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="button button--outline button--md"
+                    >
+                      <IconArrowUpRight
+                        size={17}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      Consultar versión vigente
+                    </Link>
+                    <Button
+                      ref={reloadRef}
+                      type="button"
+                      variant="ghost"
+                      onPress={() => window.location.reload()}
+                    >
+                      <IconRefresh
+                        size={17}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      Descartar propuesta y recargar
+                    </Button>
+                  </div>
+                )}
               </Modal.Body>
 
               <Modal.Footer className="grid grid-cols-2 gap-2 border-t border-border pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex sm:justify-end">
@@ -350,7 +408,7 @@ export const RescheduleAccountDialog = ({
                   isDisabled={isSubmitting}
                   onPress={() => handleOpenChange(false)}
                 >
-                  {uncertain ? 'Cerrar' : 'Cancelar'}
+                  {uncertain || conflict ? 'Cerrar' : 'Cancelar'}
                 </Button>
 
                 <Button
@@ -358,7 +416,7 @@ export const RescheduleAccountDialog = ({
                   variant="primary"
                   className="min-h-11 w-full sm:w-auto"
                   isPending={isSubmitting}
-                  isDisabled={isSubmitting}
+                  isDisabled={isSubmitting || conflict}
                 >
                   {isSubmitting ? (
                     <Spinner size="sm" color="current" aria-hidden="true" />
