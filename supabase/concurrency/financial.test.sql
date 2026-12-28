@@ -736,8 +736,185 @@ select extensions.dblink_exec('finance_a','rollback');
 select extensions.dblink_exec('feedback_fixture_queue', 'rollback');
 select extensions.dblink_disconnect('feedback_fixture_queue');
 
+-- A stable, single-statement detail read must retain its start-of-statement
+-- MVCC snapshot even if a different connection commits during its execution.
+select extensions.dblink_connect('detail_reader',
+  'user=postgres dbname=' || current_database() || ' application_name=detail_reader');
+select extensions.dblink_exec('detail_reader', format(
+  'set role authenticated; set request.jwt.claims = %L; set statement_timeout = %L',
+  :'claims', '8s'));
+select extensions.dblink_exec('finance_a', 'set role authenticated');
+create function pg_temp.detail_read_during_commit(p_query text, p_mutation text)
+returns jsonb language plpgsql as $$
+declare
+  attempt integer;
+  result jsonb;
+begin
+  perform extensions.dblink_send_query('detail_reader',
+    'with hold as materialized (select pg_sleep(0.3)) select '
+    || p_query || ' from hold');
+  for attempt in 1..300 loop
+    perform pg_stat_clear_snapshot();
+    exit when exists (select 1 from pg_stat_activity
+      where application_name = 'detail_reader' and wait_event = 'PgSleep');
+    perform pg_sleep(.01);
+  end loop;
+  if attempt = 300 then raise exception 'detail reader never reached the barrier'; end if;
+  perform id from extensions.dblink('finance_a', p_mutation) as t(id uuid);
+  select detail into result from extensions.dblink_get_result('detail_reader')
+    as t(detail jsonb);
+  perform detail from extensions.dblink_get_result('detail_reader') as t(detail jsonb);
+  return result;
+end;
+$$;
+
+select id as snapshot_account from extensions.dblink('finance_a',
+  $$select public.create_simple_account('Snapshot pago',null,null,null,'ACCOUNT_PAYABLE',
+    100,public.current_business_date()+1)$$) as t(id uuid) \gset
+select pg_temp.detail_read_during_commit(
+  format('public.get_simple_account_detail_snapshot(%L)', :'snapshot_account'),
+  format('select public.pay_simple_account(%L,40,gen_random_uuid())', :'snapshot_account')
+) as old_account_payment \gset
+select is(array[(:'old_account_payment'::jsonb->'account'->>'remaining_balance')::numeric,
+    (:'old_account_payment'::jsonb->'payments'->>'total')::numeric],
+  array[100::numeric,0::numeric], 'payment committed while account detail runs: old balance and old history');
+select is(array[(detail->'account'->>'remaining_balance')::numeric,
+    (detail->'payments'->>'total')::numeric],
+  array[60::numeric,1::numeric], 'following account detail has new balance and new history')
+from extensions.dblink('detail_reader',format(
+  'select public.get_simple_account_detail_snapshot(%L)', :'snapshot_account')) as t(detail jsonb);
+
+select id as snapshot_reschedule from extensions.dblink('finance_a',
+  $$select public.create_simple_account('Snapshot fecha',null,null,null,'ACCOUNT_PAYABLE',
+    100,public.current_business_date()+1)$$) as t(id uuid) \gset
+select pg_temp.detail_read_during_commit(
+  format('public.get_simple_account_detail_snapshot(%L)', :'snapshot_reschedule'),
+  format($$select public.reschedule_simple_account(%L,public.current_business_date()+10,
+    'Acuerdo','1',gen_random_uuid())$$, :'snapshot_reschedule')
+) as old_account_reschedule \gset
+select is((:'old_account_reschedule'::jsonb->'reschedules'->>'total')::integer,
+  0,'rescheduling committed during account detail: old history remains old');
+select is(array[detail->'account'->>'due_date',
+    detail->'reschedules'->'rows'->0->>'new_due_date'],
+  array[(public.current_business_date()+10)::text,(public.current_business_date()+10)::text],
+  'following account detail has matching due date and history')
+from extensions.dblink('detail_reader',format(
+  'select public.get_simple_account_detail_snapshot(%L)', :'snapshot_reschedule')) as t(detail jsonb);
+
+select id as snapshot_credit_payment from extensions.dblink('finance_a',
+  $$select public.create_credit('Snapshot cuota',null,null,null,100,0,'PERIODIC',2,
+    public.current_business_date(),public.current_business_date()+1)$$) as t(id uuid) \gset
+select id as snapshot_installment from extensions.dblink('finance_a',format(
+  'select id from public.installments where credit_id=%L and installment_number=1',
+  :'snapshot_credit_payment')) as t(id uuid) \gset
+select pg_temp.detail_read_during_commit(
+  format('public.get_credit_detail_snapshot(%L)', :'snapshot_credit_payment'),
+  format('select public.pay_installment(%L,gen_random_uuid())', :'snapshot_installment')
+) as old_credit_payment \gset
+select is(array[:'old_credit_payment'::jsonb->'installments'->0->>'state',
+    :'old_credit_payment'::jsonb->'settlement_quote'->>'contractual_remaining',
+    jsonb_array_length(:'old_credit_payment'::jsonb->'payments')::text],
+  array['pending','100.00','0'], 'payment committed during credit detail: old installments, quote and history');
+select is(array[detail->'installments'->0->>'state',
+    detail->'settlement_quote'->>'contractual_remaining',
+    jsonb_array_length(detail->'payments')::text],
+  array['paid','50.00','1'], 'following credit detail has new installments, quote and history')
+from extensions.dblink('detail_reader',format(
+  'select public.get_credit_detail_snapshot(%L)', :'snapshot_credit_payment')) as t(detail jsonb);
+
+select id as snapshot_credit_settle from extensions.dblink('finance_a',
+  $$select public.create_credit('Snapshot liquidación',null,null,null,100,0,'PERIODIC',2,
+    public.current_business_date(),public.current_business_date()+1)$$) as t(id uuid) \gset
+select pg_temp.detail_read_during_commit(
+  format('public.get_credit_detail_snapshot(%L)', :'snapshot_credit_settle'),
+  format($$select public.settle_credit(%L,gen_random_uuid(),90,'100.00','100.00')$$,
+    :'snapshot_credit_settle')
+) as old_credit_settle \gset
+select is(array[:'old_credit_settle'::jsonb->'credit'->>'state',
+    :'old_credit_settle'::jsonb->'installments'->0->>'state',
+    jsonb_array_length(:'old_credit_settle'::jsonb->'payments')::text],
+  array['active','pending','0'], 'settlement committed during credit detail: entire response remains old');
+select is(array[detail->'credit'->>'state',detail->'installments'->0->>'state',
+    jsonb_array_length(detail->'payments')::text],
+  array['liquidated','settled','1'], 'following credit detail has settled state and settlement payment')
+from extensions.dblink('detail_reader',format(
+  'select public.get_credit_detail_snapshot(%L)', :'snapshot_credit_settle')) as t(detail jsonb);
+
+select id as snapshot_credit_edit from extensions.dblink('finance_a',
+  $$select public.create_credit('Snapshot edición',null,null,null,100,0,'PERIODIC',2,
+    public.current_business_date(),public.current_business_date()+1)$$) as t(id uuid) \gset
+select pg_temp.detail_read_during_commit(
+  format('public.get_credit_detail_snapshot(%L)', :'snapshot_credit_edit'),
+  format($$select public.update_credit(%L,'Editado',null,null,null,200,0,'PERIODIC',2,
+    public.current_business_date(),public.current_business_date()+1,'CALCULATED',null,'1')$$,
+    :'snapshot_credit_edit')
+) as old_credit_edit \gset
+select is(array[:'old_credit_edit'::jsonb->'credit'->>'title',
+    :'old_credit_edit'::jsonb->'installments'->0->>'total_amount'],
+  array['Snapshot edición','50.00'], 'edit committed during credit detail: title and installments remain old');
+select is(array[detail->'credit'->>'title',detail->'installments'->0->>'total_amount'],
+  array['Editado','100.00'], 'following credit detail has new title and installment amount')
+from extensions.dblink('detail_reader',format(
+  'select public.get_credit_detail_snapshot(%L)', :'snapshot_credit_edit')) as t(detail jsonb);
+
+select id as snapshot_income from extensions.dblink('finance_a',
+  $$select public.create_income('Snapshot ingreso',null,null,17,
+    date '2001-01-01',false,null,false,gen_random_uuid())$$) as t(id uuid) \gset
+select detail as before_income_list from extensions.dblink('detail_reader',
+  $$select public.get_income_list_snapshot('all','all',1,25)$$) as t(detail jsonb) \gset
+select pg_temp.detail_read_during_commit(
+  'public.get_income_list_snapshot(''all'',''all'',1,25)',
+  format('select public.receive_income(%L,''17.00'',gen_random_uuid())', :'snapshot_income')
+) as old_income_list \gset
+select ok(
+  :'old_income_list'::jsonb = :'before_income_list'::jsonb,
+  'income receipt committed during list read: summary, counts and row remain old');
+select ok(exists (select 1 from jsonb_array_elements(:'old_income_list'::jsonb->'rows') row
+  where row->>'id' = :'snapshot_income' and row->>'state' = 'pending'),
+  'old page contains pending income before its receipt');
+select ok(
+  (detail->'summary'->>'pending_amount')::numeric =
+    (:'before_income_list'::jsonb->'summary'->>'pending_amount')::numeric - 17
+    and (detail->'summary'->>'received_this_month')::numeric =
+      (:'before_income_list'::jsonb->'summary'->>'received_this_month')::numeric + 17
+    and detail->>'total_count' = :'before_income_list'::jsonb->>'total_count'
+    and detail->>'filtered_count' = :'before_income_list'::jsonb->>'filtered_count'
+    and not exists (select 1 from jsonb_array_elements(detail->'rows') row
+      where row->>'id' = :'snapshot_income' and row->>'state' = 'pending'),
+  'following list read has matching new summary, counts and row')
+from extensions.dblink('detail_reader',
+  $$select public.get_income_list_snapshot('all','all',1,25)$$) as t(detail jsonb);
+
+select id as list_account from extensions.dblink('finance_a',
+  $$select public.create_simple_account('Lista concurrente',null,null,null,
+    'ACCOUNT_RECEIVABLE',30,date '2001-01-01')$$) as t(id uuid) \gset
+select detail as before_obligations_list from extensions.dblink('detail_reader',
+  $$select public.get_obligations_list_snapshot('all','all','all','asc','',1,25)$$)
+  as t(detail jsonb) \gset
+select pg_temp.detail_read_during_commit(
+  $$public.get_obligations_list_snapshot('all','all','all','asc','',1,25)$$,
+  format('select public.pay_simple_account(%L,30,gen_random_uuid())', :'list_account')
+) as old_obligations_list \gset
+select ok(:'old_obligations_list'::jsonb = :'before_obligations_list'::jsonb,
+  'account payment during obligations list read keeps old summary, counts and rows');
+select ok(
+  (detail->'summary'->>'receivable')::numeric =
+    (:'before_obligations_list'::jsonb->'summary'->>'receivable')::numeric - 30
+  and (detail->>'total_count')::integer =
+    (:'before_obligations_list'::jsonb->>'total_count')::integer - 1
+  and (detail->>'filtered_count')::integer =
+    (:'before_obligations_list'::jsonb->>'filtered_count')::integer - 1
+  and not exists (select 1 from jsonb_array_elements(detail->'rows') row
+    where row->>'id' = :'list_account'),
+  'following obligations list has matching paid balance, count and absent row')
+from extensions.dblink('detail_reader',
+  $$select public.get_obligations_list_snapshot('all','all','all','asc','',1,25)$$)
+  as t(detail jsonb);
+select extensions.dblink_disconnect('detail_reader');
+
 -- Clean only this random fixture via the privileged test connection, including
 -- append-only rows. The outer pgTAP rollback cannot undo remote commits.
+select extensions.dblink_exec('finance_a', 'reset role');
 select extensions.dblink_exec('finance_a', format($cleanup$
   begin;
   alter table public.financial_events disable trigger financial_events_immutable;

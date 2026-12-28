@@ -16,12 +16,14 @@ import { deleteAccountAction } from '@/modules/obligations/simple-accounts/actio
 import type { AccountDetail } from '@/modules/obligations/simple-accounts/queries';
 
 interface AccountDetailHeaderProps {
+  back: string;
   account: AccountDetail['account'];
   canEdit: boolean;
   canDelete: boolean;
 }
 
 export const AccountDetailHeader = ({
+  back,
   account,
   canEdit,
   canDelete,
@@ -57,7 +59,7 @@ export const AccountDetailHeader = ({
     <header className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
-          href="/obligations?view=accounts"
+          href={back as Route}
           className="typography--body-sm inline-flex min-h-10 items-center gap-2 rounded-lg font-medium text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:transition-colors"
         >
           <IconArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />

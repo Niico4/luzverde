@@ -23,6 +23,7 @@ import {
   type IncomeSearchParams,
   incomeFilters,
   incomeHref,
+  incomePage,
 } from '@/modules/incomes/filters';
 import {
   getIncomeFrequencyLabel,
@@ -51,7 +52,8 @@ export default async function IncomeDetailPage({
 
   const today = todayInBogota();
   const { state, type } = incomeFilters(filters);
-  const back = incomeHref(state, type) as Route;
+  const page = incomePage(filters.page);
+  const back = incomeHref(state, type, undefined, page) as Route;
 
   const received = income.state === 'received';
   const canReceive = !received && income.scheduled_date <= today;
@@ -297,7 +299,9 @@ export default async function IncomeDetailPage({
           </div>
 
           <Link
-            href={incomeHref(state, type, income.parent_recurring_id) as Route}
+            href={
+              incomeHref(state, type, income.parent_recurring_id, page) as Route
+            }
             prefetch={false}
             className="button button--outline button--md inline-flex w-full items-center justify-center gap-2 sm:w-auto"
           >

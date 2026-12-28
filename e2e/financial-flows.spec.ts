@@ -193,16 +193,19 @@ test('reuses the original credit request after an unconfirmed creation', async (
     const original = observer.getByRole('link', { name: /Crédito incierto/ });
     await expect(original).toHaveCount(1);
     originalDetail = await original.getAttribute('href');
-    expect(originalDetail).toMatch(/^\/credits\/[0-9a-f-]+$/);
+    expect(originalDetail).toMatch(/^\/credits\/[0-9a-f-]+\?view=credits$/);
   } finally {
     await observer.close();
   }
 
   await page.getByRole('button', { name: 'Reintentar creación' }).click();
 
-  await expect(page).toHaveURL((url) => url.pathname === originalDetail, {
-    timeout: 20_000,
-  });
+  await expect(page).toHaveURL(
+    (url) =>
+      originalDetail !== null &&
+      url.pathname === new URL(originalDetail, url.origin).pathname,
+    { timeout: 20_000 },
+  );
 
   await expect(
     page.getByRole('heading', { name: 'Crédito incierto' }),
@@ -316,7 +319,7 @@ test('creates a credit, pays its installments and closes it', async ({
 
       await card.click();
 
-      await expect(page).toHaveURL(detail);
+      await expect(page).toHaveURL(`${detail}?view=credits`);
     }
   }
 

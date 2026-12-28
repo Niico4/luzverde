@@ -108,41 +108,14 @@ beforeEach(() => {
       ],
     ]),
   );
-  from.mockImplementation((table: string) => {
-    if (table === 'credits_decimal') {
-      return {
-        select: () => ({
-          eq: () => ({
-            maybeSingle: async () => ({ data: creditRow, error: null }),
-          }),
-        }),
-      };
-    }
-
-    if (table === 'installments_decimal') {
-      return {
-        select: () => ({
-          eq: () => ({
-            order: async () => ({ data: [installment], error: null }),
-          }),
-        }),
-      };
-    }
-
-    if (table === 'payments_decimal') {
-      return {
-        select: () => ({
-          eq: () => ({
-            order: async () => ({ data: [], error: null }),
-          }),
-        }),
-      };
-    }
-
-    throw new Error(`Unexpected table: ${table}`);
-  });
-  rpc.mockReturnValue({
-    single: async () => ({ data: quote, error: null }),
+  rpc.mockResolvedValue({
+    data: {
+      credit: creditRow,
+      installments: [installment],
+      settlement_quote: quote,
+      payments: [],
+    },
+    error: null,
   });
 });
 
@@ -156,11 +129,11 @@ it('shares one detail read and one quote between metadata and page in the same r
   expect(pageDetail?.credit.title).toBe('Crédito compartido');
   expect(pageDetail?.settlementQuote).toEqual(quote);
   expect(rpc).toHaveBeenCalledTimes(1);
-  expect(rpc).toHaveBeenCalledWith('get_credit_settlement_quote', {
+  expect(rpc).toHaveBeenCalledWith('get_credit_detail_snapshot', {
     p_credit_id: creditId,
   });
   expect(loadCategories).toHaveBeenCalledTimes(1);
-  expect(from).toHaveBeenCalledTimes(4);
+  expect(from).not.toHaveBeenCalled();
 
   expect(await getCreditDetail(creditId)).toBe(metadataDetail);
   expect(rpc).toHaveBeenCalledTimes(1);

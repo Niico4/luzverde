@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Typography } from '@heroui/react';
+import { Typography } from '@heroui/react';
 import {
   IconArrowsDownUp,
   IconArrowsLeftRight,
@@ -9,13 +9,21 @@ import {
   IconFilterOff,
   IconSearch,
 } from '@tabler/icons-react';
-import { type ReactNode, useState } from 'react';
+import type { Route } from 'next';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import type { ReactNode } from 'react';
 
 import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
 import type { ObligationItem } from '@/modules/finance/types';
+import {
+  type ObligationsListParams,
+  obligationsHref,
+} from '@/modules/obligations/list-filters';
 
 import { ObligationCard } from './obligations-card';
 import { ObligationsFilter } from './obligations-filter';
+import { ObligationsPagination } from './obligations-pagination';
 
 const statusOptions = [
   { id: 'all', label: 'Todos' },
@@ -39,56 +47,38 @@ interface ObligationsAgendaProps {
   navigation: ReactNode;
   obligations: readonly ObligationItem[];
   today: string;
+  filters: ObligationsListParams;
+  totalCount: number;
+  filteredCount: number;
 }
 
 export const ObligationsAgenda = ({
   navigation,
   obligations,
   today,
+  filters,
+  totalCount,
+  filteredCount,
 }: ObligationsAgendaProps) => {
-  const [status, setStatus] = useState('all');
-  const [direction, setDirection] = useState('all');
-  const [sort, setSort] = useState('asc');
+  const router = useRouter();
+  const { status, direction, sort } = filters;
 
   const hasActiveFilters =
     status !== 'all' || direction !== 'all' || sort !== 'asc';
 
-  const resetFilters = () => {
-    setStatus('all');
-    setDirection('all');
-    setSort('asc');
-  };
-
-  const visibleObligations = obligations
-    .filter((obligation) => {
-      if (direction !== 'all' && obligation.direction !== direction) {
-        return false;
-      }
-
-      if (status === 'overdue') {
-        return obligation.state === 'overdue';
-      }
-
-      if (status === 'today') {
-        return obligation.state === 'today';
-      }
-
-      if (status === 'upcoming') {
-        return obligation.dueDate > today;
-      }
-
-      return true;
-    })
-    .sort((a, b) => {
-      const comparison = a.dueDate.localeCompare(b.dueDate);
-
-      return sort === 'asc' ? comparison : -comparison;
-    });
+  const resetHref = obligationsHref({
+    ...filters,
+    status: 'all',
+    direction: 'all',
+    sort: 'asc',
+    page: 1,
+  }) as Route;
+  const visibleObligations = obligations;
 
   const resultCount =
-    visibleObligations.length === obligations.length
-      ? `${obligations.length} pendientes`
-      : `${visibleObligations.length} de ${obligations.length} pendientes`;
+    filteredCount === totalCount
+      ? `${totalCount} pendientes`
+      : `${filteredCount} de ${totalCount} pendientes`;
 
   return (
     <section
@@ -98,14 +88,23 @@ export const ObligationsAgenda = ({
       <div className="flex min-w-0 flex-col gap-3 border-b border-border pb-4 @min-[800px]:flex-row @min-[800px]:flex-wrap @min-[800px]:items-center @min-[800px]:justify-between">
         {navigation}
 
-        {obligations.length > 0 && (
+        {totalCount > 0 && (
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <ObligationsFilter
               label="Estado"
               icon={IconFilter}
               value={status}
               options={statusOptions}
-              onChange={setStatus}
+              onChange={(value) =>
+                router.push(
+                  obligationsHref({
+                    ...filters,
+                    status: value,
+                    page: 1,
+                  }) as Route,
+                  { scroll: false },
+                )
+              }
             />
 
             <ObligationsFilter
@@ -113,7 +112,16 @@ export const ObligationsAgenda = ({
               icon={IconArrowsLeftRight}
               value={direction}
               options={directionOptions}
-              onChange={setDirection}
+              onChange={(value) =>
+                router.push(
+                  obligationsHref({
+                    ...filters,
+                    direction: value,
+                    page: 1,
+                  }) as Route,
+                  { scroll: false },
+                )
+              }
             />
 
             <ObligationsFilter
@@ -121,18 +129,26 @@ export const ObligationsAgenda = ({
               icon={IconArrowsDownUp}
               value={sort}
               options={sortOptions}
-              onChange={setSort}
+              onChange={(value) =>
+                router.push(
+                  obligationsHref({
+                    ...filters,
+                    sort: value as 'asc' | 'desc',
+                    page: 1,
+                  }) as Route,
+                  { scroll: false },
+                )
+              }
             />
 
             {hasActiveFilters && (
-              <Button
-                variant="ghost"
-                onPress={resetFilters}
-                className="min-h-10 shrink-0"
+              <Link
+                href={resetHref}
+                className="button button--ghost button--md min-h-10 shrink-0"
               >
                 <IconFilterOff size={16} aria-hidden="true" />
                 Limpiar
-              </Button>
+              </Link>
             )}
           </div>
         )}
@@ -151,23 +167,26 @@ export const ObligationsAgenda = ({
         </span>
       </header>
 
-      {obligations.length === 0 ? (
+      {totalCount === 0 ? (
         <IllustratedEmptyState
           icon={IconCalendarCheck}
           title="Nada pendiente por ahora"
           description="No tienes pagos ni cobros pendientes."
           className="py-8"
         />
-      ) : visibleObligations.length === 0 ? (
+      ) : filteredCount === 0 ? (
         <IllustratedEmptyState
           icon={IconSearch}
           title="No encontramos movimientos"
           description="Prueba con otros filtros para encontrar lo que buscas."
           className="py-8"
           action={
-            <Button size="sm" variant="outline" onPress={resetFilters}>
+            <Link
+              href={resetHref}
+              className="button button--outline button--sm"
+            >
               Limpiar filtros
-            </Button>
+            </Link>
           }
         />
       ) : (
@@ -179,6 +198,7 @@ export const ObligationsAgenda = ({
           ))}
         </ul>
       )}
+      <ObligationsPagination filters={filters} total={filteredCount} />
     </section>
   );
 };

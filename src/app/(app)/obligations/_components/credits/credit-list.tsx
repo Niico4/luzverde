@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Tabs, Typography } from '@heroui/react';
+import { Tabs, Typography } from '@heroui/react';
 import {
   IconCreditCard,
   IconFilter,
@@ -8,16 +8,20 @@ import {
   IconPlus,
   IconSearch,
 } from '@tabler/icons-react';
+import type { Route } from 'next';
 import Link from 'next/link';
-import { type ReactNode, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import type { ReactNode } from 'react';
 
 import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
-import type {
-  ObligationCredit,
-  ObligationInstallment,
-} from '@/modules/obligations/read-contracts';
+import {
+  type ObligationsListParams,
+  obligationsHref,
+} from '@/modules/obligations/list-filters';
+import type { ObligationsListRow } from '@/modules/obligations/read-contracts';
 
 import { ObligationsFilter } from '../obligations-filter';
+import { ObligationsPagination } from '../obligations-pagination';
 import { CreditCard } from './credit-card';
 
 const statusOptions = [
@@ -29,71 +33,71 @@ const statusOptions = [
 
 interface CreditsListProps {
   navigation: ReactNode;
-  credits: readonly ObligationCredit[];
-  installments: readonly ObligationInstallment[];
+  credits: readonly Extract<ObligationsListRow, { kind: 'credit' }>[];
   today: string;
+  filters: ObligationsListParams;
+  totalCount: number;
+  filteredCount: number;
 }
 
 export const CreditsList = ({
   navigation,
   credits,
-  installments,
   today,
+  filters,
+  totalCount,
+  filteredCount,
 }: CreditsListProps) => {
-  const [status, setStatus] = useState('all');
+  const router = useRouter();
+  const status = filters.status;
 
   const hasActiveFilters = status !== 'all';
 
-  const visibleCredits = credits.filter(
-    (credit) => status === 'all' || credit.state === status,
-  );
-
-  const installmentsByCredit = new Map<string, ObligationInstallment[]>();
-
-  for (const installment of installments) {
-    const current = installmentsByCredit.get(installment.credit_id);
-
-    if (current) {
-      current.push(installment);
-    } else {
-      installmentsByCredit.set(installment.credit_id, [installment]);
-    }
-  }
-
-  const resetFilters = () => {
-    setStatus('all');
-  };
+  const visibleCredits = credits;
 
   const resultCount =
-    visibleCredits.length === credits.length
-      ? `${credits.length} ${credits.length === 1 ? 'crédito' : 'créditos'}`
-      : `${visibleCredits.length} de ${credits.length} créditos`;
+    filteredCount === totalCount
+      ? `${totalCount} ${totalCount === 1 ? 'crédito' : 'créditos'}`
+      : `${filteredCount} de ${totalCount} créditos`;
 
   return (
     <section aria-labelledby="credits-list" className="flex min-w-0 flex-col">
       <div className="flex min-w-0 flex-col gap-3 border-b border-border pb-4 @min-[640px]:flex-row @min-[640px]:flex-wrap @min-[640px]:items-center @min-[640px]:justify-between">
         {navigation}
 
-        {credits.length > 0 && (
+        {totalCount > 0 && (
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <ObligationsFilter
               label="Estado"
               icon={IconFilter}
               value={status}
               options={statusOptions}
-              onChange={setStatus}
+              onChange={(next) => {
+                router.push(
+                  obligationsHref({
+                    ...filters,
+                    status: next,
+                    page: 1,
+                  }) as Route,
+                  { scroll: false },
+                );
+              }}
             />
 
             {hasActiveFilters && (
-              <Button
-                size="sm"
-                variant="ghost"
-                onPress={resetFilters}
-                className="min-h-9 shrink-0"
+              <Link
+                href={
+                  obligationsHref({
+                    ...filters,
+                    status: 'all',
+                    page: 1,
+                  }) as Route
+                }
+                className="button button--ghost button--sm min-h-9 shrink-0"
               >
                 <IconFilterOff size={14} aria-hidden="true" />
                 Limpiar
-              </Button>
+              </Link>
             )}
           </div>
         )}
@@ -113,7 +117,7 @@ export const CreditsList = ({
           </span>
         </header>
 
-        {credits.length === 0 ? (
+        {totalCount === 0 ? (
           <IllustratedEmptyState
             icon={IconCreditCard}
             title="Aún no tienes créditos"
@@ -129,16 +133,25 @@ export const CreditsList = ({
               </Link>
             }
           />
-        ) : visibleCredits.length === 0 ? (
+        ) : filteredCount === 0 ? (
           <IllustratedEmptyState
             icon={IconSearch}
             title="No encontramos créditos"
             description="Prueba con otro estado para encontrar lo que buscas."
             className="py-8"
             action={
-              <Button size="sm" variant="outline" onPress={resetFilters}>
+              <Link
+                href={
+                  obligationsHref({
+                    ...filters,
+                    status: 'all',
+                    page: 1,
+                  }) as Route
+                }
+                className="button button--outline button--sm"
+              >
                 Limpiar filtros
-              </Button>
+              </Link>
             }
           />
         ) : (
@@ -147,13 +160,14 @@ export const CreditsList = ({
               <li key={credit.id} className="grid min-w-0">
                 <CreditCard
                   credit={credit}
-                  installments={installmentsByCredit.get(credit.id) ?? []}
                   today={today}
+                  href={obligationsHref(filters, credit.id, 'credit')}
                 />
               </li>
             ))}
           </ul>
         )}
+        <ObligationsPagination filters={filters} total={filteredCount} />
       </Tabs.Panel>
     </section>
   );

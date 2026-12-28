@@ -4,6 +4,10 @@ import { notFound } from 'next/navigation';
 import { todayInBogota } from '@/lib/dates';
 import { money } from '@/lib/money';
 import { requireUser } from '@/modules/auth/session';
+import {
+  obligationsHref,
+  parseObligationsParams,
+} from '@/modules/obligations/list-filters';
 import { getAccountEditMode } from '@/modules/obligations/simple-accounts/edit-mode';
 import { parseAccountHistoryPage } from '@/modules/obligations/simple-accounts/history-pagination';
 import {
@@ -41,6 +45,21 @@ export default async function AccountDetailPage({
 
   const { id } = await params;
   const query = await searchParams;
+  const filters = parseObligationsParams(query);
+  const back = obligationsHref(
+    filters.view === 'credits'
+      ? {
+          ...filters,
+          view: 'accounts',
+          status: 'all',
+          direction: 'all',
+          sort: 'asc',
+          page: 1,
+        }
+      : query.view === 'all' || query.view === 'accounts'
+        ? filters
+        : { ...filters, view: 'accounts' },
+  );
   const detail = await getAccountDetail(id, {
     paymentsPage: parseAccountHistoryPage(query.paymentsPage),
     reschedulesPage: parseAccountHistoryPage(query.reschedulesPage),
@@ -82,6 +101,7 @@ export default async function AccountDetailPage({
   return (
     <div className="@container mx-auto flex min-w-0 flex-col gap-5 pb-6">
       <AccountDetailHeader
+        back={back}
         account={account}
         canEdit={canEdit}
         canDelete={canDelete}
