@@ -11,6 +11,8 @@ import {
 import Link from 'next/link';
 import { useId } from 'react';
 
+import { NavigationPendingHint } from '@/components/navigation-pending-hint';
+
 const createItems = [
   {
     href: '/credits/new',
@@ -81,8 +83,9 @@ export const CreateMenu = () => {
                         <Link
                           href={href}
                           onNavigate={() => close()}
-                          className="group flex items-center gap-3 rounded-xl border border-border p-3 hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-default motion-safe:transition-colors"
+                          className="group relative flex items-center gap-3 rounded-xl border border-border p-3 hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-default motion-safe:transition-colors"
                         >
+                          <NavigationPendingHint />
                           <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-default text-muted">
                             <Icon
                               size={23}

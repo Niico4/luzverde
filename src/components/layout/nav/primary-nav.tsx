@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLayoutEffect, useRef, useState } from 'react';
 
+import { NavigationPendingHint } from '@/components/navigation-pending-hint';
 import { cn } from '@/lib/cn';
 
 const navigationItems = [
@@ -153,7 +154,7 @@ export const PrimaryNav = () => {
                     pathname === href ? 'page' : active ? 'location' : undefined
                   }
                   className={cn(
-                    'flex h-11 min-w-0 items-center justify-center overflow-hidden rounded-full text-xs font-medium whitespace-nowrap',
+                    'relative flex h-11 min-w-0 items-center justify-center overflow-hidden rounded-full text-xs font-medium whitespace-nowrap',
                     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
                     'motion-safe:transition-colors motion-safe:duration-150',
                     'lg:gap-2 lg:overflow-visible lg:px-4 lg:text-sm',
@@ -184,6 +185,7 @@ export const PrimaryNav = () => {
                   >
                     {label}
                   </span>
+                  <NavigationPendingHint />
                 </Link>
               </li>
             );

@@ -298,6 +298,7 @@ export default async function IncomeDetailPage({
 
           <Link
             href={incomeHref(state, type, income.parent_recurring_id) as Route}
+            prefetch={false}
             className="button button--outline button--md inline-flex w-full items-center justify-center gap-2 sm:w-auto"
           >
             Ver ingreso de origen

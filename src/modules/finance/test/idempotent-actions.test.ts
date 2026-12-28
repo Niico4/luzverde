@@ -16,7 +16,7 @@ vi.mock('@/lib/supabase/server', () => ({
   createSupabaseServerClient: vi.fn(),
 }));
 vi.mock('@/lib/revalidation', () => ({
-  refreshAppViews: vi.fn(),
+  refreshCurrentRoute: vi.fn(),
 }));
 vi.mock('next/navigation', () => ({
   redirect: vi.fn(),

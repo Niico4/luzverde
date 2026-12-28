@@ -7,7 +7,7 @@ import {
   fieldErrorsFrom,
 } from '@/lib/action-state';
 import { toUserMessage } from '@/lib/errors';
-import { refreshAppViews } from '@/lib/revalidation';
+import { refreshCurrentRoute } from '@/lib/revalidation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 import { profileSchema } from './schema';
@@ -34,7 +34,7 @@ export async function updateProfileAction(
     return actionError(toUserMessage(error));
   }
 
-  refreshAppViews();
+  refreshCurrentRoute();
 
   return actionSuccess('Perfil actualizado.');
 }

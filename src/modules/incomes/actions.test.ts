@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 
-import { refreshAppViews } from '@/lib/revalidation';
+import { refreshCurrentRoute } from '@/lib/revalidation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 import {
@@ -14,7 +14,7 @@ import {
 vi.mock('@/lib/supabase/server', () => ({
   createSupabaseServerClient: vi.fn(),
 }));
-vi.mock('@/lib/revalidation', () => ({ refreshAppViews: vi.fn() }));
+vi.mock('@/lib/revalidation', () => ({ refreshCurrentRoute: vi.fn() }));
 
 const id = '123e4567-e89b-42d3-a456-426614174000';
 const input = {
@@ -258,7 +258,7 @@ it('deletes with the exact confirmed revision and received confirmation', async 
     p_expected_revision: '9007199254740993',
     p_confirm_received: true,
   });
-  expect(refreshAppViews).toHaveBeenCalledOnce();
+  expect(refreshCurrentRoute).toHaveBeenCalledOnce();
 });
 
 it('maps INCOME_DELETE_CONFLICT to a recoverable conflict without refreshing', async () => {
@@ -276,7 +276,7 @@ it('maps INCOME_DELETE_CONFLICT to a recoverable conflict without refreshing', a
     p_expected_revision: '9007199254740993',
     p_confirm_received: true,
   });
-  expect(refreshAppViews).not.toHaveBeenCalled();
+  expect(refreshCurrentRoute).not.toHaveBeenCalled();
 });
 
 it.each([
@@ -311,7 +311,7 @@ it.each([0, 408, 500, 502, 503, 504])(
       message: expect.stringContaining('No pudimos confirmar la eliminación'),
     });
     expect(result.message).not.toContain('Ingreso eliminado');
-    expect(refreshAppViews).not.toHaveBeenCalled();
+    expect(refreshCurrentRoute).not.toHaveBeenCalled();
   },
 );
 
@@ -336,6 +336,6 @@ it.each([
     });
     expect(result.reason).toBeUndefined();
     expect(result.message).not.toContain('private detail');
-    expect(refreshAppViews).not.toHaveBeenCalled();
+    expect(refreshCurrentRoute).not.toHaveBeenCalled();
   },
 );

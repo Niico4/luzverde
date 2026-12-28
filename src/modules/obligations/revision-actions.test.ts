@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { refreshAppViews } from '@/lib/revalidation';
+import { refreshCurrentRoute } from '@/lib/revalidation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 import { deleteCreditAction, updateCreditAction } from './credits/actions';
@@ -14,7 +14,7 @@ vi.mock('@/lib/supabase/server', () => ({
   createSupabaseServerClient: vi.fn(),
 }));
 vi.mock('@/lib/revalidation', () => ({
-  refreshAppViews: vi.fn(),
+  refreshCurrentRoute: vi.fn(),
 }));
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }));
 
@@ -99,7 +99,7 @@ describe.each([
       name,
       expect.objectContaining({ p_expected_revision: revision }),
     );
-    expect(refreshAppViews).toHaveBeenCalledOnce();
+    expect(refreshCurrentRoute).toHaveBeenCalledOnce();
   });
 
   it.each([undefined, null, 1, '0', '01', '1e3'])(
@@ -127,7 +127,7 @@ describe.each([
       reason: 'conflict',
     });
     expect(rpc).toHaveBeenCalledOnce();
-    expect(refreshAppViews).not.toHaveBeenCalled();
+    expect(refreshCurrentRoute).not.toHaveBeenCalled();
   });
 
   it.each([0, 408, 503])(
@@ -139,7 +139,7 @@ describe.each([
         reason: 'uncertain',
       });
       expect(rpc).toHaveBeenCalledOnce();
-      expect(refreshAppViews).not.toHaveBeenCalled();
+      expect(refreshCurrentRoute).not.toHaveBeenCalled();
     },
   );
 });

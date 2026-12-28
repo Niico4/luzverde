@@ -7,7 +7,7 @@ vi.mock('@/lib/supabase/server', () => ({
   createSupabaseServerClient: vi.fn(),
 }));
 vi.mock('@/lib/revalidation', () => ({
-  refreshAppViews: vi.fn(),
+  refreshCurrentRoute: vi.fn(),
 }));
 
 const rpc = vi.fn().mockResolvedValue({ data: null, error: null });

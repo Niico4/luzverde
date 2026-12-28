@@ -9,6 +9,7 @@ import type { Route } from 'next';
 import Link from 'next/link';
 
 import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
+import { NavigationPendingHint } from '@/components/navigation-pending-hint';
 import { cn } from '@/lib/cn';
 import { daysBetween, formatDateCompact, parseISODate } from '@/lib/dates';
 import { formatCOP } from '@/lib/money';
@@ -79,7 +80,7 @@ const UpcomingMovementsByDate = ({
               </time>
             </h3>
 
-            <MovementList entries={movements} prefetch={false} />
+            <MovementList entries={movements} />
           </section>
         );
       })}
@@ -105,8 +106,9 @@ const UpcomingMovementList = ({
             <Link
               href={entry.href as Route}
               prefetch={false}
-              className="group flex min-h-16 items-center gap-3 rounded-xl px-2 py-3 hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-default motion-safe:transition-colors"
+              className="group relative flex min-h-16 items-center gap-3 rounded-xl px-2 py-3 hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-default motion-safe:transition-colors"
             >
+              <NavigationPendingHint />
               <time
                 dateTime={entry.date}
                 className={cn(

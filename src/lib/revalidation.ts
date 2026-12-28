@@ -1,5 +1,5 @@
-import { revalidatePath } from 'next/cache';
+import { refresh } from 'next/cache';
 
-export const refreshAppViews = () => {
-  revalidatePath('/', 'layout');
+export const refreshCurrentRoute = () => {
+  refresh();
 };

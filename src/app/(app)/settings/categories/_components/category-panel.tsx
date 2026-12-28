@@ -17,7 +17,7 @@ import {
   IconPencil,
   IconTrash,
 } from '@tabler/icons-react';
-import { unstable_rethrow, useRouter } from 'next/navigation';
+import { unstable_rethrow } from 'next/navigation';
 import { Fragment, useState } from 'react';
 
 import { DeleteConfirmationDialog } from '@/components/delete-confirmation-dialog';
@@ -48,8 +48,6 @@ export const CategoryPanel = ({
   description,
   categories,
 }: CategoryPanelProps) => {
-  const router = useRouter();
-
   const [pending, setPending] = useState(false);
 
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -80,8 +78,6 @@ export const CategoryPanel = ({
       }
 
       toast.success(result.message);
-
-      router.refresh();
 
       return true;
     } catch (error) {

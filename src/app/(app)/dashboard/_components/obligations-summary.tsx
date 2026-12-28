@@ -6,6 +6,7 @@ import {
 } from '@tabler/icons-react';
 import Link from 'next/link';
 
+import { NavigationPendingHint } from '@/components/navigation-pending-hint';
 import { formatCOP } from '@/lib/money';
 
 interface ObligationsSummaryProps {
@@ -51,8 +52,9 @@ export const ObligationsSummary = ({
         <Link
           href="/obligations"
           prefetch={false}
-          className="group inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-2 text-sm font-medium text-accent hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-default motion-safe:transition-colors"
+          className="group relative inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-2 text-sm font-medium text-accent hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-default motion-safe:transition-colors"
         >
+          <NavigationPendingHint />
           Ver obligaciones
           <IconArrowRight
             size={17}
