@@ -1,8 +1,14 @@
 'use client';
 
 import { Tabs } from '@heroui/react';
+import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
+
+import {
+  obligationsHref,
+  switchObligationsView,
+} from '@/modules/obligations/list-filters';
 
 const views = [
   {
@@ -44,7 +50,10 @@ export const ObligationsTabs = ({
         const view = views.find((item) => item.key === key);
 
         if (view && view.key !== activeView) {
-          router.push(view.href, { scroll: false });
+          router.push(
+            obligationsHref(switchObligationsView(view.key)) as Route,
+            { scroll: false },
+          );
         }
       }}
       className="w-full min-w-0 gap-0"

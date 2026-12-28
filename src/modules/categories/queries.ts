@@ -14,8 +14,9 @@ import {
 export async function getCategoryOptions(
   scope: CategoryScope,
   currentId?: string | null,
+  existingCategories?: CategoryWithHidden[],
 ): Promise<CategoryWithHidden[]> {
-  const categories = await getAllCategories();
+  const categories = existingCategories ?? (await getAllCategories());
 
   return categories.filter(
     (category) =>

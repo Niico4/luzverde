@@ -1769,6 +1769,10 @@ export type Database = {
         Args: { p_week_start: string };
         Returns: Json;
       };
+      get_credit_detail_snapshot: {
+        Args: { p_credit_id: string };
+        Returns: Json;
+      };
       get_credit_settlement_quote: {
         Args: { p_credit_id: string };
         Returns: {
@@ -1781,9 +1785,39 @@ export type Database = {
         Returns: Json;
       };
       get_finance_snapshot: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_income_list_snapshot: {
+        Args: {
+          p_page: number;
+          p_page_size: number;
+          p_state: string;
+          p_type: string;
+        };
+        Returns: Json;
+      };
       get_income_snapshot: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_obligations_list_snapshot: {
+        Args: {
+          p_direction: string;
+          p_page: number;
+          p_page_size: number;
+          p_search: string;
+          p_sort: string;
+          p_status: string;
+          p_view: string;
+        };
+        Returns: Json;
+      };
       get_obligations_snapshot: {
         Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      get_simple_account_detail_snapshot: {
+        Args: {
+          p_account_id: string;
+          p_movement_id?: string;
+          p_payments_page?: number;
+          p_reschedules_page?: number;
+        };
         Returns: Json;
       };
       has_current_acceptance: {

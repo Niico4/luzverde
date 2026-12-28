@@ -5,6 +5,10 @@ import { todayInBogota } from '@/lib/dates';
 import { sumMoney } from '@/lib/money';
 import { requireUser } from '@/modules/auth/session';
 import { getCreditDetail } from '@/modules/obligations/credits/queries';
+import {
+  obligationsHref,
+  parseObligationsParams,
+} from '@/modules/obligations/list-filters';
 
 import { CreditDetailHeader } from './_components/credit-detail-header';
 import { CreditInformation } from './_components/credit-information';
@@ -17,6 +21,7 @@ interface CreditDetailPageProps {
   params: Promise<{
     id: string;
   }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 export async function generateMetadata({
@@ -32,10 +37,27 @@ export async function generateMetadata({
 
 export default async function CreditDetailPage({
   params,
+  searchParams,
 }: CreditDetailPageProps) {
   await requireUser();
 
   const { id } = await params;
+  const query = await searchParams;
+  const filters = parseObligationsParams(query);
+  const back = obligationsHref(
+    filters.view === 'accounts'
+      ? {
+          ...filters,
+          view: 'credits',
+          status: 'all',
+          direction: 'all',
+          search: '',
+          page: 1,
+        }
+      : query.view === 'all' || query.view === 'credits'
+        ? filters
+        : { ...filters, view: 'credits' },
+  );
   const detail = await getCreditDetail(id);
 
   if (!detail) notFound();
@@ -84,6 +106,7 @@ export default async function CreditDetailPage({
   return (
     <div className="@container mx-auto flex min-w-0 flex-col gap-5 pb-6">
       <CreditDetailHeader
+        back={back}
         credit={credit}
         canEdit={canEdit}
         canDelete={canDelete}

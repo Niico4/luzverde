@@ -4,8 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { requireUser } from '@/modules/auth/session';
-import { getCategoryOptions } from '@/modules/categories/queries';
-import { getIncomeDetail } from '@/modules/finance/queries';
+import { getIncomeForEdit } from '@/modules/finance/queries';
 import { IncomeForm } from '@/modules/incomes/components/income-form';
 
 export const metadata: Metadata = {
@@ -20,11 +19,11 @@ export default async function EditIncomePage({
   await requireUser();
 
   const { id } = await params;
-  const income = await getIncomeDetail(id);
+  const detail = await getIncomeForEdit(id);
 
-  if (!income) notFound();
+  if (!detail) notFound();
 
-  const categories = await getCategoryOptions('INCOME', income.category_id);
+  const { income, categoryOptions } = detail;
   const detailHref = `/incomes/${id}` as const;
 
   return (
@@ -51,7 +50,7 @@ export default async function EditIncomePage({
       </header>
 
       <IncomeForm
-        categories={categories}
+        categories={categoryOptions}
         income={income}
         cancelHref={`/incomes/${income.id}` as Route}
       />

@@ -9,6 +9,7 @@ import {
   IconClock,
   IconInfoCircle,
 } from '@tabler/icons-react';
+import type { Route } from 'next';
 import Link from 'next/link';
 
 import { AccountProgress } from '@/components/account-progress';
@@ -17,14 +18,15 @@ import { cn } from '@/lib/cn';
 import { dueDescriptor, formatDateCompact } from '@/lib/dates';
 import { formatCOP, money } from '@/lib/money';
 import { obligationState } from '@/modules/finance/metrics';
-import type { ObligationAccount } from '@/modules/obligations/read-contracts';
+import type { ObligationsListRow } from '@/modules/obligations/read-contracts';
 
 interface AccountCardProps {
-  account: ObligationAccount;
+  account: Extract<ObligationsListRow, { kind: 'account' }>;
   today: string;
+  href: string;
 }
 
-export const AccountCard = ({ account, today }: AccountCardProps) => {
+export const AccountCard = ({ account, today, href }: AccountCardProps) => {
   const isReceivable = account.type === 'ACCOUNT_RECEIVABLE';
 
   const isPaid = account.state === 'paid';
@@ -82,7 +84,7 @@ export const AccountCard = ({ account, today }: AccountCardProps) => {
 
   return (
     <Link
-      href={`/accounts/${account.id}`}
+      href={href as Route}
       prefetch={false}
       className="group @container relative flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-surface p-4 hover:border-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:transition-colors @min-[420px]:p-5"
     >
@@ -101,9 +103,9 @@ export const AccountCard = ({ account, today }: AccountCardProps) => {
             {account.counterparty_name || 'Sin contraparte'} · {directionLabel}
           </p>
 
-          {account.category && (
+          {account.category_name && (
             <p className="typography--body-xs text-muted">
-              {account.category.name}
+              {account.category_name}
             </p>
           )}
         </div>

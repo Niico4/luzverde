@@ -82,11 +82,6 @@ const installmentPaymentRow = {
   created_at: '2028-02-01T12:00:00+00:00',
 };
 
-const installmentPayment = {
-  ...installmentPaymentRow,
-  installments: { id: installmentId },
-};
-
 const settlementPayment = {
   id: settlementPaymentId,
   user_id: userId,
@@ -153,26 +148,16 @@ let settlementPaymentsResponse: {
   status?: number;
 };
 let quoteResponse: { data: unknown; error: unknown; status?: number };
-let installmentPaymentsTransportError: Error | null;
-
-const orderedResult = (response: typeof installmentPaymentsResponse) => {
-  if (
-    installmentPaymentsTransportError &&
-    response === installmentPaymentsResponse
-  ) {
-    throw installmentPaymentsTransportError;
-  }
-  return response;
-};
+let snapshotTransportError: Error | null;
 
 beforeEach(() => {
   vi.clearAllMocks();
   creditResponse = ok(baseCredit);
   installmentsResponse = ok([installment]);
-  installmentPaymentsResponse = ok([installmentPayment]);
+  installmentPaymentsResponse = ok([installmentPaymentRow]);
   settlementPaymentsResponse = ok([settlementPayment]);
   quoteResponse = ok(quote);
-  installmentPaymentsTransportError = null;
+  snapshotTransportError = null;
   loadCategories.mockResolvedValue(new Map([[categoryId, category]]));
   getCategoryOptions.mockResolvedValue([]);
   from.mockImplementation((table: string) => {
@@ -201,11 +186,9 @@ beforeEach(() => {
         select: (columns: string) => ({
           eq: () => ({
             order: async () =>
-              orderedResult(
-                columns.includes('installments')
-                  ? installmentPaymentsResponse
-                  : settlementPaymentsResponse,
-              ),
+              columns.includes('installments')
+                ? installmentPaymentsResponse
+                : settlementPaymentsResponse,
           }),
         }),
       };
@@ -213,9 +196,28 @@ beforeEach(() => {
 
     throw new Error(`Unexpected table: ${table}`);
   });
-  rpc.mockImplementation(() => ({
-    single: async () => quoteResponse,
-  }));
+  rpc.mockImplementation((name: string) => {
+    if (name !== 'get_credit_detail_snapshot') {
+      throw new Error(`Unexpected RPC: ${name}`);
+    }
+    if (snapshotTransportError) throw snapshotTransportError;
+    if (quoteResponse.error) return quoteResponse;
+    return Promise.resolve(
+      ok(
+        creditResponse.data
+          ? {
+              credit: creditResponse.data,
+              installments: installmentsResponse.data,
+              settlement_quote: quoteResponse.data,
+              payments: [
+                ...(installmentPaymentsResponse.data as object[]),
+                ...(settlementPaymentsResponse.data as object[]),
+              ],
+            }
+          : null,
+      ),
+    );
+  });
 });
 
 describe('getCreditDetail', () => {
@@ -259,7 +261,7 @@ describe('getCreditDetail', () => {
       expect(loadCategories).toHaveBeenCalledOnce();
       expect(getCategoryOptions).not.toHaveBeenCalled();
       expect(rpc).toHaveBeenCalledTimes(1);
-      expect(rpc).toHaveBeenCalledWith('get_credit_settlement_quote', {
+      expect(rpc).toHaveBeenCalledWith('get_credit_detail_snapshot', {
         p_credit_id: creditId,
       });
     },
@@ -279,19 +281,16 @@ describe('getCreditDetail', () => {
     },
   );
 
-  it('skips installment payment queries when the credit has no installments', async () => {
+  it('does not make additional payment queries when there are no installments', async () => {
     installmentsResponse = ok([]);
+    installmentPaymentsResponse = ok([]);
 
     const detail = await getCreditDetail(creditId);
 
     expect(detail?.installments).toEqual([]);
     expect(detail?.payments).toHaveLength(1);
-    expect(from).toHaveBeenCalledTimes(3);
-    expect(from.mock.calls.map(([table]) => table)).toEqual([
-      'credits_decimal',
-      'installments_decimal',
-      'payments_decimal',
-    ]);
+    expect(from).not.toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledOnce();
   });
 
   it('reads a contractual quote above the individual amount limit exactly', async () => {
@@ -405,7 +404,7 @@ describe('getCreditDetail', () => {
 
     quoteResponse = ok(quote);
     const transport = new TypeError('fetch failed');
-    installmentPaymentsTransportError = transport;
+    snapshotTransportError = transport;
 
     await expect(getCreditDetail(creditId)).rejects.toBe(transport);
   });

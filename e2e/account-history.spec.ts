@@ -22,7 +22,7 @@ test('paginates complete account histories without changing the account', async 
       [
         'exec',
         '-i',
-        'supabase_db_luzverde',
+        process.env.PLAYWRIGHT_DB_CONTAINER ?? 'supabase_db_luzverde',
         'psql',
         '-XqAt',
         '-v',
@@ -45,8 +45,14 @@ test('paginates complete account histories without changing the account', async 
             2000,public.current_business_date()+1) as account \\gset
           select public.create_simple_account('Historial vacío',null,null,null,'ACCOUNT_PAYABLE',
             20,public.current_business_date()+1) as empty \\gset
-          select count(public.reschedule_simple_account(:'account',public.current_business_date()+n,
-            'Cambio ' || n,gen_random_uuid())) as changes from generate_series(2,27) n \\gset
+          ${Array.from(
+            { length: 26 },
+            (_, index) => `
+              select public.reschedule_simple_account(:'account',
+                public.current_business_date()+${index + 2},'Cambio ${index + 2}',
+                (select edit_revision from public.simple_accounts_decimal where id=:'account'),
+                gen_random_uuid()) \\gset`,
+          ).join('\n')}
           select count(public.pay_simple_account(:'account',1,gen_random_uuid())) as payments
             from generate_series(1,1001) \\gset
           select json_build_object('account',:'account','empty',:'empty','paymentIds',
