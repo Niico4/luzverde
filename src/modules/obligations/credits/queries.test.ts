@@ -48,6 +48,7 @@ const baseCredit = {
   settlement_total: null,
   created_at: '2028-01-01T12:00:00+00:00',
   updated_at: '2028-01-01T12:00:00+00:00',
+  edit_revision: '9007199254740993',
 };
 
 const installment = {

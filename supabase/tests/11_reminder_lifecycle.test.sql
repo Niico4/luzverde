@@ -43,13 +43,13 @@ select public.create_simple_account('Reprogramable',null,null,null,'ACCOUNT_PAYA
 reset role;
 select public.generate_due_notifications(:'today',:'owner');
 set local role authenticated;
-select public.reschedule_simple_account(:'cycle',:'today'::date+2,null,:'request_id') as rescheduling \gset
-select is(public.reschedule_simple_account(:'cycle',:'today'::date+2,null,:'request_id'),
+select public.reschedule_simple_account(:'cycle',:'today'::date+2,null,'1',:'request_id') as rescheduling \gset
+select is(public.reschedule_simple_account(:'cycle',:'today'::date+2,null,'1',:'request_id'),
   :'rescheduling'::uuid,'replaying reschedule does not create a cycle');
 reset role;
 select public.generate_due_notifications(:'today',:'owner');
 set local role authenticated;
-select public.reschedule_simple_account(:'cycle',:'today'::date+1,null);
+select public.reschedule_simple_account(:'cycle',:'today'::date+1,null,'2');
 reset role;
 select public.generate_due_notifications(:'today',:'owner');
 select is((select array_agg(due_revision order by due_revision) from public.notifications
@@ -71,8 +71,8 @@ select id as current_notice from public.notifications where simple_account_id=:'
 select id as removed_notice from public.notifications where simple_account_id=:'removed' \gset
 set local role authenticated;
 select public.pay_simple_account(:'paid',10,gen_random_uuid());
-select public.delete_simple_account(:'removed');
-select public.reschedule_simple_account(:'changed',:'today'::date+10,null);
+select public.delete_simple_account(:'removed','1');
+select public.reschedule_simple_account(:'changed',:'today'::date+10,null,'1');
 select public.settle_credit(:'settled',gen_random_uuid(),9,'10','10');
 reset role;
 select ok((select simple_account_id is null from public.notifications where id=:'removed_notice'),
@@ -185,7 +185,7 @@ select public.generate_due_notifications(:'today',:'owner');
 select id as deleted_credit_notice from public.notifications
 where details->>'credit_id'=:'deleted_credit' \gset
 set local role authenticated;
-select public.delete_credit(:'deleted_credit');
+select public.delete_credit(:'deleted_credit','1');
 reset role;
 select ok((select installment_id is null and simple_account_id is null
     and details->>'credit_id'=:'deleted_credit'

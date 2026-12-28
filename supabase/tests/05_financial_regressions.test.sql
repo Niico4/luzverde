@@ -91,32 +91,32 @@ select is((select business_date from public.payments where simple_account_id = :
   public.current_business_date() - 1,'historical cash date is preserved');
 select ok((select recorded_at > paid_at from public.payments
   where simple_account_id = :'account' and id <> :'payment'), 'historical registration time is independent');
-select public.reschedule_simple_account(:'account',public.current_business_date()+5,'Acuerdo',:'due_key');
+select public.reschedule_simple_account(:'account',public.current_business_date()+5,'Acuerdo','1',:'due_key');
 select throws_ok(format(
-  'select public.reschedule_simple_account(%L,public.current_business_date()+6,%L,%L)',
-  :'account', 'Acuerdo', :'due_key'), 'P0001','IDEMPOTENCY_KEY_REUSED','changed due date is not a replay');
+  'select public.reschedule_simple_account(%L,public.current_business_date()+6,%L,%L,%L)',
+  :'account', 'Acuerdo', '1', :'due_key'), 'P0001','IDEMPOTENCY_KEY_REUSED','changed due date is not a replay');
 select is((select initial_due_date from public.simple_accounts where id = :'account'),
   public.current_business_date()+10, 'rescheduling earlier than original preserves original due date');
 
 select public.create_simple_account('Editable', null, null, null, 'ACCOUNT_PAYABLE', 10,
   public.current_business_date()+10, 0, null, gen_random_uuid()) as editable \gset
 select public.update_simple_account(:'editable','Antes',null,null,null,'ACCOUNT_RECEIVABLE',12,
-  public.current_business_date()+10);
+  public.current_business_date()+10,'1');
 select ok((select type='ACCOUNT_RECEIVABLE' and initial_amount=12 and remaining_balance=12
   from public.simple_accounts where id=:'editable'), 'ordinary edit can change type and amount');
-select public.reschedule_simple_account(:'editable',public.current_business_date()+20,'Acuerdo',gen_random_uuid()) as editable_history \gset
+select public.reschedule_simple_account(:'editable',public.current_business_date()+20,'Acuerdo','2',gen_random_uuid()) as editable_history \gset
 select throws_ok(format(
   $$select public.update_simple_account(%L,'Editada',null,null,null,'ACCOUNT_RECEIVABLE',11,
-    public.current_business_date()+20)$$, :'editable'),
+    public.current_business_date()+20,'3')$$, :'editable'),
   'P0001','RESCHEDULED_ACCOUNT_TERMS_IMMUTABLE','cannot change amount after rescheduling');
 select throws_ok(format(
   $$select public.update_simple_account(%L,'Editada',null,null,null,'ACCOUNT_PAYABLE',12,
-    public.current_business_date()+20)$$, :'editable'),
+    public.current_business_date()+20,'3')$$, :'editable'),
   'P0001','RESCHEDULED_ACCOUNT_TERMS_IMMUTABLE','cannot change type after rescheduling');
 select public.create_category('Metadatos de cuenta', 'SIMPLE_ACCOUNT') as edit_category \gset
 select lives_ok(format(
   $$select public.update_simple_account(%L,'Editada','Descripción','Contraparte',%L,'ACCOUNT_RECEIVABLE',12,
-    public.current_business_date()+20)$$, :'editable', :'edit_category'), 'metadata edit after reschedule works');
+    public.current_business_date()+20,'3')$$, :'editable', :'edit_category'), 'metadata edit after reschedule works');
 select ok((select title='Editada' and description='Descripción' and counterparty_name='Contraparte'
   and category_id=:'edit_category'::uuid
   and type='ACCOUNT_RECEIVABLE' and initial_amount=12 and remaining_balance=12 and state='rescheduled'
@@ -127,7 +127,7 @@ select ok((select reason='Acuerdo' and previous_due_date=public.current_business
   where id=:'editable_history'), 'the original reschedule record survives the edit');
 select throws_ok(format(
   $$select public.update_simple_account(%L,'Editada',null,null,null,'ACCOUNT_RECEIVABLE',12,
-    public.current_business_date()+10)$$, :'editable'),
+    public.current_business_date()+10,'4')$$, :'editable'),
   'P0001','USE_RESCHEDULE_FOR_DUE_DATE_CHANGE','ordinary edit cannot restore initial due date');
 
 select public.create_income('Ingreso tardío',null,null,20,public.current_business_date()-5,
@@ -199,7 +199,7 @@ select is((select details->>'edit_revision' from public.financial_events
 select set_config('request.jwt.claims',json_build_object('sub',:'stranger','session_id',:'stranger_session','role','authenticated')::text,true);
 select throws_ok(format(
   $$select public.update_simple_account(%L,'Ajena',null,null,null,'ACCOUNT_RECEIVABLE',12,
-    public.current_business_date()+20)$$, :'editable'),
+    public.current_business_date()+20,'4')$$, :'editable'),
   'P0001','SIMPLE_ACCOUNT_NOT_FOUND','another user cannot edit the account');
 select is(jsonb_array_length(public.get_finance_snapshot()->'payments'),0,
   'snapshot is filtered by caller RLS');
@@ -276,7 +276,7 @@ select is((select p->>'amount' from jsonb_array_elements(:'overview'::jsonb->'pa
 select public.pay_simple_account(:'editable',1,gen_random_uuid());
 select throws_ok(format(
   $$select public.update_simple_account(%L,'Bloqueada',null,null,null,'ACCOUNT_RECEIVABLE',12,
-    public.current_business_date()+20)$$, :'editable'),
+    public.current_business_date()+20,'4')$$, :'editable'),
   'P0001','SIMPLE_ACCOUNT_HAS_PAYMENTS','metadata edit is rejected after a payment');
 select set_config('request.jwt.claims',json_build_object('sub',:'stranger','session_id',:'stranger_session','role','authenticated')::text,true);
 select is(public.get_finance_overview_snapshot()->'registered',

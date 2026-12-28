@@ -13,7 +13,7 @@ select public.create_simple_account('Mi cuenta',null,null,null,'ACCOUNT_PAYABLE'
   public.current_business_date()+1) as own_account \gset
 select public.create_credit('Mi crédito',null,null,null,100,0,'PERIODIC',1,
   public.current_business_date()-10,public.current_business_date()-1) as own_credit \gset
-select public.reschedule_simple_account(:'own_account',public.current_business_date()+2,null);
+select public.reschedule_simple_account(:'own_account',public.current_business_date()+2,null,'1');
 
 select set_config('request.jwt.claims',json_build_object('sub',:'other','session_id',:'other_session','role','authenticated')::text,true);
 select public.create_income('Ajeno',null,null,10,public.current_business_date());

@@ -27,6 +27,8 @@ export const moneyText = z
 
 export const aggregateMoneyText = z.string().regex(MONEY_TEXT_PATTERN);
 
+export const editRevision = z.string().regex(/^[1-9][0-9]{0,18}$/);
+
 export const amount = z.unknown().transform((value, ctx) => {
   const parsed = parseAmountInput(value);
 

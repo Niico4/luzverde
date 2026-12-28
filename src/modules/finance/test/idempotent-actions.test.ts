@@ -44,7 +44,11 @@ describe.each([
     action: rescheduleAccountAction,
     rpcName: 'reschedule_simple_account',
     formSchema: rescheduleSchema,
-    input: { accountId: entityId, newDueDate: '2028-03-01' },
+    input: {
+      accountId: entityId,
+      newDueDate: '2028-03-01',
+      expectedRevision: '1',
+    },
   },
   {
     action: createCreditAction,

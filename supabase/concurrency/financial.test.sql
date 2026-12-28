@@ -86,8 +86,8 @@ select is((select snapshot->'accounts'->0->>'remaining_balance'
   '40.00', 'obligations sees the new balance after payment commits');
 
 select format(
-  'select public.reschedule_simple_account(%L,public.current_business_date()+20,%L,%L)',
-  :'account','Acuerdo',:'reschedule_key') as reschedule_sql \gset
+  'select public.reschedule_simple_account(%L,public.current_business_date()+20,%L,%L,%L)',
+  :'account','Acuerdo','1',:'reschedule_key') as reschedule_sql \gset
 select extensions.dblink_exec('finance_a','begin; set local role authenticated');
 select id as reschedule from extensions.dblink('finance_a', :'reschedule_sql') as t(id uuid) \gset
 select extensions.dblink_send_query('finance_b', :'reschedule_sql');
@@ -148,7 +148,7 @@ select id as editable_installment from extensions.dblink('finance_a', format(
   'select id from public.installments where credit_id=%L and installment_number=1',
   :'editable_credit')) as t(id uuid) \gset
 select format($$select public.update_credit(%L,'Editado',null,null,null,100,0,'PERIODIC',2,
-  public.current_business_date(),public.current_business_date()+10)$$, :'editable_credit')
+  public.current_business_date(),public.current_business_date()+10,'CALCULATED',null,'1')$$, :'editable_credit')
   as edit_sql \gset
 select extensions.dblink_exec('finance_a','begin; set local role authenticated');
 select id from extensions.dblink('finance_a', :'edit_sql') as t(id uuid);
@@ -166,7 +166,10 @@ select extensions.dblink_exec('finance_a','begin; set local role authenticated')
 select id from extensions.dblink('finance_a', format(
   $$select public.pay_installment(id,gen_random_uuid()) from public.installments
     where credit_id=%L and installment_number=2$$, :'editable_credit')) as t(id uuid);
-select extensions.dblink_send_query('finance_b', :'edit_sql');
+ select extensions.dblink_send_query('finance_b', format(
+   $$select public.update_credit(%L,'Editado',null,null,null,100,0,'PERIODIC',2,
+     public.current_business_date(),public.current_business_date()+10,'CALCULATED',null,'2')$$,
+   :'editable_credit'));
 select ok(pg_temp.wait_for_finance_b_lock(),'metadata edit waits while the final payment holds the credit lock');
 select extensions.dblink_exec('finance_a','commit');
 select * from extensions.dblink_get_result('finance_b',false) as t(id uuid);
@@ -198,7 +201,7 @@ select is((select amount from extensions.dblink('finance_a',format(
   50.49::numeric,'known installment generates one exact outflow under contention');
 
 select format($$select public.update_credit(%L,'No editable',null,null,null,null,null,null,2,
-  public.current_business_date(),public.current_business_date()+10,'KNOWN',50.49)$$,
+  public.current_business_date(),public.current_business_date()+10,'KNOWN',50.49,'1')$$,
   :'known_credit') as known_edit_sql \gset
 select throws_ok(format($$select * from extensions.dblink('finance_b', %L) as t(id uuid)$$,
   :'known_edit_sql'), 'P0001', 'CREDIT_HAS_PAYMENTS', 'metadata edit cannot bypass payment history');
@@ -687,6 +690,15 @@ select is((select result->>'reason' from extensions.dblink_get_result('finance_b
   'preferences_disabled','confirmed opt-out wins before SMTP authorization');
 select * from extensions.dblink_get_result('finance_b') as t(result jsonb);
 
+-- A separate worker locks only pre-existing due reports so the fixed-size
+-- reservation batch sees this test's fixtures without changing user data.
+select extensions.dblink_connect('feedback_fixture_queue',
+  'user=postgres dbname=' || current_database());
+select extensions.dblink_exec('feedback_fixture_queue', 'begin');
+select count(*) from extensions.dblink('feedback_fixture_queue',
+  'select id from public.feedback_reports where synced_at is null
+    and sync_attempts < 8 and next_sync_at <= clock_timestamp()
+    for update') as pending(id uuid);
 select gen_random_uuid() as feedback_key \gset
 select format('select public.submit_feedback(%L,''bug'',''Concurrent feedback'',''settings'')', :'feedback_key') as feedback_sql \gset
 select extensions.dblink_exec('finance_a','begin; set local role authenticated');
@@ -721,6 +733,8 @@ select ok(not exists(select from extensions.dblink('finance_b',format(
   'select report_id from public.reserve_feedback_reports(10) where report_id=%L', :'feedback_report'))
   as t(id uuid)),'second feedback worker skips the locked report');
 select extensions.dblink_exec('finance_a','rollback');
+select extensions.dblink_exec('feedback_fixture_queue', 'rollback');
+select extensions.dblink_disconnect('feedback_fixture_queue');
 
 -- Clean only this random fixture via the privileged test connection, including
 -- append-only rows. The outer pgTAP rollback cannot undo remote commits.

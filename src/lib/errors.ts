@@ -23,6 +23,10 @@ const MESSAGES: Record<string, string> = {
   HISTORICAL_PAYMENT_DATE_BEFORE_START:
     'El pago histórico no puede ser anterior al inicio del crédito.',
   CREDIT_NOT_FOUND: 'No encontramos este crédito.',
+  CREDIT_EDIT_CONFLICT:
+    'El crédito cambió desde que abriste el formulario. Consulta la versión vigente antes de volver a editarlo.',
+  CREDIT_DELETE_CONFLICT:
+    'El crédito cambió desde que abriste la confirmación. Consulta la versión vigente antes de volver a eliminarlo.',
   CREDIT_NOT_ACTIVE: 'Este crédito ya está cerrado.',
   CREDIT_NOT_EDITABLE:
     'No puedes editar un crédito que ya tiene pagos o está cerrado.',
@@ -48,6 +52,12 @@ const MESSAGES: Record<string, string> = {
   LEGACY_IDEMPOTENCY_KEY_REUSED:
     'La llave corresponde a una operación anterior. Actualiza la página.',
   SIMPLE_ACCOUNT_NOT_FOUND: 'No encontramos esta cuenta.',
+  SIMPLE_ACCOUNT_EDIT_CONFLICT:
+    'La cuenta cambió desde que abriste el formulario. Consulta la versión vigente antes de volver a editarla.',
+  SIMPLE_ACCOUNT_DELETE_CONFLICT:
+    'La cuenta cambió desde que abriste la confirmación. Consulta la versión vigente antes de volver a eliminarla.',
+  SIMPLE_ACCOUNT_RESCHEDULE_CONFLICT:
+    'La cuenta cambió desde que abriste la reprogramación. Consulta la versión vigente antes de confirmar otra fecha.',
   SIMPLE_ACCOUNT_ALREADY_PAID: 'Esta cuenta ya está pagada.',
   SIMPLE_ACCOUNT_HAS_PAYMENTS:
     'No puedes cambiar esta cuenta porque ya tiene pagos registrados.',

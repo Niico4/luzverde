@@ -5,12 +5,16 @@ import { MAX_MONEY_AMOUNT, money } from '@/lib/money';
 import {
   aggregateMoneyText,
   amount,
+  editRevision,
   isoDate,
   moneyText,
   optionalText,
 } from '@/modules/finance/validation';
 
-export const deleteCreditSchema = z.uuid();
+export const deleteCreditSchema = z.object({
+  id: z.uuid(),
+  expectedRevision: editRevision,
+});
 
 const parseCount = (value: unknown): number => {
   if (typeof value === 'number') return value;
@@ -208,6 +212,7 @@ export const createCreditActionSchema = creditSchema.and(
 export const updateCreditSchema = creditSchema.and(
   z.object({
     id: z.uuid(),
+    expectedRevision: editRevision,
   }),
 );
 
