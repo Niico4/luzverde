@@ -2,7 +2,7 @@ import { Typography } from '@heroui/react';
 import { IconPlus } from '@tabler/icons-react';
 import Link from 'next/link';
 
-import { NavigationPendingHint } from '@/components/navigation-pending-hint';
+import { PendingLinkIcon } from '@/components/pending-link-icon';
 
 export const IncomeHeader = () => {
   return (
@@ -19,8 +19,9 @@ export const IncomeHeader = () => {
         href="/incomes/new"
         className="button button--primary button--md relative min-h-11 w-full shrink-0 @min-[640px]:w-auto"
       >
-        <NavigationPendingHint />
-        <IconPlus size={18} strokeWidth={1.75} aria-hidden="true" />
+        <PendingLinkIcon className="size-4.5">
+          <IconPlus size={18} strokeWidth={1.75} />
+        </PendingLinkIcon>
         Nuevo ingreso
       </Link>
     </header>

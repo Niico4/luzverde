@@ -4,7 +4,9 @@ import { IconFilter, IconFilterOff } from '@tabler/icons-react';
 import type { Route } from 'next';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useTransition } from 'react';
 
+import { ResultsUpdating } from '@/components/results-updating';
 import {
   type IncomeFilters,
   incomeHref,
@@ -21,6 +23,7 @@ const stateOptions = incomeStates.map(({ key, label }) => ({
 
 export const IncomeToolbar = ({ state, type }: IncomeFilters) => {
   const router = useRouter();
+  const [isUpdating, startUpdate] = useTransition();
 
   const hasFilters = state !== 'all';
 
@@ -41,12 +44,15 @@ export const IncomeToolbar = ({ state, type }: IncomeFilters) => {
             const nextState = incomeStates.find((item) => item.key === value);
 
             if (nextState && nextState.key !== state) {
-              router.push(incomeHref(nextState.key, type) as Route, {
-                scroll: false,
-              });
+              startUpdate(() =>
+                router.push(incomeHref(nextState.key, type) as Route, {
+                  scroll: false,
+                }),
+              );
             }
           }}
         />
+        <ResultsUpdating pending={isUpdating} />
 
         {hasFilters && (
           <Link

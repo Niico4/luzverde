@@ -8,7 +8,7 @@ import {
 import type { Route } from 'next';
 import Link from 'next/link';
 
-import { NavigationPendingHint } from '@/components/navigation-pending-hint';
+import { PendingLinkIcon } from '@/components/pending-link-icon';
 import { cn } from '@/lib/cn';
 import { daysBetween, formatDateLong } from '@/lib/dates';
 import { formatCOP, sumMoney } from '@/lib/money';
@@ -41,7 +41,6 @@ const OverdueList = ({ today, entries }: OverdueListProps) => {
               prefetch={false}
               className="group relative flex min-h-16 items-center gap-3 rounded-xl px-2 py-3 hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-default motion-safe:transition-colors"
             >
-              <NavigationPendingHint />
               <div className="grid min-w-0 flex-1 grid-cols-1 items-center gap-x-3 gap-y-2 @min-[480px]:grid-cols-[minmax(0,1fr)_auto]">
                 <div className="min-w-0 space-y-1">
                   <p className="typography--body-sm font-medium wrap-break-word text-foreground">
@@ -77,12 +76,13 @@ const OverdueList = ({ today, entries }: OverdueListProps) => {
                 </span>
               </div>
 
-              <IconChevronRight
-                size={16}
-                strokeWidth={1.75}
-                aria-hidden="true"
-                className="shrink-0 text-muted motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
-              />
+              <PendingLinkIcon className="size-4 text-muted">
+                <IconChevronRight
+                  size={16}
+                  strokeWidth={1.75}
+                  className="motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
+                />
+              </PendingLinkIcon>
             </Link>
           </li>
         );

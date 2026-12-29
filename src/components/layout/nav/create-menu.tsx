@@ -11,7 +11,7 @@ import {
 import Link from 'next/link';
 import { useId } from 'react';
 
-import { NavigationPendingHint } from '@/components/navigation-pending-hint';
+import { PendingLinkIcon } from '@/components/pending-link-icon';
 
 const createItems = [
   {
@@ -85,7 +85,6 @@ export const CreateMenu = () => {
                           onNavigate={() => close()}
                           className="group relative flex items-center gap-3 rounded-xl border border-border p-3 hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-default motion-safe:transition-colors"
                         >
-                          <NavigationPendingHint />
                           <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-default text-muted">
                             <Icon
                               size={23}
@@ -104,11 +103,12 @@ export const CreateMenu = () => {
                             </span>
                           </span>
 
-                          <IconChevronRight
-                            size={18}
-                            aria-hidden="true"
-                            className="shrink-0 text-muted motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
-                          />
+                          <PendingLinkIcon className="size-4.5 text-muted">
+                            <IconChevronRight
+                              size={18}
+                              className="motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
+                            />
+                          </PendingLinkIcon>
                         </Link>
                       </li>
                     ))}

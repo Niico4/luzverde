@@ -12,9 +12,10 @@ import {
 import type { Route } from 'next';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { type ReactNode, useTransition } from 'react';
 
 import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
+import { ResultsUpdating } from '@/components/results-updating';
 import type { ObligationItem } from '@/modules/finance/types';
 import {
   type ObligationsListParams,
@@ -61,6 +62,7 @@ export const ObligationsAgenda = ({
   filteredCount,
 }: ObligationsAgendaProps) => {
   const router = useRouter();
+  const [isUpdating, startUpdate] = useTransition();
   const { status, direction, sort } = filters;
 
   const hasActiveFilters =
@@ -96,13 +98,15 @@ export const ObligationsAgenda = ({
               value={status}
               options={statusOptions}
               onChange={(value) =>
-                router.push(
-                  obligationsHref({
-                    ...filters,
-                    status: value,
-                    page: 1,
-                  }) as Route,
-                  { scroll: false },
+                startUpdate(() =>
+                  router.push(
+                    obligationsHref({
+                      ...filters,
+                      status: value,
+                      page: 1,
+                    }) as Route,
+                    { scroll: false },
+                  ),
                 )
               }
             />
@@ -113,13 +117,15 @@ export const ObligationsAgenda = ({
               value={direction}
               options={directionOptions}
               onChange={(value) =>
-                router.push(
-                  obligationsHref({
-                    ...filters,
-                    direction: value,
-                    page: 1,
-                  }) as Route,
-                  { scroll: false },
+                startUpdate(() =>
+                  router.push(
+                    obligationsHref({
+                      ...filters,
+                      direction: value,
+                      page: 1,
+                    }) as Route,
+                    { scroll: false },
+                  ),
                 )
               }
             />
@@ -130,13 +136,15 @@ export const ObligationsAgenda = ({
               value={sort}
               options={sortOptions}
               onChange={(value) =>
-                router.push(
-                  obligationsHref({
-                    ...filters,
-                    sort: value as 'asc' | 'desc',
-                    page: 1,
-                  }) as Route,
-                  { scroll: false },
+                startUpdate(() =>
+                  router.push(
+                    obligationsHref({
+                      ...filters,
+                      sort: value as 'asc' | 'desc',
+                      page: 1,
+                    }) as Route,
+                    { scroll: false },
+                  ),
                 )
               }
             />
@@ -159,6 +167,7 @@ export const ObligationsAgenda = ({
           Agenda de pagos y cobros
         </Typography>
 
+        <ResultsUpdating pending={isUpdating} />
         <span
           aria-live="polite"
           className="typography--body-xs text-muted tabular-nums"

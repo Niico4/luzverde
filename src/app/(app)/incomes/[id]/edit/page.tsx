@@ -1,8 +1,7 @@
-import { IconArrowLeft } from '@tabler/icons-react';
 import type { Metadata, Route } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import { BackLink } from '@/components/back-link';
 import { requireUser } from '@/modules/auth/session';
 import { getIncomeForEdit } from '@/modules/finance/queries';
 import { IncomeForm } from '@/modules/incomes/components/income-form';
@@ -29,16 +28,9 @@ export default async function EditIncomePage({
   return (
     <main className="mx-auto w-full max-w-3xl space-y-6 pb-8">
       <header className="space-y-4">
-        <Link
-          href={detailHref}
-          className="inline-flex min-h-11 items-center gap-2 text-muted transition-colors hover:text-foreground"
-        >
-          <IconArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
-
-          <span className="typography--body-sm font-medium">
-            Volver al ingreso
-          </span>
-        </Link>
+        <BackLink href={detailHref} className="min-h-11">
+          Volver al ingreso
+        </BackLink>
 
         <div className="space-y-1.5">
           <h1 className="typography--h1">Editar ingreso</h1>

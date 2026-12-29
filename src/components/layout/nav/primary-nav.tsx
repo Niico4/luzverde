@@ -9,7 +9,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLayoutEffect, useRef, useState } from 'react';
 
-import { NavigationPendingHint } from '@/components/navigation-pending-hint';
+import { PendingLinkIcon } from '@/components/pending-link-icon';
 import { cn } from '@/lib/cn';
 
 const navigationItems = [
@@ -154,7 +154,7 @@ export const PrimaryNav = () => {
                     pathname === href ? 'page' : active ? 'location' : undefined
                   }
                   className={cn(
-                    'relative flex h-11 min-w-0 items-center justify-center overflow-hidden rounded-full text-xs font-medium whitespace-nowrap',
+                    'relative flex h-11 min-w-0 items-center justify-center rounded-full text-xs font-medium whitespace-nowrap',
                     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
                     'motion-safe:transition-colors motion-safe:duration-150',
                     'lg:gap-2 lg:overflow-visible lg:px-4 lg:text-sm',
@@ -166,12 +166,13 @@ export const PrimaryNav = () => {
                       : 'text-muted hover:bg-default hover:text-foreground',
                   )}
                 >
-                  <Icon
-                    size={22}
-                    strokeWidth={1.75}
-                    className="shrink-0 lg:size-5"
-                    aria-hidden="true"
-                  />
+                  <PendingLinkIcon
+                    className="size-5.5 lg:size-5"
+                    spinnerSize={20}
+                    pendingLabel={!active ? label : undefined}
+                  >
+                    <Icon size={22} strokeWidth={1.75} className="lg:size-5" />
+                  </PendingLinkIcon>
 
                   <span
                     className={cn(
@@ -185,7 +186,6 @@ export const PrimaryNav = () => {
                   >
                     {label}
                   </span>
-                  <NavigationPendingHint />
                 </Link>
               </li>
             );

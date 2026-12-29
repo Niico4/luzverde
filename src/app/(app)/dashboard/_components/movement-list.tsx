@@ -7,7 +7,7 @@ import {
 import type { Route } from 'next';
 import Link from 'next/link';
 
-import { NavigationPendingHint } from '@/components/navigation-pending-hint';
+import { PendingLinkIcon } from '@/components/pending-link-icon';
 import { formatDateLong } from '@/lib/dates';
 import { formatCOP } from '@/lib/money';
 import type { AgendaEntry } from '@/modules/finance/agenda-contracts';
@@ -30,7 +30,6 @@ export const MovementList = ({ entries }: MovementListProps) => {
               prefetch={false}
               className="group relative flex min-h-16 items-center gap-3 rounded-xl px-2 py-3 hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-default motion-safe:transition-colors"
             >
-              <NavigationPendingHint />
               <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-background text-muted">
                 <DirectionIcon
                   size={22}
@@ -68,12 +67,13 @@ export const MovementList = ({ entries }: MovementListProps) => {
                 </span>
               </div>
 
-              <IconChevronRight
-                size={16}
-                strokeWidth={1.75}
-                aria-hidden="true"
-                className="shrink-0 text-muted motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
-              />
+              <PendingLinkIcon className="size-4 text-muted">
+                <IconChevronRight
+                  size={16}
+                  strokeWidth={1.75}
+                  className="motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
+                />
+              </PendingLinkIcon>
             </Link>
           </li>
         );

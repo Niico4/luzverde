@@ -2,6 +2,7 @@ import { Typography } from '@heroui/react';
 import type { Route } from 'next';
 import Link from 'next/link';
 
+import { PendingPageLabel } from '@/components/pending-page-label';
 import {
   OBLIGATIONS_PAGE_SIZE,
   type ObligationsListParams,
@@ -32,7 +33,7 @@ export const ObligationsPagination = ({
             obligationsHref({ ...filters, page: filters.page - 1 }) as Route
           }
         >
-          Anterior
+          <PendingPageLabel>Anterior</PendingPageLabel>
         </Link>
       ) : (
         <span />
@@ -50,7 +51,7 @@ export const ObligationsPagination = ({
             obligationsHref({ ...filters, page: filters.page + 1 }) as Route
           }
         >
-          Siguiente
+          <PendingPageLabel>Siguiente</PendingPageLabel>
         </Link>
       ) : (
         <span />

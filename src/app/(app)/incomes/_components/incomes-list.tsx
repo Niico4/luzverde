@@ -4,7 +4,6 @@ import type { Route } from 'next';
 import Link from 'next/link';
 
 import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
-import { NavigationPendingHint } from '@/components/navigation-pending-hint';
 import type { IncomeItem } from '@/modules/finance/types';
 import { type IncomeFilters, incomeHref } from '@/modules/incomes/filters';
 
@@ -135,7 +134,6 @@ export const IncomeList = ({
                     aria-label={`Ver detalle: ${income.title}`}
                     className="relative block min-w-0 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
                   >
-                    <NavigationPendingHint />
                     <IncomeRow income={income} today={today} />
                   </Link>
                 </li>
