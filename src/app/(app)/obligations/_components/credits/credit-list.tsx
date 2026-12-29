@@ -11,9 +11,10 @@ import {
 import type { Route } from 'next';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { type ReactNode, useTransition } from 'react';
 
 import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
+import { ResultsUpdating } from '@/components/results-updating';
 import {
   type ObligationsListParams,
   obligationsHref,
@@ -49,6 +50,7 @@ export const CreditsList = ({
   filteredCount,
 }: CreditsListProps) => {
   const router = useRouter();
+  const [isUpdating, startUpdate] = useTransition();
   const status = filters.status;
 
   const hasActiveFilters = status !== 'all';
@@ -73,13 +75,15 @@ export const CreditsList = ({
               value={status}
               options={statusOptions}
               onChange={(next) => {
-                router.push(
-                  obligationsHref({
-                    ...filters,
-                    status: next,
-                    page: 1,
-                  }) as Route,
-                  { scroll: false },
+                startUpdate(() =>
+                  router.push(
+                    obligationsHref({
+                      ...filters,
+                      status: next,
+                      page: 1,
+                    }) as Route,
+                    { scroll: false },
+                  ),
                 );
               }}
             />
@@ -108,6 +112,7 @@ export const CreditsList = ({
           <Typography type="h2" id="credits-list">
             Mis créditos
           </Typography>
+          <ResultsUpdating pending={isUpdating} />
 
           <span
             aria-live="polite"

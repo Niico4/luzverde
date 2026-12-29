@@ -2,15 +2,14 @@ import { Chip, Typography } from '@heroui/react';
 import {
   IconAlertCircle,
   IconArrowDownLeft,
-  IconArrowLeft,
   IconArrowUpRight,
   IconCircleCheck,
   IconClock,
   IconRepeat,
 } from '@tabler/icons-react';
 import type { Route } from 'next';
-import Link from 'next/link';
 
+import { BackLink } from '@/components/back-link';
 import { DetailHeaderActions } from '@/components/detail-header-action';
 import { deleteAccountAction } from '@/modules/obligations/simple-accounts/actions';
 import type { AccountDetail } from '@/modules/obligations/simple-accounts/queries';
@@ -58,13 +57,7 @@ export const AccountDetailHeader = ({
   return (
     <header className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link
-          href={back as Route}
-          className="typography--body-sm inline-flex min-h-10 items-center gap-2 rounded-lg font-medium text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:transition-colors"
-        >
-          <IconArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
-          Mis cuentas
-        </Link>
+        <BackLink href={back as Route}>Mis cuentas</BackLink>
 
         <DetailHeaderActions
           key={`${account.id}:${account.edit_revision}`}

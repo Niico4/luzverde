@@ -1,10 +1,15 @@
 'use client';
 
 import { Button, Dropdown, Label, Separator } from '@heroui/react';
-import { IconDots, IconPencil, IconTrash } from '@tabler/icons-react';
+import {
+  IconDots,
+  IconLoader2,
+  IconPencil,
+  IconTrash,
+} from '@tabler/icons-react';
 import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useState, useTransition } from 'react';
 
 import type { ActionState } from '@/lib/action-state';
 
@@ -38,6 +43,7 @@ export const DetailHeaderActions = ({
   deleteRecovery,
 }: DetailHeaderActionsProps) => {
   const router = useRouter();
+  const [isNavigating, startNavigation] = useTransition();
 
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
@@ -56,7 +62,21 @@ export const DetailHeaderActions = ({
           aria-label="Más acciones"
           className="shrink-0"
         >
-          <IconDots size={22} strokeWidth={1.75} aria-hidden="true" />
+          {isNavigating ? (
+            <IconLoader2
+              size={22}
+              strokeWidth={1.75}
+              className="text-muted motion-safe:animate-spin"
+              aria-hidden="true"
+            />
+          ) : (
+            <IconDots size={22} strokeWidth={1.75} aria-hidden="true" />
+          )}
+          {isNavigating && (
+            <span className="sr-only" role="status">
+              Abriendo edición…
+            </span>
+          )}
         </Button>
 
         <Dropdown.Popover placement="bottom end">
@@ -64,7 +84,7 @@ export const DetailHeaderActions = ({
             aria-label="Acciones del compromiso"
             onAction={(key) => {
               if (key === 'edit' && editHref) {
-                router.push(editHref as Route);
+                startNavigation(() => router.push(editHref as Route));
               }
 
               if (key === 'delete' && canDelete) {

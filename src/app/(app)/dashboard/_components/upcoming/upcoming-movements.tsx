@@ -9,7 +9,7 @@ import type { Route } from 'next';
 import Link from 'next/link';
 
 import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
-import { NavigationPendingHint } from '@/components/navigation-pending-hint';
+import { PendingLinkIcon } from '@/components/pending-link-icon';
 import { cn } from '@/lib/cn';
 import { daysBetween, formatDateCompact, parseISODate } from '@/lib/dates';
 import { formatCOP } from '@/lib/money';
@@ -108,7 +108,6 @@ const UpcomingMovementList = ({
               prefetch={false}
               className="group relative flex min-h-16 items-center gap-3 rounded-xl px-2 py-3 hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-default motion-safe:transition-colors"
             >
-              <NavigationPendingHint />
               <time
                 dateTime={entry.date}
                 className={cn(
@@ -161,12 +160,13 @@ const UpcomingMovementList = ({
                 </span>
               </div>
 
-              <IconChevronRight
-                size={16}
-                strokeWidth={1.75}
-                className="shrink-0 text-muted motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
+              <PendingLinkIcon className="size-4 text-muted">
+                <IconChevronRight
+                  size={16}
+                  strokeWidth={1.75}
+                  className="motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
+                />
+              </PendingLinkIcon>
             </Link>
           </li>
         );

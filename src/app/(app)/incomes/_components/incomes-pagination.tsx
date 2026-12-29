@@ -3,6 +3,7 @@ import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import type { Route } from 'next';
 import Link from 'next/link';
 
+import { PendingLinkIcon } from '@/components/pending-link-icon';
 import { type IncomeFilters, incomeHref } from '@/modules/incomes/filters';
 
 interface IncomePaginationProps {
@@ -39,7 +40,10 @@ export const IncomePagination = ({
           rel="prev"
           className="button button--outline button--sm min-h-11"
         >
-          <IconChevronLeft size={16} aria-hidden="true" /> Anterior
+          <PendingLinkIcon className="size-4">
+            <IconChevronLeft size={16} />
+          </PendingLinkIcon>{' '}
+          Anterior
         </Link>
       ) : (
         <span />
@@ -66,7 +70,10 @@ export const IncomePagination = ({
           rel="next"
           className="button button--outline button--sm min-h-11"
         >
-          Siguiente <IconChevronRight size={16} aria-hidden="true" />
+          Siguiente{' '}
+          <PendingLinkIcon className="size-4">
+            <IconChevronRight size={16} />
+          </PendingLinkIcon>
         </Link>
       ) : (
         <span />
