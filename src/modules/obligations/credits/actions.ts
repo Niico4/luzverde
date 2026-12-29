@@ -9,7 +9,7 @@ import {
   fieldErrorsFrom,
 } from '@/lib/action-state';
 import { toUserMessage } from '@/lib/errors';
-import { refreshAppViews } from '@/lib/revalidation';
+import { refreshCurrentRoute } from '@/lib/revalidation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 import {
@@ -58,7 +58,7 @@ export async function createCreditAction(input: unknown): Promise<ActionState> {
     return actionError(toUserMessage(error));
   }
 
-  refreshAppViews();
+  refreshCurrentRoute();
 
   if (!creditId) {
     return actionError(
@@ -69,7 +69,9 @@ export async function createCreditAction(input: unknown): Promise<ActionState> {
   redirect(`/credits/${creditId}`);
 }
 
-export async function updateCreditAction(input: unknown): Promise<ActionState> {
+export async function updateCreditAction(
+  input: unknown,
+): Promise<ActionState & { reason?: 'conflict' | 'uncertain' }> {
   const parsed = updateCreditSchema.safeParse(input);
 
   if (!parsed.success) {
@@ -79,24 +81,36 @@ export async function updateCreditAction(input: unknown): Promise<ActionState> {
   const data = parsed.data;
   const supabase = await createSupabaseServerClient();
 
-  const { error } = await supabase.rpc('update_credit', {
+  const { error, status } = await supabase.rpc('update_credit', {
     p_credit_id: data.id,
     ...toCreditRpcParams(data),
+    p_expected_revision: data.expectedRevision,
   });
 
   if (error) {
+    if (status === 0 || status === 408 || status >= 500) {
+      return {
+        ...actionError(
+          'No pudimos confirmar los cambios. Consulta el crédito antes de volver a editarlo.',
+        ),
+        reason: 'uncertain',
+      };
+    }
+    if (error.message === 'CREDIT_EDIT_CONFLICT') {
+      return { ...actionError(toUserMessage(error)), reason: 'conflict' };
+    }
     return actionError(toUserMessage(error));
   }
 
-  refreshAppViews();
+  refreshCurrentRoute();
 
   redirect(`/credits/${data.id}`);
 }
 
 export async function deleteCreditAction(
-  creditId: string,
-): Promise<ActionState> {
-  const parsed = deleteCreditSchema.safeParse(creditId);
+  input: unknown,
+): Promise<ActionState & { reason?: 'conflict' | 'uncertain' }> {
+  const parsed = deleteCreditSchema.safeParse(input);
 
   if (!parsed.success) {
     return actionError('El crédito no es válido.');
@@ -104,15 +118,27 @@ export async function deleteCreditAction(
 
   const supabase = await createSupabaseServerClient();
 
-  const { error } = await supabase.rpc('delete_credit', {
-    p_credit_id: parsed.data,
+  const { error, status } = await supabase.rpc('delete_credit', {
+    p_credit_id: parsed.data.id,
+    p_expected_revision: parsed.data.expectedRevision,
   });
 
   if (error) {
+    if (status === 0 || status === 408 || status >= 500) {
+      return {
+        ...actionError(
+          'No pudimos confirmar la eliminación. Consulta el crédito antes de volver a intentarlo.',
+        ),
+        reason: 'uncertain',
+      };
+    }
+    if (error.message === 'CREDIT_DELETE_CONFLICT') {
+      return { ...actionError(toUserMessage(error)), reason: 'conflict' };
+    }
     return actionError(toUserMessage(error));
   }
 
-  refreshAppViews();
+  refreshCurrentRoute();
 
   redirect('/obligations?view=credits');
 }
@@ -141,7 +167,7 @@ export async function payInstallmentAction(
     return actionError(toUserMessage(error));
   }
 
-  refreshAppViews();
+  refreshCurrentRoute();
 
   return actionSuccess('Pago registrado. Tu historial ya está actualizado.');
 }
@@ -171,7 +197,7 @@ export async function settleCreditAction(input: unknown): Promise<ActionState> {
     return actionError(toUserMessage(error));
   }
 
-  refreshAppViews();
+  refreshCurrentRoute();
 
   return actionSuccess(
     'Crédito liquidado. El importe pagado quedó registrado.',

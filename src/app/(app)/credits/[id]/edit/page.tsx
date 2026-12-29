@@ -1,9 +1,10 @@
 import { Typography } from '@heroui/react';
-import { IconArrowLeft, IconLock } from '@tabler/icons-react';
+import { IconLock } from '@tabler/icons-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import { BackLink } from '@/components/back-link';
 import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
 import { requireUser } from '@/modules/auth/session';
 import { CreditForm } from '@/modules/obligations/credits/components/form/credit-form';
@@ -32,13 +33,7 @@ export default async function EditCreditPage({ params }: EditCreditPageProps) {
   return (
     <div className="flex min-w-0 flex-col gap-5 pb-6">
       <header className="space-y-4">
-        <Link
-          href={`/credits/${id}`}
-          className="typography--body-sm inline-flex min-h-10 items-center gap-2 rounded-lg font-medium text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:transition-colors"
-        >
-          <IconArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
-          Volver al crédito
-        </Link>
+        <BackLink href={`/credits/${id}`}>Volver al crédito</BackLink>
 
         <div className="space-y-1.5">
           <Typography type="h1">Editar crédito</Typography>

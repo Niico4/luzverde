@@ -2,13 +2,12 @@ import { Typography } from '@heroui/react';
 import {
   IconAlertCircle,
   IconArrowDownLeft,
-  IconArrowLeft,
   IconArrowUpRight,
   IconChartBar,
 } from '@tabler/icons-react';
-import Link from 'next/link';
 
 import { MaintenanceNotice } from '@/app/(app)/dashboard/_components/maintenance-notice';
+import { BackLink } from '@/components/back-link';
 import { IllustratedEmptyState } from '@/components/illustrated-empty-state';
 import { cn } from '@/lib/cn';
 import { formatDateLong } from '@/lib/dates';
@@ -169,18 +168,12 @@ export default async function MetricsPage() {
   return (
     <div className="@container flex min-w-0 flex-col gap-4 pb-6">
       <header className="space-y-3 pt-2">
-        <Link
+        <BackLink
           href="/dashboard"
-          className="group typography--body-sm inline-flex min-h-11 items-center gap-2 rounded-lg px-2 font-medium text-accent hover:bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:transition-colors"
+          className="min-h-11 px-2 text-accent hover:bg-default"
         >
-          <IconArrowLeft
-            size={18}
-            strokeWidth={1.75}
-            aria-hidden="true"
-            className="shrink-0 motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5"
-          />
           Volver al inicio
-        </Link>
+        </BackLink>
 
         <div className="space-y-1">
           <Typography

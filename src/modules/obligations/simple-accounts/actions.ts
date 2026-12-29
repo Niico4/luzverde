@@ -9,7 +9,7 @@ import {
   fieldErrorsFrom,
 } from '@/lib/action-state';
 import { toUserMessage } from '@/lib/errors';
-import { refreshAppViews } from '@/lib/revalidation';
+import { refreshCurrentRoute } from '@/lib/revalidation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 import {
@@ -52,7 +52,7 @@ export async function createAccountAction(
     return actionError(toUserMessage(error));
   }
 
-  refreshAppViews();
+  refreshCurrentRoute();
 
   if (!accountId) {
     return actionError(
@@ -65,7 +65,7 @@ export async function createAccountAction(
 
 export async function updateAccountAction(
   input: unknown,
-): Promise<ActionState> {
+): Promise<ActionState & { reason?: 'conflict' | 'uncertain' }> {
   const parsed = updateAccountSchema.safeParse(input);
 
   if (!parsed.success) {
@@ -75,7 +75,7 @@ export async function updateAccountAction(
   const { id, ...data } = parsed.data;
   const supabase = await createSupabaseServerClient();
 
-  const { error } = await supabase.rpc('update_simple_account', {
+  const { error, status } = await supabase.rpc('update_simple_account', {
     p_account_id: id,
     p_title: data.title,
     p_description: data.description,
@@ -84,23 +84,33 @@ export async function updateAccountAction(
     p_type: data.type,
     p_amount: data.amount,
     p_due_date: data.dueDate,
+    p_expected_revision: data.expectedRevision,
   });
 
   if (error) {
+    if (status === 0 || status === 408 || status >= 500) {
+      return {
+        ...actionError(
+          'No pudimos confirmar los cambios. Consulta la cuenta antes de volver a editarla.',
+        ),
+        reason: 'uncertain',
+      };
+    }
+    if (error.message === 'SIMPLE_ACCOUNT_EDIT_CONFLICT') {
+      return { ...actionError(toUserMessage(error)), reason: 'conflict' };
+    }
     return actionError(toUserMessage(error));
   }
 
-  refreshAppViews();
+  refreshCurrentRoute();
 
   redirect(`/accounts/${id}`);
 }
 
 export async function deleteAccountAction(
-  accountId: string,
-): Promise<ActionState> {
-  const parsed = deleteAccountSchema.safeParse({
-    id: accountId,
-  });
+  input: unknown,
+): Promise<ActionState & { reason?: 'conflict' | 'uncertain' }> {
+  const parsed = deleteAccountSchema.safeParse(input);
 
   if (!parsed.success) {
     return actionError('La cuenta no es válida.');
@@ -108,15 +118,27 @@ export async function deleteAccountAction(
 
   const supabase = await createSupabaseServerClient();
 
-  const { error } = await supabase.rpc('delete_simple_account', {
+  const { error, status } = await supabase.rpc('delete_simple_account', {
     p_account_id: parsed.data.id,
+    p_expected_revision: parsed.data.expectedRevision,
   });
 
   if (error) {
+    if (status === 0 || status === 408 || status >= 500) {
+      return {
+        ...actionError(
+          'No pudimos confirmar la eliminación. Consulta la cuenta antes de volver a intentarlo.',
+        ),
+        reason: 'uncertain',
+      };
+    }
+    if (error.message === 'SIMPLE_ACCOUNT_DELETE_CONFLICT') {
+      return { ...actionError(toUserMessage(error)), reason: 'conflict' };
+    }
     return actionError(toUserMessage(error));
   }
 
-  refreshAppViews();
+  refreshCurrentRoute();
 
   redirect('/obligations?view=accounts');
 }
@@ -143,14 +165,14 @@ export async function payAccountAction(input: unknown): Promise<ActionState> {
     return actionError(toUserMessage(error));
   }
 
-  refreshAppViews();
+  refreshCurrentRoute();
 
   return actionSuccess('Movimiento registrado correctamente.');
 }
 
 export async function rescheduleAccountAction(
   input: unknown,
-): Promise<ActionState> {
+): Promise<ActionState & { reason?: 'conflict' | 'uncertain' }> {
   const parsed = rescheduleAccountActionSchema.safeParse(input);
 
   if (!parsed.success) {
@@ -159,18 +181,30 @@ export async function rescheduleAccountAction(
 
   const supabase = await createSupabaseServerClient();
 
-  const { error } = await supabase.rpc('reschedule_simple_account', {
+  const { error, status } = await supabase.rpc('reschedule_simple_account', {
     p_account_id: parsed.data.accountId,
     p_new_due_date: parsed.data.newDueDate,
     p_reason: parsed.data.reason,
+    p_expected_revision: parsed.data.expectedRevision,
     p_request_id: parsed.data.requestId,
   });
 
   if (error) {
+    if (status === 0 || status === 408 || status >= 500) {
+      return {
+        ...actionError(
+          'No pudimos confirmar la reprogramación. Puedes reintentar exactamente la misma solicitud o consultar la cuenta.',
+        ),
+        reason: 'uncertain',
+      };
+    }
+    if (error.message === 'SIMPLE_ACCOUNT_RESCHEDULE_CONFLICT') {
+      return { ...actionError(toUserMessage(error)), reason: 'conflict' };
+    }
     return actionError(toUserMessage(error));
   }
 
-  refreshAppViews();
+  refreshCurrentRoute();
 
   return actionSuccess(
     'Cuenta reprogramada. La fecha anterior queda en el historial.',

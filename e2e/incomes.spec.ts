@@ -5,6 +5,75 @@ import { expect, test } from '@playwright/test';
 import { addDays, todayInBogota } from '../src/lib/dates';
 import { chooseOption, fillDate, registerUser, signOut } from './helpers';
 
+test('pages incomes on the server and preserves the return context', async ({
+  page,
+}) => {
+  const { email } = await registerUser(page, 'income-pages');
+  execFileSync(
+    'docker',
+    [
+      'exec',
+      '-i',
+      process.env.PLAYWRIGHT_DB_CONTAINER ?? 'supabase_db_luzverde',
+      'psql',
+      '-XqAt',
+      '-v',
+      'ON_ERROR_STOP=1',
+      '-U',
+      'postgres',
+      '-d',
+      'postgres',
+    ],
+    {
+      encoding: 'utf8',
+      input: `insert into public.incomes(user_id,title,amount,scheduled_date)
+        select u.id, 'Página ingreso ' || n, 1.01,
+          public.current_business_date() + n
+        from auth.users u cross join generate_series(1,26) n
+        where u.email = '${email}';`,
+    },
+  );
+  await page.goto('/incomes?type=single&state=pending');
+  await expect(
+    page.getByRole('link', { name: /^Ver detalle: Página ingreso/ }),
+  ).toHaveCount(25);
+  await expect(page.getByText('26 ingresos')).toBeVisible();
+  await page.getByRole('link', { name: 'Siguiente' }).click();
+  await expect(page).toHaveURL(/\/incomes\?type=single&state=pending&page=2$/);
+  await expect(
+    page.getByRole('link', { name: /^Ver detalle: Página ingreso/ }),
+  ).toHaveCount(1);
+  await page
+    .getByRole('link', { name: /^Ver detalle: Página ingreso/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(
+    /\/incomes\/[0-9a-f-]+\?type=single&state=pending&page=2$/,
+  );
+  await page.getByRole('link', { name: 'Mis ingresos' }).click();
+  await expect(page).toHaveURL(/\/incomes\?type=single&state=pending&page=2$/);
+  await page.goBack();
+  await page.goForward();
+  await expect(
+    page.getByRole('link', { name: /^Ver detalle: Página ingreso/ }),
+  ).toHaveCount(1);
+  await chooseOption(page, /Estado/, 'Recibidos');
+  await expect(page).toHaveURL(/\/incomes\?type=single&state=received$/);
+  await page.goto('/incomes?type=single&state=pending&page=99');
+  await expect(page).toHaveURL(/\/incomes\?type=single&state=pending&page=2$/);
+  await page
+    .getByRole('link', { name: /^Ver detalle: Página ingreso/ })
+    .click();
+  await page.getByRole('button', { name: 'Más acciones' }).click();
+  await page.getByRole('menuitem', { name: 'Eliminar ingreso' }).click();
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Eliminar ingreso' })
+    .click();
+  await expect(page).toHaveURL(/\/incomes\?type=single&state=pending$/);
+  await expect(page.getByText('25 ingresos')).toBeVisible();
+});
+
 test('recovers a committed recurring creation after the SDK loses its response', async ({
   page,
 }) => {
@@ -20,7 +89,7 @@ test('recovers a committed recurring creation after the SDK loses its response',
       [
         'exec',
         '-i',
-        'supabase_db_luzverde',
+        process.env.PLAYWRIGHT_DB_CONTAINER ?? 'supabase_db_luzverde',
         'psql',
         '-XqAt',
         '-v',
@@ -62,7 +131,7 @@ test('recovers a committed recurring creation after the SDK loses its response',
       .filter({ hasText: 'La creación podría haberse completado' });
     await expect(warning).toBeVisible();
     expect(counts()).toBe('1|1');
-    await expect(amount).toBeDisabled();
+    await expect(amount).not.toBeEditable();
     await expect(
       page.getByRole('button', { name: 'Abandonar intento y editar datos' }),
     ).toBeDisabled();

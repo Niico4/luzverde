@@ -51,10 +51,18 @@ test('changes a password only after opening the recovery email and signs in with
   await expect(page).toHaveURL(/\/dashboard$/);
   expect(await hasMarker()).toBe(false);
   await signOut(page);
-  await page.getByLabel('Correo electrónico', { exact: true }).fill(email);
+  const login = page.getByRole('button', {
+    name: 'Iniciar sesión',
+    exact: true,
+  });
+  // Wait for the client form to handle validation before filling it; typing
+  // into the server-rendered input during hydration can lose the email.
+  await login.click();
+  const loginEmail = page.getByLabel('Correo electrónico', { exact: true });
+  await expect(loginEmail).toHaveAttribute('aria-invalid', 'true');
+  await loginEmail.fill(email);
   await page.getByLabel('Contraseña', { exact: true }).fill(password);
-  await page
-    .getByRole('button', { name: 'Iniciar sesión', exact: true })
-    .click();
+  await expect(loginEmail).toHaveValue(email);
+  await login.click();
   await expect(page.getByRole('heading', { name: 'Tu semana' })).toBeVisible();
 });

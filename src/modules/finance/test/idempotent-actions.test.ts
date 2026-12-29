@@ -16,7 +16,7 @@ vi.mock('@/lib/supabase/server', () => ({
   createSupabaseServerClient: vi.fn(),
 }));
 vi.mock('@/lib/revalidation', () => ({
-  refreshAppViews: vi.fn(),
+  refreshCurrentRoute: vi.fn(),
 }));
 vi.mock('next/navigation', () => ({
   redirect: vi.fn(),
@@ -44,7 +44,11 @@ describe.each([
     action: rescheduleAccountAction,
     rpcName: 'reschedule_simple_account',
     formSchema: rescheduleSchema,
-    input: { accountId: entityId, newDueDate: '2028-03-01' },
+    input: {
+      accountId: entityId,
+      newDueDate: '2028-03-01',
+      expectedRevision: '1',
+    },
   },
   {
     action: createCreditAction,

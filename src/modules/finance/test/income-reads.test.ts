@@ -110,7 +110,32 @@ it('keeps records and totals visible during maintenance failure and clears the n
     rpc
       .mockResolvedValueOnce({ error: { code: 'P0001' } })
       .mockResolvedValueOnce({
-        data: { today, categories: [], incomes: [persistedIncome] },
+        data: {
+          today,
+          summary: {
+            received_this_month: '0.00',
+            pending_amount: '50.00',
+            overdue_amount: '0.00',
+            pending_count: 1,
+            overdue_count: 0,
+          },
+          total_count: 1,
+          filtered_count: 1,
+          page: 1,
+          page_size: 25,
+          rows: [
+            {
+              id,
+              title: persistedIncome.title,
+              amount: persistedIncome.amount,
+              scheduled_date: today,
+              state: 'pending',
+              is_recurring: false,
+              frequency: null,
+              category_name: null,
+            },
+          ],
+        },
         error: null,
       });
 
@@ -122,7 +147,32 @@ it('keeps records and totals visible during maintenance failure and clears the n
     expect(fallback).toContain('pueden faltar ocurrencias');
 
     rpc.mockResolvedValueOnce({ error: null }).mockResolvedValueOnce({
-      data: { today, categories: [], incomes: [persistedIncome] },
+      data: {
+        today,
+        summary: {
+          received_this_month: '0.00',
+          pending_amount: '50.00',
+          overdue_amount: '0.00',
+          pending_count: 1,
+          overdue_count: 0,
+        },
+        total_count: 1,
+        filtered_count: 1,
+        page: 1,
+        page_size: 25,
+        rows: [
+          {
+            id,
+            title: persistedIncome.title,
+            amount: persistedIncome.amount,
+            scheduled_date: today,
+            state: 'pending',
+            is_recurring: false,
+            frequency: null,
+            category_name: null,
+          },
+        ],
+      },
       error: null,
     });
 

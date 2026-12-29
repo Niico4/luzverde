@@ -1,22 +1,21 @@
 import { Chip, Typography } from '@heroui/react';
-import {
-  IconArrowLeft,
-  IconCircleCheck,
-  IconCreditCard,
-} from '@tabler/icons-react';
-import Link from 'next/link';
+import { IconCircleCheck, IconCreditCard } from '@tabler/icons-react';
+import type { Route } from 'next';
 
+import { BackLink } from '@/components/back-link';
 import { DetailHeaderActions } from '@/components/detail-header-action';
 import type { CreditWithCategory } from '@/modules/finance/types';
 import { deleteCreditAction } from '@/modules/obligations/credits/actions';
 
 interface CreditDetailHeaderProps {
+  back: string;
   credit: CreditWithCategory;
   canEdit: boolean;
   canDelete: boolean;
 }
 
 export const CreditDetailHeader = ({
+  back,
   credit,
   canEdit,
   canDelete,
@@ -33,16 +32,10 @@ export const CreditDetailHeader = ({
   return (
     <header className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link
-          href="/obligations?view=credits"
-          className="typography--body-sm inline-flex min-h-10 items-center gap-2 rounded-lg font-medium text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:transition-colors"
-        >
-          <IconArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
-          Mis créditos
-        </Link>
+        <BackLink href={back as Route}>Mis créditos</BackLink>
 
         <DetailHeaderActions
-          key={credit.id}
+          key={`${credit.id}:${credit.edit_revision}`}
           editHref={canEdit ? `/credits/${credit.id}/edit` : undefined}
           editLabel="Editar crédito"
           deleteConfirmation={
@@ -64,7 +57,17 @@ export const CreditDetailHeader = ({
               : undefined
           }
           deleteAction={
-            canDelete ? deleteCreditAction.bind(null, credit.id) : undefined
+            canDelete
+              ? deleteCreditAction.bind(null, {
+                  id: credit.id,
+                  expectedRevision: credit.edit_revision,
+                })
+              : undefined
+          }
+          deleteRecovery={
+            canDelete
+              ? { currentHref: `/credits/${credit.id}` as Route }
+              : undefined
           }
         />
       </div>

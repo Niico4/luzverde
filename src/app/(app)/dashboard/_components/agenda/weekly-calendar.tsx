@@ -3,18 +3,37 @@
 import { Button, Calendar } from '@heroui/react';
 import { parseDate } from '@internationalized/date';
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
-import { useEffect, useId, useState } from 'react';
-import { I18nProvider } from 'react-aria-components';
+import { useContext, useEffect, useId, useState } from 'react';
+import { CalendarStateContext, I18nProvider } from 'react-aria-components';
 
 import { cn } from '@/lib/cn';
 import { formatDateLong } from '@/lib/dates';
 import { getAgendaMonday } from '@/modules/finance/agenda-contracts';
 import type { MaintenanceStatus } from '@/modules/finance/maintenance-contracts';
 
+import { formatWeeklyCalendarHeading } from './weekly-calendar-heading';
+
 const weekdayFormatter = new Intl.DateTimeFormat('es-CO', {
   weekday: 'short',
   timeZone: 'UTC',
 });
+
+const WeeklyCalendarHeading = () => {
+  const state = useContext(CalendarStateContext);
+  if (!state) throw new Error('El encabezado requiere un calendario.');
+
+  return (
+    <h2
+      data-slot="calendar-heading"
+      className="typography--body-sm col-span-2 text-muted"
+    >
+      {formatWeeklyCalendarHeading(
+        state.visibleRange.start.toString(),
+        state.visibleRange.end.toString(),
+      )}
+    </h2>
+  );
+};
 
 interface WeeklyCalendarProps {
   today: string;
@@ -107,14 +126,7 @@ export const WeeklyCalendar = ({
               </Calendar.NavButton>
             </div>
 
-            <Calendar.Heading
-              className="typography--body-sm col-span-2 text-muted"
-              format={{
-                day: 'numeric',
-                month: 'short',
-                year: 'numeric',
-              }}
-            />
+            <WeeklyCalendarHeading />
           </Calendar.Header>
 
           <Calendar.Grid className="w-full gap-x-1.5 @min-[420px]:gap-x-2 [&>tbody>tr:first-child>td]:mt-0">

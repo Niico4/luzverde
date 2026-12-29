@@ -1,6 +1,11 @@
 begin;
 set local search_path = public, extensions;
 select no_plan();
+-- This pgTAP file rolls back in full. Defer only due reports that predate
+-- the fixture, so a fixed-size global reservation batch selects its rows.
+-- The original schedules are restored by rollback, including on failure.
+update public.feedback_reports set next_sync_at=now()+interval '1 day'
+where synced_at is null and sync_attempts < 8 and next_sync_at <= now();
 select gen_random_uuid() as owner, gen_random_uuid() as sid, gen_random_uuid() as req \gset
 insert into auth.users(id,email,raw_user_meta_data) values (:'owner', :'owner'||'@feedback.test','{"legal":{"adult":true,"accepted":true,"authorized":true,"terms":"1","privacy":"1"}}');
 insert into auth.sessions(id,user_id) values (:'sid',:'owner');

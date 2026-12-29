@@ -8,12 +8,15 @@ import type { IncomeItem } from '@/modules/finance/types';
 import { type IncomeFilters, incomeHref } from '@/modules/incomes/filters';
 
 import { IncomeTabs } from './incomes-navigation';
+import { IncomePagination } from './incomes-pagination';
 import { IncomeRow } from './incomes-row';
 import { IncomeToolbar } from './incomes-toolbar';
 
 interface IncomeListProps {
   incomes: readonly IncomeItem[];
   totalCount: number;
+  filteredCount: number;
+  page: number;
   today: string;
   filters: IncomeFilters;
 }
@@ -21,6 +24,8 @@ interface IncomeListProps {
 export const IncomeList = ({
   incomes,
   totalCount,
+  filteredCount,
+  page,
   today,
   filters,
 }: IncomeListProps) => {
@@ -29,8 +34,8 @@ export const IncomeList = ({
   const hasIncomes = totalCount > 0;
   const hasFilters = state !== 'all';
 
-  const resultCount = `${incomes.length} ${
-    incomes.length === 1 ? 'ingreso' : 'ingresos'
+  const resultCount = `${filteredCount} ${
+    filteredCount === 1 ? 'ingreso' : 'ingresos'
   }`;
 
   const emptyTitle =
@@ -87,7 +92,7 @@ export const IncomeList = ({
                 </Link>
               }
             />
-          ) : incomes.length === 0 && hasFilters ? (
+          ) : filteredCount === 0 && hasFilters ? (
             <IllustratedEmptyState
               icon={IconSearch}
               title="No encontramos ingresos"
@@ -103,7 +108,7 @@ export const IncomeList = ({
                 </Link>
               }
             />
-          ) : incomes.length === 0 ? (
+          ) : filteredCount === 0 ? (
             <IllustratedEmptyState
               icon={IconCoin}
               title={emptyTitle}
@@ -124,9 +129,10 @@ export const IncomeList = ({
               {incomes.map((income) => (
                 <li key={income.id} className="min-w-0">
                   <Link
-                    href={incomeHref(state, type, income.id) as Route}
+                    href={incomeHref(state, type, income.id, page) as Route}
+                    prefetch={false}
                     aria-label={`Ver detalle: ${income.title}`}
-                    className="block min-w-0 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+                    className="relative block min-w-0 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
                   >
                     <IncomeRow income={income} today={today} />
                   </Link>
@@ -134,6 +140,11 @@ export const IncomeList = ({
               ))}
             </ul>
           )}
+          <IncomePagination
+            page={page}
+            total={filteredCount}
+            filters={filters}
+          />
         </Tabs.Panel>
       </IncomeTabs>
     </section>

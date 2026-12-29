@@ -7,51 +7,30 @@ import {
   IconCreditCard,
   IconInfoCircle,
 } from '@tabler/icons-react';
+import type { Route } from 'next';
 import Link from 'next/link';
 
 import { AccountProgress } from '@/components/account-progress';
+import { PendingLinkIcon } from '@/components/pending-link-icon';
 import { cn } from '@/lib/cn';
 import { dueDescriptor, formatDateCompact } from '@/lib/dates';
-import { formatCOP, sumMoney } from '@/lib/money';
+import { formatCOP } from '@/lib/money';
 import { obligationState } from '@/modules/finance/metrics';
-import type {
-  ObligationCredit,
-  ObligationInstallment,
-} from '@/modules/obligations/read-contracts';
+import type { ObligationsListRow } from '@/modules/obligations/read-contracts';
 
 interface CreditCardProps {
-  credit: ObligationCredit;
-  installments: readonly ObligationInstallment[];
+  credit: Extract<ObligationsListRow, { kind: 'credit' }>;
   today: string;
+  href: string;
 }
 
-export const CreditCard = ({
-  credit,
-  installments,
-  today,
-}: CreditCardProps) => {
-  const paidInstallments = installments.filter(
-    (installment) =>
-      installment.state === 'paid' || installment.state === 'paid_late',
-  );
-
-  const pendingInstallments = installments
-    .filter(
-      (installment) =>
-        installment.state === 'pending' || installment.state === 'overdue',
-    )
-    .sort((a, b) => a.due_date.localeCompare(b.due_date));
-
-  const nextInstallment = pendingInstallments[0];
-
-  const pendingBalance = sumMoney(
-    pendingInstallments,
-    (installment) => installment.total_amount,
-  );
+export const CreditCard = ({ credit, today, href }: CreditCardProps) => {
+  const nextInstallment = credit.next_installment;
+  const pendingBalance = credit.pending_balance;
 
   const progress =
-    installments.length > 0
-      ? (paidInstallments.length / installments.length) * 100
+    credit.installments_count > 0
+      ? (credit.paid_count / credit.installments_count) * 100
       : 0;
 
   const isActive = credit.state === 'active';
@@ -79,8 +58,9 @@ export const CreditCard = ({
 
   return (
     <Link
-      href={`/credits/${credit.id}`}
-      className="group @container flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-surface p-4 hover:border-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:transition-colors @min-[420px]:p-5"
+      href={href as Route}
+      prefetch={false}
+      className="group @container relative flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-surface p-4 hover:border-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:transition-colors @min-[420px]:p-5"
     >
       <header className="flex min-w-0 items-start gap-3">
         <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-background text-muted">
@@ -97,9 +77,9 @@ export const CreditCard = ({
             cuotas
           </p>
 
-          {credit.category && (
+          {credit.category_name && (
             <p className="typography--body-xs text-muted">
-              {credit.category.name}
+              {credit.category_name}
             </p>
           )}
         </div>
@@ -180,7 +160,7 @@ export const CreditCard = ({
 
       <AccountProgress
         value={progress}
-        label={`Cuotas pagadas · ${paidInstallments.length} de ${credit.installment_count}`}
+        label={`Cuotas pagadas · ${credit.paid_count} de ${credit.installment_count}`}
       />
 
       <footer className="mt-auto flex min-h-8 items-center justify-between gap-2 border-t border-border pt-3">
@@ -188,12 +168,13 @@ export const CreditCard = ({
           Ver crédito
         </span>
 
-        <IconArrowRight
-          size={18}
-          strokeWidth={1.75}
-          className="shrink-0 text-accent motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
-          aria-hidden="true"
-        />
+        <PendingLinkIcon className="size-4.5 text-accent">
+          <IconArrowRight
+            size={18}
+            strokeWidth={1.75}
+            className="motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
+          />
+        </PendingLinkIcon>
       </footer>
     </Link>
   );

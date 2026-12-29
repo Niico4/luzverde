@@ -113,6 +113,7 @@ export type Database = {
           created_at: string;
           creditor_name: string | null;
           description: string | null;
+          edit_revision: number;
           first_due_date: string;
           id: string;
           installment_count: number;
@@ -139,6 +140,7 @@ export type Database = {
           created_at?: string;
           creditor_name?: string | null;
           description?: string | null;
+          edit_revision?: number;
           first_due_date: string;
           id?: string;
           installment_count: number;
@@ -164,6 +166,7 @@ export type Database = {
           created_at?: string;
           creditor_name?: string | null;
           description?: string | null;
+          edit_revision?: number;
           first_due_date?: string;
           id?: string;
           installment_count?: number;
@@ -980,6 +983,7 @@ export type Database = {
           description: string | null;
           due_date: string;
           due_revision: number;
+          edit_revision: number;
           id: string;
           initial_amount: number;
           initial_due_date: string;
@@ -1001,6 +1005,7 @@ export type Database = {
           description?: string | null;
           due_date: string;
           due_revision?: number;
+          edit_revision?: number;
           id?: string;
           initial_amount: number;
           initial_due_date: string;
@@ -1021,6 +1026,7 @@ export type Database = {
           description?: string | null;
           due_date?: string;
           due_revision?: number;
+          edit_revision?: number;
           id?: string;
           initial_amount?: number;
           initial_due_date?: string;
@@ -1093,6 +1099,7 @@ export type Database = {
           created_at: string;
           creditor_name: string | null;
           description: string | null;
+          edit_revision: string | null;
           first_due_date: string;
           id: string;
           installment_count: number;
@@ -1119,6 +1126,7 @@ export type Database = {
           created_at?: string | null;
           creditor_name?: string | null;
           description?: string | null;
+          edit_revision?: never;
           first_due_date?: string | null;
           id?: string | null;
           installment_count?: number | null;
@@ -1144,6 +1152,7 @@ export type Database = {
           created_at?: string | null;
           creditor_name?: string | null;
           description?: string | null;
+          edit_revision?: never;
           first_due_date?: string | null;
           id?: string | null;
           installment_count?: number | null;
@@ -1463,6 +1472,7 @@ export type Database = {
           created_at: string;
           description: string | null;
           due_date: string;
+          edit_revision: string | null;
           id: string;
           initial_amount: string | null;
           initial_due_date: string;
@@ -1483,6 +1493,7 @@ export type Database = {
           created_at?: string | null;
           description?: string | null;
           due_date?: string | null;
+          edit_revision?: never;
           id?: string | null;
           initial_amount?: never;
           initial_due_date?: string | null;
@@ -1502,6 +1513,7 @@ export type Database = {
           created_at?: string | null;
           description?: string | null;
           due_date?: string | null;
+          edit_revision?: never;
           id?: string | null;
           initial_amount?: never;
           initial_due_date?: string | null;
@@ -1690,7 +1702,10 @@ export type Database = {
         Returns: string;
       };
       delete_category: { Args: { p_category_id: string }; Returns: undefined };
-      delete_credit: { Args: { p_credit_id: string }; Returns: undefined };
+      delete_credit: {
+        Args: { p_credit_id: string; p_expected_revision: string };
+        Returns: undefined;
+      };
       delete_income: {
         Args: {
           p_confirm_received?: boolean;
@@ -1700,7 +1715,7 @@ export type Database = {
         Returns: undefined;
       };
       delete_simple_account: {
-        Args: { p_account_id: string };
+        Args: { p_account_id: string; p_expected_revision: string };
         Returns: undefined;
       };
       end_income_recurrence: { Args: { p_income_id: string }; Returns: Json };
@@ -1754,6 +1769,10 @@ export type Database = {
         Args: { p_week_start: string };
         Returns: Json;
       };
+      get_credit_detail_snapshot: {
+        Args: { p_credit_id: string };
+        Returns: Json;
+      };
       get_credit_settlement_quote: {
         Args: { p_credit_id: string };
         Returns: {
@@ -1766,9 +1785,39 @@ export type Database = {
         Returns: Json;
       };
       get_finance_snapshot: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_income_list_snapshot: {
+        Args: {
+          p_page: number;
+          p_page_size: number;
+          p_state: string;
+          p_type: string;
+        };
+        Returns: Json;
+      };
       get_income_snapshot: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_obligations_list_snapshot: {
+        Args: {
+          p_direction: string;
+          p_page: number;
+          p_page_size: number;
+          p_search: string;
+          p_sort: string;
+          p_status: string;
+          p_view: string;
+        };
+        Returns: Json;
+      };
       get_obligations_snapshot: {
         Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      get_simple_account_detail_snapshot: {
+        Args: {
+          p_account_id: string;
+          p_movement_id?: string;
+          p_payments_page?: number;
+          p_reschedules_page?: number;
+        };
         Returns: Json;
       };
       has_current_acceptance: {
@@ -1876,6 +1925,7 @@ export type Database = {
       reschedule_simple_account: {
         Args: {
           p_account_id: string;
+          p_expected_revision: string;
           p_new_due_date: string;
           p_reason: string;
           p_request_id?: string;
@@ -1931,11 +1981,12 @@ export type Database = {
           p_credit_id: string;
           p_creditor_name: string;
           p_description: string;
+          p_expected_revision: string;
           p_first_due_date: string;
           p_installment_count: number;
           p_interest_rate: number;
-          p_known_installment_amount?: number;
-          p_mode?: Database['public']['Enums']['credit_mode'];
+          p_known_installment_amount: number;
+          p_mode: Database['public']['Enums']['credit_mode'];
           p_principal: number;
           p_rate_type: Database['public']['Enums']['rate_type'];
           p_start_date: string;
@@ -1978,6 +2029,7 @@ export type Database = {
           p_counterparty_name: string;
           p_description: string;
           p_due_date: string;
+          p_expected_revision: string;
           p_title: string;
           p_type: Database['public']['Enums']['simple_account_type'];
         };

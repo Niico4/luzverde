@@ -3,7 +3,11 @@ import 'server-only';
 import { endOfMonth, startOfMonth } from '@/lib/dates';
 import { readResult } from '@/lib/supabase/read-result';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { loadCategories } from '@/modules/categories/queries';
+import {
+  getAllCategories,
+  getCategoryOptions,
+  loadCategories,
+} from '@/modules/categories/queries';
 import { withCategory } from '@/modules/categories/with-category';
 
 import type { AgendaWeekResponse } from './agenda-contracts';
@@ -17,6 +21,7 @@ import {
 import {
   financeOverviewSchema,
   financeSnapshotSchema,
+  incomeListSnapshotSchema,
   incomeRowSchema,
   incomeSnapshotSchema,
 } from './read-contracts';
@@ -124,6 +129,27 @@ export async function getIncomeSnapshot() {
   };
 }
 
+export async function getIncomeListSnapshot(
+  state: 'all' | 'pending' | 'received',
+  type: 'all' | 'single' | 'recurring',
+  page: number,
+) {
+  const maintenanceStatus = await ensureFreshFinancialState();
+  const supabase = await createSupabaseServerClient();
+  const result = await supabase.rpc('get_income_list_snapshot', {
+    p_state: state,
+    p_type: type,
+    p_page: page,
+    p_page_size: 25,
+  });
+  return {
+    ...incomeListSnapshotSchema.parse(
+      readResult(result, 'cargar los ingresos'),
+    ),
+    maintenanceStatus,
+  };
+}
+
 export async function getIncomeDetail(
   incomeId: string,
 ): Promise<IncomeWithCategory | null> {
@@ -131,19 +157,50 @@ export async function getIncomeDetail(
 
   const supabase = await createSupabaseServerClient();
 
-  const [categories, incomeResult] = await Promise.all([
+  const [categories, income] = await Promise.all([
     loadCategories(supabase),
-
-    supabase
-      .from('incomes_decimal')
-      .select('*')
-      .eq('id', incomeId)
-      .maybeSingle(),
+    readIncome(supabase, incomeId),
   ]);
 
-  const income = incomeRowSchema
-    .nullable()
-    .parse(readResult(incomeResult, 'cargar el ingreso'));
-
   return income ? withCategory(income, categories) : null;
+}
+
+type ServerClient = Awaited<ReturnType<typeof createSupabaseServerClient>>;
+
+async function readIncome(supabase: ServerClient, incomeId: string) {
+  const result = await supabase
+    .from('incomes_decimal')
+    .select('*')
+    .eq('id', incomeId)
+    .maybeSingle();
+
+  return incomeRowSchema
+    .nullable()
+    .parse(readResult(result, 'cargar el ingreso'));
+}
+
+export async function getIncomeForEdit(incomeId: string) {
+  if (!incomeRowSchema.shape.id.safeParse(incomeId).success) return null;
+
+  const supabase = await createSupabaseServerClient();
+  const [categories, income] = await Promise.all([
+    getAllCategories(),
+    readIncome(supabase, incomeId),
+  ]);
+
+  if (!income) return null;
+
+  const categoryOptions = await getCategoryOptions(
+    'INCOME',
+    income.category_id,
+    categories,
+  );
+
+  return {
+    income: withCategory(
+      income,
+      new Map(categories.map((category) => [category.id, category])),
+    ),
+    categoryOptions,
+  };
 }

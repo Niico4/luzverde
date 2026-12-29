@@ -6,6 +6,7 @@ import {
 } from '@tabler/icons-react';
 import Link from 'next/link';
 
+import { PendingLinkIcon } from '@/components/pending-link-icon';
 import { formatDateCompact } from '@/lib/dates';
 import { formatCOP } from '@/lib/money';
 import type { MaintenanceStatus } from '@/modules/finance/maintenance-contracts';
@@ -105,15 +106,16 @@ export const FinancialProjection = ({
         <Link
           href="/dashboard/metrics"
           prefetch={false}
-          className="group flex min-h-11 items-center justify-between gap-3 rounded-xl px-2 py-2 text-sm font-medium text-accent hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-default motion-safe:transition-colors"
+          className="group relative flex min-h-11 items-center justify-between gap-3 rounded-xl px-2 py-2 text-sm font-medium text-accent hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-default motion-safe:transition-colors"
         >
           Ver panorama financiero
-          <IconArrowRight
-            size={18}
-            strokeWidth={1.75}
-            aria-hidden="true"
-            className="shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
-          />
+          <PendingLinkIcon className="size-4.5">
+            <IconArrowRight
+              size={18}
+              strokeWidth={1.75}
+              className="motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
+            />
+          </PendingLinkIcon>
         </Link>
       </div>
     </section>

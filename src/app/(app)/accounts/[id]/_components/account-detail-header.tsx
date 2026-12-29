@@ -2,25 +2,27 @@ import { Chip, Typography } from '@heroui/react';
 import {
   IconAlertCircle,
   IconArrowDownLeft,
-  IconArrowLeft,
   IconArrowUpRight,
   IconCircleCheck,
   IconClock,
   IconRepeat,
 } from '@tabler/icons-react';
-import Link from 'next/link';
+import type { Route } from 'next';
 
+import { BackLink } from '@/components/back-link';
 import { DetailHeaderActions } from '@/components/detail-header-action';
 import { deleteAccountAction } from '@/modules/obligations/simple-accounts/actions';
 import type { AccountDetail } from '@/modules/obligations/simple-accounts/queries';
 
 interface AccountDetailHeaderProps {
+  back: string;
   account: AccountDetail['account'];
   canEdit: boolean;
   canDelete: boolean;
 }
 
 export const AccountDetailHeader = ({
+  back,
   account,
   canEdit,
   canDelete,
@@ -55,16 +57,10 @@ export const AccountDetailHeader = ({
   return (
     <header className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link
-          href="/obligations?view=accounts"
-          className="typography--body-sm inline-flex min-h-10 items-center gap-2 rounded-lg font-medium text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:transition-colors"
-        >
-          <IconArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
-          Mis cuentas
-        </Link>
+        <BackLink href={back as Route}>Mis cuentas</BackLink>
 
         <DetailHeaderActions
-          key={account.id}
+          key={`${account.id}:${account.edit_revision}`}
           editHref={canEdit ? `/accounts/${account.id}/edit` : undefined}
           editLabel="Editar cuenta"
           deleteConfirmation={
@@ -86,7 +82,17 @@ export const AccountDetailHeader = ({
               : undefined
           }
           deleteAction={
-            canDelete ? deleteAccountAction.bind(null, account.id) : undefined
+            canDelete
+              ? deleteAccountAction.bind(null, {
+                  id: account.id,
+                  expectedRevision: account.edit_revision,
+                })
+              : undefined
+          }
+          deleteRecovery={
+            canDelete
+              ? { currentHref: `/accounts/${account.id}` as Route }
+              : undefined
           }
         />
       </div>

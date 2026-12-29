@@ -1,7 +1,6 @@
 import { Chip } from '@heroui/react';
 import {
   IconArrowDownLeft,
-  IconArrowLeft,
   IconArrowUpRight,
   IconCalendar,
   IconCircleCheck,
@@ -12,6 +11,7 @@ import type { Metadata, Route } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import { BackLink } from '@/components/back-link';
 import { formatDateLong, todayInBogota } from '@/lib/dates';
 import { formatCOPDecimal } from '@/lib/money';
 import { requireUser } from '@/modules/auth/session';
@@ -23,6 +23,7 @@ import {
   type IncomeSearchParams,
   incomeFilters,
   incomeHref,
+  incomePage,
 } from '@/modules/incomes/filters';
 import {
   getIncomeFrequencyLabel,
@@ -51,7 +52,8 @@ export default async function IncomeDetailPage({
 
   const today = todayInBogota();
   const { state, type } = incomeFilters(filters);
-  const back = incomeHref(state, type) as Route;
+  const page = incomePage(filters.page);
+  const back = incomeHref(state, type, undefined, page) as Route;
 
   const received = income.state === 'received';
   const canReceive = !received && income.scheduled_date <= today;
@@ -84,15 +86,9 @@ export default async function IncomeDetailPage({
     <main className="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-6 pb-8">
       <header className="min-w-0 space-y-5">
         <div className="flex min-w-0 items-center justify-between gap-3">
-          <Link
-            href={back}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          >
-            <IconArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
-            <span className="typography--body-sm font-medium">
-              Mis ingresos
-            </span>
-          </Link>
+          <BackLink href={back} className="min-h-11">
+            Mis ingresos
+          </BackLink>
 
           <IncomeHeaderActions
             key={`header-${income.id}`}
@@ -297,7 +293,10 @@ export default async function IncomeDetailPage({
           </div>
 
           <Link
-            href={incomeHref(state, type, income.parent_recurring_id) as Route}
+            href={
+              incomeHref(state, type, income.parent_recurring_id, page) as Route
+            }
+            prefetch={false}
             className="button button--outline button--md inline-flex w-full items-center justify-center gap-2 sm:w-auto"
           >
             Ver ingreso de origen

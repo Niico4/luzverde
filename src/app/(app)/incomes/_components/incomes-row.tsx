@@ -5,6 +5,7 @@ import {
   IconRepeat,
 } from '@tabler/icons-react';
 
+import { PendingLinkIcon } from '@/components/pending-link-icon';
 import { formatDateLong } from '@/lib/dates';
 import { formatCOPDecimal } from '@/lib/money';
 import type { IncomeItem } from '@/modules/finance/types';
@@ -32,7 +33,9 @@ export const IncomeRow = ({ income, today }: IncomeRowProps) => {
     <div className="flex min-w-0 items-center gap-3 px-3 py-4 hover:bg-surface-secondary motion-safe:transition-colors sm:px-5">
       {/* Tipo de movimiento */}
       <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-secondary text-muted">
-        <IconArrowDownLeft size={22} strokeWidth={1.75} aria-hidden="true" />
+        <PendingLinkIcon className="size-5.5">
+          <IconArrowDownLeft size={22} strokeWidth={1.75} />
+        </PendingLinkIcon>
       </div>
 
       {/* Información */}

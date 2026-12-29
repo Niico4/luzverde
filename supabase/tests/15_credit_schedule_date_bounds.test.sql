@@ -68,8 +68,8 @@ create temp table original_installments as
 select i.* from public.installments i join plans p on p.credit_id = i.credit_id;
 
 select throws_ok(format(
-  'select public.update_credit(%L,%L,null,null,null,%L,%L,%L,2,%L,%L,%L,%L)',
-  credit_id, 'Changed', principal, rate, rate_type, '2026-01-01', '9999-12-31', mode, amount),
+  'select public.update_credit(%L,%L,null,null,null,%L,%L,%L,2,%L,%L,%L,%L,%L)',
+  credit_id, 'Changed', principal, rate, rate_type, '2026-01-01', '9999-12-31', mode, amount,'1'),
   'P0001', 'INVALID_DUE_DATE', mode || ': update rejects overflow')
 from plans where installment_count = 360;
 

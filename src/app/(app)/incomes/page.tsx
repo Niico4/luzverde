@@ -1,11 +1,13 @@
-import type { Metadata } from 'next';
+import type { Metadata, Route } from 'next';
+import { redirect } from 'next/navigation';
 
 import { MaintenanceNotice } from '@/app/(app)/dashboard/_components/maintenance-notice';
-import { sumMoney } from '@/lib/money';
-import { getIncomeSnapshot } from '@/modules/finance/queries';
+import { getIncomeListSnapshot } from '@/modules/finance/queries';
 import {
   type IncomeSearchParams,
   incomeFilters,
+  incomeHref,
+  incomePage,
 } from '@/modules/incomes/filters';
 
 import { IncomeHeader } from './_components/incomes-header';
@@ -21,44 +23,26 @@ interface IncomesPageProps {
 }
 
 export default async function IncomesPage({ searchParams }: IncomesPageProps) {
-  const [params, snapshot] = await Promise.all([
-    searchParams,
-    getIncomeSnapshot(),
-  ]);
-
+  const params = await searchParams;
   const filters = incomeFilters(params);
   const { state, type } = filters;
-
-  const pendingIncomes = snapshot.incomes.filter(
-    (income) => income.state === 'pending',
-  );
-
-  const overdueIncomes = pendingIncomes.filter(
-    (income) => income.scheduledDate < snapshot.today,
-  );
-
-  const pendingAmount = sumMoney(pendingIncomes, (income) => income.amount);
-
-  const overdueAmount = sumMoney(overdueIncomes, (income) => income.amount);
-
-  const incomes = snapshot.incomes
-    .filter(
-      (income) =>
-        (state === 'all' || income.state === state) &&
-        (type === 'all' || income.isRecurring === (type === 'recurring')),
-    )
-    .sort((a, b) => {
-      const aReceived = a.state === 'received';
-      const bReceived = b.state === 'received';
-
-      if (aReceived !== bReceived) {
-        return aReceived ? 1 : -1;
-      }
-
-      return aReceived
-        ? b.scheduledDate.localeCompare(a.scheduledDate)
-        : a.scheduledDate.localeCompare(b.scheduledDate);
-    });
+  const requestedPage = incomePage(params.page);
+  const snapshot = await getIncomeListSnapshot(state, type, requestedPage);
+  const lastPage = Math.max(1, Math.ceil(snapshot.filtered_count / 25));
+  if (requestedPage > lastPage) {
+    redirect(incomeHref(state, type, undefined, lastPage) as Route);
+  }
+  const incomes = snapshot.rows.map((row) => ({
+    id: row.id,
+    title: row.title,
+    amount: row.amount,
+    scheduledDate: row.scheduled_date,
+    state: row.state,
+    isRecurring: row.is_recurring,
+    isSeriesRoot: false,
+    frequency: row.frequency,
+    categoryName: row.category_name,
+  }));
 
   return (
     <div className="@container flex min-w-0 flex-col gap-6 pb-6">
@@ -70,16 +54,18 @@ export default async function IncomesPage({ searchParams }: IncomesPageProps) {
       />
 
       <IncomeSummary
-        receivedAmount={snapshot.receivedThisMonth.toString()}
-        pendingAmount={pendingAmount.toString()}
-        overdueAmount={overdueAmount.toString()}
-        pendingCount={pendingIncomes.length}
-        overdueCount={overdueIncomes.length}
+        receivedAmount={snapshot.summary.received_this_month}
+        pendingAmount={snapshot.summary.pending_amount}
+        overdueAmount={snapshot.summary.overdue_amount}
+        pendingCount={snapshot.summary.pending_count}
+        overdueCount={snapshot.summary.overdue_count}
       />
 
       <IncomeList
         incomes={incomes}
-        totalCount={snapshot.incomes.length}
+        totalCount={snapshot.total_count}
+        filteredCount={snapshot.filtered_count}
+        page={snapshot.page}
         today={snapshot.today}
         filters={filters}
       />

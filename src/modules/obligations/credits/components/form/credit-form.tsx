@@ -8,7 +8,13 @@ import {
   toast,
 } from '@heroui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { IconAlertCircle, IconCheck, IconPlus } from '@tabler/icons-react';
+import {
+  IconAlertCircle,
+  IconArrowUpRight,
+  IconCheck,
+  IconPlus,
+  IconRefresh,
+} from '@tabler/icons-react';
 import type { Route } from 'next';
 import Link from 'next/link';
 import { unstable_rethrow } from 'next/navigation';
@@ -49,7 +55,9 @@ export const CreditForm = ({ categories, credit }: CreditFormProps) => {
   const editing = Boolean(credit);
 
   const attemptRef = useRef<CreditCreationAttempt | null>(null);
+  const originalRevision = useRef(credit?.edit_revision);
   const [uncertain, setUncertain] = useState(false);
+  const [conflict, setConflict] = useState(false);
   const [historyEnabled, setHistoryEnabled] = useState(false);
 
   const form = useForm<CreditInput, unknown, CreditOutput>({
@@ -137,6 +145,7 @@ export const CreditForm = ({ categories, credit }: CreditFormProps) => {
   ) as Route;
 
   const locked = isSubmitting || uncertain;
+  const saveBlocked = editing && (conflict || uncertain);
 
   const handleHistoryChange = (enabled: boolean) => {
     if (locked) return;
@@ -157,6 +166,7 @@ export const CreditForm = ({ categories, credit }: CreditFormProps) => {
   };
 
   const onSubmit = async (values: CreditOutput) => {
+    if (saveBlocked) return;
     clearErrors('root.server');
 
     if (!editing && historyEnabled && values.historicalPaidInstallments < 1) {
@@ -173,12 +183,13 @@ export const CreditForm = ({ categories, credit }: CreditFormProps) => {
     }
 
     try {
-      let result: Awaited<ReturnType<typeof createCreditAction>>;
+      let result: Awaited<ReturnType<typeof updateCreditAction>>;
 
       if (credit) {
         result = await updateCreditAction({
           ...values,
           id: credit.id,
+          expectedRevision: originalRevision.current,
         });
       } else {
         const fingerprint = JSON.stringify(values);
@@ -203,6 +214,8 @@ export const CreditForm = ({ categories, credit }: CreditFormProps) => {
       if (result.status === 'error') {
         const message = result.message ?? 'No pudimos guardar el crédito.';
 
+        if (credit && result.reason === 'conflict') setConflict(true);
+        if (credit && result.reason === 'uncertain') setUncertain(true);
         setError('root.server', { message });
         toast.danger(message);
 
@@ -214,12 +227,10 @@ export const CreditForm = ({ categories, credit }: CreditFormProps) => {
     } catch (error) {
       unstable_rethrow(error);
 
-      if (!editing) {
-        setUncertain(true);
-      }
+      setUncertain(true);
 
       const message = editing
-        ? 'No pudimos confirmar los cambios. Verifica el estado del crédito antes de volver a intentarlo.'
+        ? 'No pudimos confirmar los cambios. Consulta el crédito antes de volver a editarlo.'
         : 'No pudimos confirmar la creación. Puedes reintentar la misma solicitud sin cambiar sus datos.';
 
       setError('root.server', { message });
@@ -234,6 +245,11 @@ export const CreditForm = ({ categories, credit }: CreditFormProps) => {
         aria-busy={isSubmitting}
         onSubmit={(event) => {
           if (isSubmitting) {
+            event.preventDefault();
+            return;
+          }
+
+          if (saveBlocked) {
             event.preventDefault();
             return;
           }
@@ -271,7 +287,11 @@ export const CreditForm = ({ categories, credit }: CreditFormProps) => {
                 weight="semibold"
                 className="text-red-600"
               >
-                No pudimos guardar el crédito
+                {conflict
+                  ? 'Este crédito cambió'
+                  : editing && uncertain
+                    ? 'No pudimos confirmar el resultado'
+                    : 'No pudimos guardar el crédito'}
               </Typography>
 
               <Typography
@@ -281,6 +301,32 @@ export const CreditForm = ({ categories, credit }: CreditFormProps) => {
                 {errors.root.server.message}
               </Typography>
             </div>
+          </div>
+        )}
+
+        {credit && (conflict || uncertain) && (
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            <Link
+              href={`/credits/${credit.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="button button--outline button--md"
+            >
+              <IconArrowUpRight
+                size={17}
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              Consultar versión vigente
+            </Link>
+            <Button
+              type="button"
+              variant="ghost"
+              onPress={() => window.location.reload()}
+            >
+              <IconRefresh size={17} strokeWidth={1.75} aria-hidden="true" />
+              Descartar borrador y recargar
+            </Button>
           </div>
         )}
 
@@ -353,7 +399,7 @@ export const CreditForm = ({ categories, credit }: CreditFormProps) => {
             size="lg"
             className={cn('w-full sm:w-auto', locked && 'col-span-2')}
             isPending={isSubmitting}
-            isDisabled={isSubmitting}
+            isDisabled={isSubmitting || saveBlocked}
           >
             {isSubmitting ? (
               <Spinner size="sm" color="current" aria-hidden="true" />

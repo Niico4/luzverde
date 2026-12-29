@@ -1,8 +1,15 @@
 'use client';
 
 import { Tabs } from '@heroui/react';
+import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState, useTransition } from 'react';
+
+import { PendingTabContext, PendingTabLabel } from '@/components/pending-tabs';
+import {
+  obligationsHref,
+  switchObligationsView,
+} from '@/modules/obligations/list-filters';
 
 const views = [
   {
@@ -34,23 +41,33 @@ export const ObligationsTabs = ({
   children,
 }: ObligationsTabsProps) => {
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [pendingView, setPendingView] = useState<string | null>(null);
 
   return (
-    <Tabs
-      variant="primary"
-      selectedKey={activeView}
-      keyboardActivation="manual"
-      onSelectionChange={(key) => {
-        const view = views.find((item) => item.key === key);
+    <PendingTabContext.Provider value={isPending ? pendingView : null}>
+      <Tabs
+        variant="primary"
+        selectedKey={activeView}
+        keyboardActivation="manual"
+        onSelectionChange={(key) => {
+          const view = views.find((item) => item.key === key);
 
-        if (view && view.key !== activeView) {
-          router.push(view.href, { scroll: false });
-        }
-      }}
-      className="w-full min-w-0 gap-0"
-    >
-      {children}
-    </Tabs>
+          if (view && view.key !== activeView) {
+            setPendingView(view.key);
+            startTransition(() =>
+              router.push(
+                obligationsHref(switchObligationsView(view.key)) as Route,
+                { scroll: false },
+              ),
+            );
+          }
+        }}
+        className="w-full min-w-0 gap-0"
+      >
+        {children}
+      </Tabs>
+    </PendingTabContext.Provider>
   );
 };
 
@@ -66,7 +83,7 @@ export const ObligationsNavigation = () => {
           id={key}
           className="typography--body-sm h-9 w-full min-w-0 rounded-full px-3 font-medium whitespace-nowrap @min-[480px]:w-auto @min-[480px]:shrink-0 @min-[480px]:px-4"
         >
-          {label}
+          <PendingTabLabel id={key}>{label}</PendingTabLabel>
 
           <Tabs.Indicator className="rounded-full bg-accent-soft shadow-none" />
         </Tabs.Tab>

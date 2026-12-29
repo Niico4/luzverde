@@ -2,7 +2,12 @@ import { z } from 'zod';
 
 import { isValidISODate, todayInBogota } from '@/lib/dates';
 import { money, parseAmountInput } from '@/lib/money';
-import { amount, isoDate, optionalText } from '@/modules/finance/validation';
+import {
+  amount,
+  editRevision,
+  isoDate,
+  optionalText,
+} from '@/modules/finance/validation';
 
 const optionalAmount = z.unknown().transform((value, ctx) => {
   if (value === '' || value === null || value === undefined) {
@@ -71,10 +76,12 @@ export const createAccountActionSchema = accountSchema.safeExtend({
 
 export const updateAccountSchema = accountBaseSchema.extend({
   id: z.uuid(),
+  expectedRevision: editRevision,
 });
 
 export const deleteAccountSchema = z.object({
   id: z.uuid(),
+  expectedRevision: editRevision,
 });
 
 export const payAccountSchema = z.object({
@@ -85,6 +92,7 @@ export const payAccountSchema = z.object({
 
 export const rescheduleSchema = z.object({
   accountId: z.uuid(),
+  expectedRevision: editRevision,
   newDueDate: isoDate,
   reason: z
     .string()

@@ -1,7 +1,8 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
+
 import { getPublicEnv } from '@/config/public-env';
-import { refreshAppViews } from '@/lib/revalidation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 import { clearLogoutNotice, setLogoutNotice } from './logout-notice';
@@ -85,7 +86,7 @@ export async function signOutAction(): Promise<{
     await setLogoutNotice();
   }
 
-  refreshAppViews();
+  revalidatePath('/', 'layout');
 
   return { local: 'absent', remote };
 }

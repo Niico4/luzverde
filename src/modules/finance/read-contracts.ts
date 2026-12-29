@@ -38,6 +38,7 @@ export const creditRowSchema = z.object({
   settlement_total: moneyText.nullable(),
   created_at: text,
   updated_at: text,
+  edit_revision: text,
 }) satisfies z.ZodType<Views['credits_decimal']['Row']>;
 
 export const installmentRowSchema = z.object({
@@ -75,6 +76,7 @@ export const accountRowSchema = z.object({
   paid_business_date: date.nullable(),
   created_at: text,
   updated_at: text,
+  edit_revision: text,
 }) satisfies z.ZodType<Views['simple_accounts_decimal']['Row']>;
 
 export const incomeRowSchema = z.object({
@@ -129,6 +131,33 @@ export const incomeSnapshotSchema = financeSnapshotSchema.pick({
   today: true,
   categories: true,
   incomes: true,
+});
+
+export const incomeListSnapshotSchema = z.object({
+  today: date,
+  summary: z.object({
+    received_this_month: moneyText,
+    pending_amount: moneyText,
+    overdue_amount: moneyText,
+    pending_count: integer.nonnegative(),
+    overdue_count: integer.nonnegative(),
+  }),
+  total_count: integer.nonnegative(),
+  filtered_count: integer.nonnegative(),
+  page: integer.positive(),
+  page_size: integer.positive(),
+  rows: z.array(
+    z.object({
+      id: uuid,
+      title: text,
+      amount: moneyText,
+      scheduled_date: date,
+      state: z.enum(enums.income_state),
+      is_recurring: z.boolean(),
+      frequency: z.enum(enums.recurring_frequency).nullable(),
+      category_name: text.nullable(),
+    }),
+  ),
 });
 
 const overviewCategory = categoryRowSchema.pick({ name: true }).nullable();

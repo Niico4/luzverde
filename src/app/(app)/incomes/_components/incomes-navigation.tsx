@@ -3,8 +3,9 @@
 import { Tabs } from '@heroui/react';
 import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState, useTransition } from 'react';
 
+import { PendingTabContext, PendingTabLabel } from '@/components/pending-tabs';
 import {
   type IncomeStateFilter,
   type IncomeTypeFilter,
@@ -24,25 +25,32 @@ export const IncomeTabs = ({
   children,
 }: IncomeTabsProps) => {
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [pendingType, setPendingType] = useState<string | null>(null);
 
   return (
-    <Tabs
-      variant="primary"
-      selectedKey={activeType}
-      keyboardActivation="manual"
-      onSelectionChange={(key) => {
-        const type = incomeTypes.find((item) => item.key === key);
+    <PendingTabContext.Provider value={isPending ? pendingType : null}>
+      <Tabs
+        variant="primary"
+        selectedKey={activeType}
+        keyboardActivation="manual"
+        onSelectionChange={(key) => {
+          const type = incomeTypes.find((item) => item.key === key);
 
-        if (type && type.key !== activeType) {
-          router.push(incomeHref(state, type.key) as Route, {
-            scroll: false,
-          });
-        }
-      }}
-      className="w-full min-w-0 gap-0"
-    >
-      {children}
-    </Tabs>
+          if (type && type.key !== activeType) {
+            setPendingType(type.key);
+            startTransition(() =>
+              router.push(incomeHref(state, type.key) as Route, {
+                scroll: false,
+              }),
+            );
+          }
+        }}
+        className="w-full min-w-0 gap-0"
+      >
+        {children}
+      </Tabs>
+    </PendingTabContext.Provider>
   );
 };
 
@@ -58,7 +66,7 @@ export const IncomeNavigation = () => {
           id={key}
           className="typography--body-sm h-9 w-full min-w-0 rounded-full px-3 font-medium whitespace-nowrap @min-[480px]:w-auto @min-[480px]:shrink-0 @min-[480px]:px-4"
         >
-          {label}
+          <PendingTabLabel id={key}>{label}</PendingTabLabel>
 
           <Tabs.Indicator className="rounded-full bg-accent-soft shadow-none" />
         </Tabs.Tab>

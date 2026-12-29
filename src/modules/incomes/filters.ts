@@ -35,6 +35,7 @@ export type IncomeTypeFilter = (typeof incomeTypes)[number]['key'];
 export interface IncomeSearchParams {
   state?: string;
   type?: string;
+  page?: string | string[];
 }
 
 export interface IncomeFilters {
@@ -56,6 +57,7 @@ export const incomeHref = (
   state: IncomeStateFilter,
   type: IncomeTypeFilter,
   id?: string,
+  page = 1,
 ): string => {
   const params = new URLSearchParams();
 
@@ -66,9 +68,20 @@ export const incomeHref = (
   if (state !== 'all') {
     params.set('state', state);
   }
+  if (page > 1) {
+    params.set('page', String(page));
+  }
 
   const pathname = id ? `/incomes/${id}` : '/incomes';
   const query = params.toString();
 
   return query ? `${pathname}?${query}` : pathname;
+};
+
+export const incomePage = (value: string | string[] | undefined): number => {
+  if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) return 1;
+  const page = Number(value);
+  return Number.isSafeInteger(page) && page <= Math.floor(2147483647 / 25)
+    ? page
+    : 1;
 };

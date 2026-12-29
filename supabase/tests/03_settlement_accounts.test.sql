@@ -117,7 +117,7 @@ select public.create_simple_account(
 ) as reschedulable_id \gset
 
 select public.reschedule_simple_account(
-  :'reschedulable_id', '2027-02-10', 'Acuerdo con la persona',
+  :'reschedulable_id', '2027-02-10', 'Acuerdo con la persona', '1',
   '44444444-4444-4444-8444-444444444444'
 ) as reschedule_id \gset
 
@@ -141,7 +141,7 @@ select is(
 
 select is(
   public.reschedule_simple_account(
-    :'reschedulable_id', '2027-02-10', 'Acuerdo con la persona',
+    :'reschedulable_id', '2027-02-10', 'Acuerdo con la persona', '1',
     '44444444-4444-4444-8444-444444444444'
   ),
   :'reschedule_id'::uuid,

@@ -9,6 +9,7 @@ import {
 } from '@tabler/icons-react';
 import Link from 'next/link';
 
+import { PendingLinkIcon } from '@/components/pending-link-icon';
 import { cn } from '@/lib/cn';
 import { formatCOP } from '@/lib/money';
 import { MarkReadButton } from '@/modules/notifications/notification-actions';
@@ -152,14 +153,13 @@ export const NotificationItem = ({ notification }: NotificationItemProps) => {
             {href && (
               <Link
                 href={href}
-                className="typography--body-sm inline-flex min-h-9 items-center gap-1 font-medium text-accent hover:underline"
+                prefetch={false}
+                className="typography--body-sm relative inline-flex min-h-9 items-center gap-1 font-medium text-accent hover:underline"
               >
                 Ver obligación
-                <IconChevronRight
-                  size={16}
-                  strokeWidth={1.75}
-                  aria-hidden="true"
-                />
+                <PendingLinkIcon className="size-4">
+                  <IconChevronRight size={16} strokeWidth={1.75} />
+                </PendingLinkIcon>
               </Link>
             )}
 

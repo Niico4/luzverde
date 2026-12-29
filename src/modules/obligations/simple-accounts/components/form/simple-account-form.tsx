@@ -1,7 +1,13 @@
 'use client';
 
 import { Button, I18nProvider, Spinner } from '@heroui/react';
-import { IconAlertCircle, IconCheck, IconPlus } from '@tabler/icons-react';
+import {
+  IconAlertCircle,
+  IconArrowUpRight,
+  IconCheck,
+  IconPlus,
+  IconRefresh,
+} from '@tabler/icons-react';
 import type { Route } from 'next';
 import Link from 'next/link';
 import { unstable_rethrow } from 'next/navigation';
@@ -56,7 +62,9 @@ export const SimpleAccountForm = ({
   const editing = Boolean(account);
 
   const attemptRef = useRef<AccountCreationAttempt | null>(null);
+  const originalRevision = useRef(account?.edit_revision);
   const [uncertain, setUncertain] = useState(false);
+  const [conflict, setConflict] = useState(false);
 
   const [includePreviousPayment, setIncludePreviousPayment] = useState(false);
 
@@ -109,6 +117,7 @@ export const SimpleAccountForm = ({
   const watchedDueDate = useWatch({ control, name: 'dueDate' });
 
   const locked = isSubmitting || uncertain;
+  const saveBlocked = editing && (conflict || uncertain);
 
   const preview = calculateAccountPreview({
     amount,
@@ -125,6 +134,7 @@ export const SimpleAccountForm = ({
     : '/obligations?view=accounts';
 
   const onSubmit = async (values: AccountOutput) => {
+    if (saveBlocked) return;
     clearErrors('root.server');
 
     if (
@@ -142,13 +152,14 @@ export const SimpleAccountForm = ({
     }
 
     try {
-      let result: Awaited<ReturnType<typeof createAccountAction>>;
+      let result: Awaited<ReturnType<typeof updateAccountAction>>;
 
       if (account) {
         result = await updateAccountAction({
           ...values,
           id: account.id,
           dueDate: account.due_date,
+          expectedRevision: originalRevision.current,
         });
       } else {
         const normalizedValues: AccountOutput = {
@@ -182,6 +193,8 @@ export const SimpleAccountForm = ({
       }
 
       if (result.status === 'error') {
+        if (account && result.reason === 'conflict') setConflict(true);
+        if (account && result.reason === 'uncertain') setUncertain(true);
         if (!uncertain) {
           for (const field of accountFields) {
             const message = result.fieldErrors?.[field]?.[0];
@@ -208,13 +221,11 @@ export const SimpleAccountForm = ({
     } catch (error) {
       unstable_rethrow(error);
 
-      if (!editing) {
-        setUncertain(true);
-      }
+      setUncertain(true);
 
       setError('root.server', {
         message: editing
-          ? 'No pudimos confirmar los cambios. Verifica el estado de la cuenta antes de volver a intentarlo.'
+          ? 'No pudimos confirmar los cambios. Consulta la cuenta antes de volver a editarla.'
           : 'No pudimos confirmar la creación. Puedes reintentar la misma solicitud sin cambiar sus datos.',
       });
     }
@@ -224,7 +235,13 @@ export const SimpleAccountForm = ({
     <I18nProvider locale="es-CO">
       <form
         noValidate
-        onSubmit={handleSubmit(onSubmit)}
+        onSubmit={(event) => {
+          if (saveBlocked) {
+            event.preventDefault();
+            return;
+          }
+          void handleSubmit(onSubmit)(event);
+        }}
         className="flex min-w-0 flex-col gap-5"
       >
         <AccountTypeSection control={control} locked={locked || metadataOnly} />
@@ -286,6 +303,32 @@ export const SimpleAccountForm = ({
           </div>
         )}
 
+        {account && (conflict || uncertain) && (
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            <Link
+              href={`/accounts/${account.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="button button--outline button--md"
+            >
+              <IconArrowUpRight
+                size={17}
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              Consultar versión vigente
+            </Link>
+            <Button
+              type="button"
+              variant="ghost"
+              onPress={() => window.location.reload()}
+            >
+              <IconRefresh size={17} strokeWidth={1.75} aria-hidden="true" />
+              Descartar borrador y recargar
+            </Button>
+          </div>
+        )}
+
         <div className="grid grid-cols-2 gap-3 sm:flex sm:justify-end">
           {!locked && (
             <Link
@@ -302,7 +345,7 @@ export const SimpleAccountForm = ({
             size="lg"
             className={cn('w-full sm:w-auto', locked && 'col-span-2')}
             isPending={isSubmitting}
-            isDisabled={isSubmitting}
+            isDisabled={isSubmitting || saveBlocked}
           >
             {isSubmitting ? (
               <Spinner size="sm" color="current" aria-hidden="true" />

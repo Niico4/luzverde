@@ -94,7 +94,9 @@ test('switching accounts in the same browser never reuses the previous financial
 
   const document = await page.request.get('/dashboard', { maxRedirects: 0 });
   expect(document.status()).toBe(200);
-  expect(document.headers()['cache-control']).toBe('no-store');
+  expect(document.headers()['cache-control']).toMatch(
+    /(?:^|, )no-store(?:,|$)/,
+  );
   expect(document.headers()['set-cookie']).toBeUndefined();
 
   const agenda = await page.request.get(`/api/agenda?week=${mondayOf(today)}`, {

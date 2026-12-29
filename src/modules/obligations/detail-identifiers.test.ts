@@ -70,20 +70,34 @@ it.each(readers)(
 
 const missingId = '00000000-0000-0000-0000-000000000001';
 
+const usesSnapshot = (label: string) =>
+  label === 'credit detail, edit and metadata' || label === 'account detail';
+
 it.each(readers)(
   '%s checks a well-formed absent identifier with the Data API',
-  async (_, read) => {
+  async (label, read) => {
     lookup.mockResolvedValue({ data: null, error: null, status: 200 });
+    if (usesSnapshot(label)) {
+      rpc.mockResolvedValue({ data: null, error: null, status: 200 });
+    }
     expect(await read(missingId)).toBeNull();
-    expect(lookup).toHaveBeenCalledOnce();
+    if (usesSnapshot(label)) {
+      expect(rpc).toHaveBeenCalledOnce();
+    } else {
+      expect(lookup).toHaveBeenCalledOnce();
+    }
   },
 );
 
 it.each(readers)(
   '%s propagates authorization and availability failures',
-  async (_, read) => {
+  async (label, read) => {
+    const setResult = (value: unknown) => {
+      lookup.mockResolvedValue(value);
+      if (usesSnapshot(label)) rpc.mockResolvedValue(value);
+    };
     const denied = { code: 'PT401', message: 'SESSION_INVALID' };
-    lookup.mockResolvedValue({ data: null, error: denied, status: 401 });
+    setResult({ data: null, error: denied, status: 401 });
     await expect(read(missingId)).rejects.toMatchObject({
       name: 'DataAuthorizationError',
       reason: 'session-invalid',
@@ -91,7 +105,7 @@ it.each(readers)(
     });
 
     const consent = { code: 'PT403', message: 'LEGAL_ACCEPTANCE_REQUIRED' };
-    lookup.mockResolvedValue({ data: null, error: consent, status: 403 });
+    setResult({ data: null, error: consent, status: 403 });
     await expect(read(missingId)).rejects.toMatchObject({
       name: 'DataAuthorizationError',
       reason: 'legal-acceptance-required',
@@ -99,11 +113,12 @@ it.each(readers)(
     });
 
     const unavailable = { code: 'PGRST000', message: 'Database unavailable' };
-    lookup.mockResolvedValue({ data: null, error: unavailable, status: 503 });
+    setResult({ data: null, error: unavailable, status: 503 });
     await expect(read(missingId)).rejects.toMatchObject({ cause: unavailable });
 
     const transport = new TypeError('fetch failed');
     lookup.mockRejectedValue(transport);
+    if (usesSnapshot(label)) rpc.mockRejectedValue(transport);
     await expect(read(missingId)).rejects.toBe(transport);
   },
 );

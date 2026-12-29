@@ -51,9 +51,9 @@ select results_eq(format('select * from public.get_credit_settlement_quote(%L)',
   $$values (null::text,'3700000.00'::text)$$,'pending contractual balance, no principal estimate');
 select throws_ok(format(
   $$select public.update_credit(%L,'Otro',null,null,null,null,null,null,24,
-    '2028-01-01','2028-01-31','KNOWN',185001)$$, :'credit'),
+    '2028-01-01','2028-01-31','KNOWN',185001,'1')$$, :'credit'),
   'P0001','CREDIT_HAS_PAYMENTS','cannot rewrite reconstructed payments');
-select throws_ok(format('select public.delete_credit(%L)', :'credit'),
+select throws_ok(format('select public.delete_credit(%L,%L)', :'credit','1'),
   'P0001','CREDIT_HAS_PAYMENTS','cannot delete a credit with reconstructed payments');
 
 select public.refresh_my_financial_state();
@@ -95,10 +95,10 @@ select public.create_credit('Edición',null,null,null,null,null,null,2,
   '2028-06-01','2028-06-30',0,null,gen_random_uuid(),'KNOWN',1.25) as editable \gset
 select is((select state::text from public.credits where id=:'editable'),'active','new known credit is active');
 select throws_ok(format(
-  $$select public.update_credit(%L,'Otro',null,null,null,10,0,'EA',2,'2028-06-01','2028-06-30')$$, :'editable'),
+  $$select public.update_credit(%L,'Otro',null,null,null,10,0,'EA',2,'2028-06-01','2028-06-30','CALCULATED',null,'1')$$, :'editable'),
   'P0001','CREDIT_MODE_IMMUTABLE','editing cannot switch the mode');
 select public.update_credit(:'editable','Modificado',null,null,null,null,null,null,1,
-  '2028-06-01','2028-06-30','KNOWN',2.49);
+  '2028-06-01','2028-06-30','KNOWN',2.49,'1');
 select is((select sum(total_amount) from public.installments where credit_id=:'editable'),
   2.49::numeric,'editing before payments rebuilds exact known installments');
 select id as only_installment from public.installments where credit_id=:'editable' \gset
@@ -106,7 +106,7 @@ select public.pay_installment(:'only_installment',gen_random_uuid());
 select is((select state::text from public.credits where id=:'editable'),'completed','last payment completes known credit');
 select public.create_credit('Eliminar',null,null,null,null,null,null,1,
   '2028-06-01','2028-06-30',0,null,gen_random_uuid(),'KNOWN',0.01) as deletable \gset
-select public.delete_credit(:'deletable');
+select public.delete_credit(:'deletable','1');
 select is((select count(*) from public.installments where credit_id=:'deletable'),0::bigint,
   'unpaid known credit can be removed with its schedule');
 
